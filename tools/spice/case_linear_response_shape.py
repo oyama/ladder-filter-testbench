@@ -109,7 +109,10 @@ def normalize_rows(job):
     out_step = raw[:, 2]
 
     base_in_v = np.diff(base_in_step, prepend=0.0)
-    out_v = np.diff(out_step, prepend=0.0)
+    # Negate the output: the SPICE circuit's E_out polarity cannot be flipped
+    # because Efb (feedback) references v(out), and reversing E_out would
+    # invert the feedback sign, breaking the filter behavior.
+    out_v = -np.diff(out_step, prepend=0.0)
 
     num_samples = int(job["meta"]["duration"]) * int(job["meta"]["sampling_rate"])
 

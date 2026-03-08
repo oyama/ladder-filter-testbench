@@ -17,33 +17,43 @@ target_link_libraries(linear_response_shape PRIVATE dangelo2014 juce_model)
 target_compile_features(linear_response_shape PRIVATE cxx_std_20)
 
 
-add_custom_target(case_linear_response_shape_cpp
-  COMMAND $<TARGET_FILE:linear_response_shape> --model dangelo2014
-  COMMAND $<TARGET_FILE:linear_response_shape> --model juce
-  DEPENDS linear_response_shape
+add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/out/linear_response_shape/spice.csv
+  COMMAND ${VENV_PYTHON} -m tools.spice --case linear_response_shape
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-  COMMENT "Generating C++ model data for linear_response_shape"
+  DEPENDS python_venv
+  COMMENT "Running SPICE simulation"
+)
+add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/out/linear_response_shape/dangelo2014.csv
+  COMMAND $<TARGET_FILE:linear_response_shape> --model dangelo2014
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+  DEPENDS linear_response_shape
+  COMMENT "Running D'Angelo 2014 model"
+)
+add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/out/linear_response_shape/juce.csv
+  COMMAND $<TARGET_FILE:linear_response_shape> --model juce
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+  DEPENDS linear_response_shape
+  COMMENT "Running JUCE model"
 )
 
-add_custom_target(case_linear_response_shape_spice
-  COMMAND ${VENV_PYTHON} -m tools.spice --case linear_response_shape
-  DEPENDS python_venv
-  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-  COMMENT "Generating SPICE data for linear_response_shape"
-)
+
+add_custom_target(case_linear_response_shape DEPENDS
+  ${CMAKE_BINARY_DIR}/out/linear_response_shape/spice.csv
+  ${CMAKE_BINARY_DIR}/out/linear_response_shape/dangelo2014.csv
+  ${CMAKE_BINARY_DIR}/out/linear_response_shape/juce.csv)
 
 add_custom_target(case_linear_response_shape_plot
   COMMAND ${VENV_PYTHON} -m tools.plot
     --case linear_response_shape
     --input
-      build/out/linear_response_shape/spice.csv
-      build/out/linear_response_shape/dangelo2014.csv
-      build/out/linear_response_shape/juce.csv
+      ${CMAKE_BINARY_DIR}/out/linear_response_shape/spice.csv
+      ${CMAKE_BINARY_DIR}/out/linear_response_shape/dangelo2014.csv
+      ${CMAKE_BINARY_DIR}/out/linear_response_shape/juce.csv
     --model-name
-      spice 
+      spice
       dangelo2014
       juce
-  # DEPENDS python_venv case_linear_response_shape_cpp case_linear_response_shape_spice
+  DEPENDS python_venv case_linear_response_shape
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
   COMMENT "Generating plot for linear_response_shape"
 )
