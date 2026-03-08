@@ -1,0 +1,151 @@
+import argparse
+import csv
+import importlib
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+BUILD_DIR = ROOT_DIR / "build"
+TMP_DIR = BUILD_DIR / "tmp" / "spice"
+
+
+def find_ngspice():
+    exe = shutil.which("ngspice")
+    if exe is None:
+        raise FileNotFoundError(
+            "ngspice was not found in PATH. Please install ngspice and ensure it is available."
+        )
+    return exe
+
+
+def ensure_dirs():
+    TMP_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def load_case_module(case_name):
+    module_name = f"tools.spice.case_{case_name}"
+    return importlib.import_module(module_name)
+
+
+def replace_assignments(text, circuit_params, control_params):
+    for name, value in circuit_params.items():
+        pattern = rf"^(\s*\.param\s+{re.escape(name)}\s*=\s*)(.+?)\s*$"
+        text, count = re.subn(pattern, rf"\g<1>{value}", text, flags=re.MULTILINE)
+        if count == 0:
+            raise ValueError(f".param {name} not found in circuit file")
+
+    for name, value in control_params.items():
+        pattern = rf"^(\s*set\s+{re.escape(name)}\s*=\s*)(.+?)\s*$"
+        text, count = re.subn(pattern, rf"\g<1>{value}", text, flags=re.MULTILINE)
+        if count == 0:
+            raise ValueError(f"set {name} not found in circuit file")
+
+    return text
+
+
+def run_ngspice(circuit_file):
+    ngspice = find_ngspice()
+    return subprocess.run(
+        [ngspice, "-b", str(circuit_file)],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+
+def append_rows_to_csv(csv_file, fieldnames, rows):
+    csv_file.parent.mkdir(parents=True, exist_ok=True)
+    write_header = not csv_file.exists()
+
+    with csv_file.open("a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        if write_header:
+            writer.writeheader()
+        writer.writerows(rows)
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="SPICE test frontend")
+    parser.add_argument("--case", required=True, help="SPICE test case name")
+    return parser.parse_known_args()
+
+
+def main():
+    args, remaining = parse_args()
+    ensure_dirs()
+
+    case_module = load_case_module(args.case)
+
+    case_parser = argparse.ArgumentParser(
+        prog=f"{Path(sys.argv[0]).name} --case {args.case}",
+        description=f"SPICE case: {args.case}",
+    )
+    case_module.add_arguments(case_parser)
+    case_args = case_parser.parse_args(remaining)
+
+    jobs = case_module.build_jobs(case_args, ROOT_DIR, BUILD_DIR)
+    if not jobs:
+        print("No jobs to run.", file=sys.stderr)
+        return 1
+
+    normalized_csv = case_module.get_normalized_csv_path(case_args, ROOT_DIR, BUILD_DIR)
+    if normalized_csv.exists():
+        normalized_csv.unlink()
+
+    failed = 0
+
+    for job in jobs:
+        template_file = job["circuit_file"]
+        generated_file = job["generated_circuit_file"]
+
+        if not template_file.exists():
+            print(f"Circuit file not found: {template_file}", file=sys.stderr)
+            failed += 1
+            continue
+
+        generated_file.parent.mkdir(parents=True, exist_ok=True)
+
+        text = template_file.read_text(encoding="utf-8")
+        text = replace_assignments(
+            text,
+            job.get("circuit_params", {}),
+            job.get("control_params", {}),
+        )
+        generated_file.write_text(text, encoding="utf-8")
+
+        print(f'Running: {job["job_name"]}')
+        result = run_ngspice(generated_file)
+
+        if result.stdout:
+            print(result.stdout, end="")
+        if result.stderr:
+            print(result.stderr, end="", file=sys.stderr)
+
+        if result.returncode != 0:
+            print(f'ngspice failed: {job["job_name"]}', file=sys.stderr)
+            failed += 1
+            continue
+
+        try:
+            rows = case_module.normalize_rows(job)
+            append_rows_to_csv(
+                normalized_csv,
+                case_module.get_csv_fieldnames(),
+                rows,
+            )
+        except Exception as exc:
+            print(f'Failed to normalize output for {job["job_name"]}: {exc}', file=sys.stderr)
+            failed += 1
+            continue
+
+        print(f'Appended: {normalized_csv}')
+
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
