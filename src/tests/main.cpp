@@ -11,6 +11,7 @@ int main(int argc, char** argv) {
         std::string_view case_name;
         std::string_view model_name;
         std::string_view output_path_arg;
+        float sampling_rate_override = 0.0f;
         bool do_list = false;
 
         for (int i = 1; i < argc; ++i) {
@@ -21,6 +22,8 @@ int main(int argc, char** argv) {
                 model_name = argv[++i];
             } else if (arg == "--output" && i + 1 < argc) {
                 output_path_arg = argv[++i];
+            } else if (arg == "--sampling-rate" && i + 1 < argc) {
+                sampling_rate_override = std::stof(std::string(argv[++i]));
             } else if (arg == "--list") {
                 do_list = true;
             }
@@ -49,6 +52,8 @@ int main(int argc, char** argv) {
 
         dispatch_case(case_name, [&]<typename CaseNS>(std::string_view) {
             typename CaseNS::Config config;
+            if (sampling_rate_override > 0.0f)
+                config.sampling_rate = sampling_rate_override;
             auto output_path = output_path_arg.empty()
                 ? std::filesystem::path("build") / "out" /
                   std::string(case_name) / (std::string(model_name) + ".csv")

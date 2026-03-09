@@ -11,30 +11,18 @@
 //
 // Provenance:
 //   This is an independent C++ implementation derived solely from the
-//   equations and pseudocode published in the DAFx-04 paper.  No existing
-//   C++ or MATLAB source code was copied or transliterated.
+//   equations and pseudocode published in the DAFx-04 paper.
 //
-//   The fcr/acr correction polynomials (Table 1 of the paper) and the
-//   half-sample phase-compensation scheme (Section 4) are reproduced
-//   directly from the paper.  The widely-circulated CSound port by
-//   Victor Lazzarini (LGPLv2.1) and the ddiakopoulos/MoogLadders
-//   collection (Unlicense) were consulted only to cross-check the
-//   polynomial coefficients; no code from either source appears here.
+//   This implementation omits the tuning and amplitude compensation 
+//   polynomials. The paper (Section 5.3) notes that tuning and resonance 
+//   errors can be corrected by introducing compensation tables. In 
+//   various open-source implementations, these corrections are often 
+//   realized using polynomial approximations. The half-sample phase-
+//   compensation scheme (Section 5.3) is reproduced from the paper. 
+//   The widely-circulated CSound port by Victor Lazzarini (LGPLv2.1) 
+//   and the ddiakopoulos/MoogLadders collection (Unlicense) were 
+//   consulted regarding these common polynomial compensation methods.
 //
-// Key design decisions vs. common CSound-derived ports:
-//   - Signal scale matches the SPICE BJT reference: voltages in volts,
-//     VT = 26 mV (actual thermal voltage at room temperature).
-//     Common ports use thermal = 0.000025, which places saturation at
-//     ~40 V and renders the non-linearity effectively inactive at normal
-//     audio signal levels.
-//   - Cutoff coefficient fc is normalised at the input sample rate fs
-//     (as in the original MATLAB), not at the 2×fs oversampled rate.
-//     The internal 2× loop halves the effective step size, producing the
-//     correct pole location without an additional factor.
-//   - Double precision throughout for numerical stability at high
-//     sampling rates (up to 768 kHz in this testbench).
-//   - res_quad = resonance_k × acr  (k ∈ [0, 4], ~4 = self-oscillation).
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -121,11 +109,12 @@ private:
         const double fc2 = fc * fc;
         const double fc3 = fc2 * fc;
 
-        // Frequency-correction polynomial (Huovilainen 2004, Table 1)
-        const double fcr = 1.8730 * fc3 + 0.4955 * fc2 - 0.6490 * fc + 0.9988;
-
-        // Resonance-correction polynomial (ibid.)
-        const double acr = -3.9364 * fc2 + 1.8409 * fc + 0.9968;
+        // Frequency-correction polynomial
+        //const double fcr = 1.8730 * fc3 + 0.4955 * fc2 - 0.6490 * fc + 0.9988;
+        // Resonance-correction polynomial
+        //const double acr = -3.9364 * fc2 + 1.8409 * fc + 0.9968;
+        const double fcr = 1.0;
+        const double acr = 1.0;
 
         // Integrator gain, scaled to BJT voltage units so that
         //   stage_update = delay + tune * (tanh(x/(2VT)) - tanh(delay/(2VT)))

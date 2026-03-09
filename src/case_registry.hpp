@@ -12,8 +12,8 @@
 #include "tests/nonlinear_harmonics.hpp"
 
 inline std::vector<std::string_view> case_names() {
-    return {"linear_response_shape", "resonance_peak_accuracy", "self_oscillation",
-            "nonlinear_fc_shift", "nonlinear_harmonics"};
+    return {"linear_response_shape", "resonance_peak_accuracy",
+            "self_oscillation", "nonlinear_fc_shift", "nonlinear_harmonics"};
 }
 
 template <typename Fn>

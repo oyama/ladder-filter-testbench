@@ -1,3 +1,13 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
+#
+# Plot tool for linear_response_shape test case.
+#
+# Deconvolution:
+#   H(f) = Y(f)·conj(X(f)) / (|X(f)|² + ε)
+#   where X = FFT of ESS input, Y = FFT of filter output.
+#   The result is the filter's complex frequency response; we plot |H(f)| in dB.
+
 from pathlib import Path
 
 import matplotlib as mpl
@@ -34,31 +44,26 @@ mpl.rcParams.update(
     }
 )
 
+
 def add_arguments(parser):
     parser.add_argument(
         "--input",
         type=Path,
         nargs="+",
         default=None,
-        help="normalized CSV file(s)",
+        help="ESS CSV file(s)",
     )
     parser.add_argument(
         "--model-name",
         nargs="+",
         default=None,
-        help="model name(s), e.g. SPICE darsana teensy",
+        help="model name(s)",
     )
     parser.add_argument(
         "--output",
         type=Path,
         default=None,
         help="output image path",
-    )
-    parser.add_argument(
-        "--n-fft",
-        type=int,
-        default=1036800,
-        help="FFT size",
     )
     parser.add_argument(
         "--y-min",
@@ -80,25 +85,80 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "linear_response_shape" / "spice.csv"]
+    return [build_dir / "out" / "linear_response_shape" / "teensy_audio.csv"]
 
 
 def default_model_names():
-    return ["SPICE"]
+    return ["teensy_audio"]
 
 
 def default_output_path(build_dir):
     return build_dir / "out" / "linear_response_shape" / "Figure_1.png"
 
 
-def compute_magnitude_db(output_signal, n_fft):
-    fft_data = np.fft.rfft(output_signal, n=n_fft)
-    magnitude_db = 20.0 * np.log10(np.abs(fft_data) + 1.0e-10) - 20.0 * np.log10(0.01)
-
-    return magnitude_db
+def _n_fft(n_signal):
+    """Next power of 2 >= 2*n_signal, at least 2^18."""
+    return max(1 << (2 * n_signal - 1).bit_length(), 1 << 18)
 
 
-def plot_one_model(ax, df, model_name, n_fft):
+def _fractional_octave_smooth(freqs, magnitude_linear, fraction=6, n_points=4000):
+    """Apply 1/fraction-octave smoothing via log-frequency resampling + moving average.
+
+    Resamples the spectrum onto a log-spaced grid, then convolves with a
+    rectangular window whose width equals 1/fraction octave.  Standard
+    fraction values: 3 (1/3-oct), 6 (1/6-oct), 12 (1/12-oct).
+
+    Returns (log_freqs, smoothed_magnitude_linear).
+    """
+    valid = freqs > 0
+    f = freqs[valid]
+    m = magnitude_linear[valid]
+
+    f_log = np.exp2(np.linspace(np.log2(f[0]), np.log2(f[-1]), n_points))
+    m_log = np.interp(f_log, f, m)
+
+    octaves_total = np.log2(f[-1] / f[0])
+    window_pts = max(1, int(round(n_points / octaves_total / fraction)))
+
+    kernel = np.ones(window_pts) / window_pts
+    m_smoothed = np.convolve(m_log, kernel, mode="same")
+
+    return f_log, m_smoothed
+
+
+def compute_frequency_response_ess(input_v, output_v, sampling_rate, smooth_fraction=6):
+    """Deconvolve ESS output: H(f) = Y·conj(X) / (|X|² + ε), then 1/6-oct smooth."""
+    n_fft = _n_fft(len(input_v))
+    X = np.fft.rfft(input_v, n=n_fft)
+    Y = np.fft.rfft(output_v, n=n_fft)
+    eps = 1e-6 * np.max(np.abs(X) ** 2)
+    H = Y * np.conj(X) / (np.abs(X) ** 2 + eps)
+    magnitude = np.abs(H)
+    freqs = np.fft.rfftfreq(n_fft, 1.0 / sampling_rate)
+
+    f_smooth, m_smooth = _fractional_octave_smooth(freqs, magnitude, fraction=smooth_fraction)
+    magnitude_db = 20.0 * np.log10(m_smooth + 1e-10)
+    return f_smooth, magnitude_db
+
+
+def compute_frequency_response_impulse(input_v, output_v, sampling_rate):
+    """Direct FFT of impulse response; normalised to input amplitude."""
+    input_amp = float(np.max(np.abs(input_v)))
+    n_fft = _n_fft(len(output_v))
+    Y = np.fft.rfft(output_v, n=n_fft)
+    magnitude_db = 20.0 * np.log10(np.abs(Y) + 1e-10) - 20.0 * np.log10(input_amp)
+    freqs = np.fft.rfftfreq(n_fft, 1.0 / sampling_rate)
+    return freqs, magnitude_db
+
+
+def compute_frequency_response(input_v, output_v, sampling_rate):
+    """Auto-detect ESS vs impulse and compute |H(f)| in dB."""
+    if np.count_nonzero(input_v) > 10:
+        return compute_frequency_response_ess(input_v, output_v, sampling_rate)
+    return compute_frequency_response_impulse(input_v, output_v, sampling_rate)
+
+
+def plot_one_model(ax, df, model_name):
     style = get_model_style(model_name)
     cutoff_values = sorted(df["cutoff_hz"].unique())
 
@@ -107,10 +167,12 @@ def plot_one_model(ax, df, model_name, n_fft):
         group = df[df["cutoff_hz"] == cutoff_hz].sort_values("time_s")
 
         sampling_rate = float(group["sampling_rate"].iloc[0])
+        input_v  = group["input_v"].to_numpy()
         output_v = group["output_v"].to_numpy()
 
-        magnitude_db = compute_magnitude_db(output_v, n_fft)
-        freqs = np.fft.rfftfreq(n_fft, 1.0 / sampling_rate)
+        freqs, magnitude_db = compute_frequency_response(
+            input_v, output_v, sampling_rate
+        )
 
         label = style["label"] if first else None
         first = False
@@ -139,7 +201,7 @@ def run(args, root_dir, build_dir):
 
     for input_file, model_name in zip(input_files, model_names):
         df = pd.read_csv(input_file)
-        plot_one_model(ax, df, model_name, args.n_fft)
+        plot_one_model(ax, df, model_name)
 
     xticks = [30, 100, 300, 1000, 3000, 10000]
     ax.set_xticks(xticks)
@@ -153,10 +215,10 @@ def run(args, root_dir, build_dir):
     ax.legend()
 
     caption = (
-        "Fig. 1. Frequency response of ladder filter implementations compared against a SPICE "
-        "simulation reference across the grand piano range. Magnitude responses are shown for "
-        "multiple cutoff settings to illustrate tuning behavior and resonance characteristics "
-        "across the spectrum."
+        "Fig. 1. Frequency response measured via Exponential Sine Sweep (ESS) "
+        "deconvolution. ESS distributes excitation energy over time, avoiding "
+        "the int16 quantisation floor that impairs impulse-response measurement "
+        "at low cutoff frequencies."
     )
 
     plt.figtext(
@@ -171,7 +233,7 @@ def run(args, root_dir, build_dir):
 
     plt.subplots_adjust(bottom=0.22)
     fig.savefig(output_file, dpi=200)
-    print(f'wrote: {output_file}')
+    print(f"wrote: {output_file}")
 
     if args.show:
         plt.show()

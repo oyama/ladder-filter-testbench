@@ -17,7 +17,7 @@
 #   case_<name>_plot   — generate plot from another case's CSVs
 #
 function(register_test_case)
-  cmake_parse_arguments(TC "" "NAME" "MODELS" ${ARGN})
+  cmake_parse_arguments(TC "" "NAME;SAMPLING_RATE" "MODELS" ${ARGN})
 
   if(NOT TC_NAME)
     message(FATAL_ERROR "register_test_case: NAME is required")
@@ -25,12 +25,32 @@ function(register_test_case)
 
   set(out_dir "${CMAKE_BINARY_DIR}/out/${TC_NAME}")
 
+  # Optional global --sampling-rate flag (applies to all models unless overridden per-model)
+  set(global_sr_args "")
+  if(TC_SAMPLING_RATE)
+    set(global_sr_args --sampling-rate "${TC_SAMPLING_RATE}")
+  endif()
+
   # ---- Per-model CSV generation -------------------------------------------
+  # Model entries may include a per-model rate override: "model@rate"
+  # e.g. "teensy_audio@44100" runs only that model at 44100 Hz.
   set(all_outputs "")
   set(all_model_names "")
   set(all_input_paths "")
 
-  foreach(model IN LISTS TC_MODELS)
+  foreach(model_spec IN LISTS TC_MODELS)
+    # Parse optional @sampling_rate suffix
+    string(FIND "${model_spec}" "@" at_pos)
+    if(at_pos GREATER -1)
+      string(SUBSTRING "${model_spec}" 0 ${at_pos} model)
+      math(EXPR after_at "${at_pos} + 1")
+      string(SUBSTRING "${model_spec}" ${after_at} -1 model_sr)
+      set(sr_args --sampling-rate "${model_sr}")
+    else()
+      set(model "${model_spec}")
+      set(sr_args "${global_sr_args}")
+    endif()
+
     set(csv_out "${out_dir}/${model}.csv")
     list(APPEND all_outputs     "${csv_out}")
     list(APPEND all_model_names "${model}")
@@ -38,14 +58,14 @@ function(register_test_case)
 
     if(model STREQUAL "spice")
       add_custom_command(OUTPUT "${csv_out}"
-        COMMAND "${VENV_PYTHON}" -m tools.spice --case "${TC_NAME}"
+        COMMAND "${VENV_PYTHON}" -m tools.spice --case "${TC_NAME}" ${sr_args}
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
         DEPENDS python_venv
         COMMENT "Running SPICE simulation for ${TC_NAME}"
       )
     else()
       add_custom_command(OUTPUT "${csv_out}"
-        COMMAND "$<TARGET_FILE:testbench>" --case "${TC_NAME}" --model "${model}" --output "${csv_out}"
+        COMMAND "$<TARGET_FILE:testbench>" --case "${TC_NAME}" --model "${model}" --output "${csv_out}" ${sr_args}
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
         DEPENDS testbench
         COMMENT "Running ${model} model for ${TC_NAME}"

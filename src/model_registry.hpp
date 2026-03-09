@@ -9,9 +9,10 @@
 #include "models/dangelo2014/ladder_filter.hpp"
 #include "models/mystran2012/ladder_filter.hpp"
 #include "models/juce/ladder_filter.hpp"
+#include "models/teensy_audio/ladder_filter.hpp"
 
 inline std::vector<std::string_view> model_names() {
-    return {"huovilainen2004", "dangelo2014", "mystran2012", "juce"};
+    return {"huovilainen2004", "dangelo2014", "mystran2012", "juce", "teensy_audio"};
 }
 
 template <typename Fn>
@@ -30,6 +31,10 @@ void dispatch_model(std::string_view model_name, Fn&& fn) {
     }
     if (model_name == "juce") {
         fn.template operator()<juce_model::LadderFilter>("juce");
+        return;
+    }
+    if (model_name == "teensy_audio") {
+        fn.template operator()<teensy_audio::LadderFilter>("teensy_audio");
         return;
     }
 
