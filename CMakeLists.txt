@@ -20,3 +20,14 @@ register_test_case(
   NAME    linear_response_shape
   MODELS  spice dangelo2014 juce
 )
+
+register_test_case(
+  NAME    resonance_peak_accuracy
+  MODELS  spice dangelo2014 juce
+)
+
+register_plot_case(
+  NAME    resonance_q_accuracy
+  FROM    resonance_peak_accuracy
+  MODELS  spice dangelo2014 juce
+)

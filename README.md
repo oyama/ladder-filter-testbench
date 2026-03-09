@@ -38,4 +38,4 @@ Generate a comparison plot:
 cmake --build build --target case_linear_response_shape_plot
 ```
 
-Output: `build/out/linear_response_shape/comparison.png`
+Output: `build/out/linear_response_shape/Figure_1.png`

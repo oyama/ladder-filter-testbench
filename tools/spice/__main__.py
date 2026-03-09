@@ -49,12 +49,19 @@ def replace_assignments(text, circuit_params, control_params):
 
 def run_ngspice(circuit_file):
     ngspice = find_ngspice()
-    return subprocess.run(
+    proc = subprocess.Popen(
         [ngspice, "-b", str(circuit_file)],
         text=True,
-        capture_output=True,
-        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
     )
+    try:
+        stdout, stderr = proc.communicate()
+    except KeyboardInterrupt:
+        proc.terminate()
+        proc.wait()
+        raise
+    return subprocess.CompletedProcess(proc.args, proc.returncode, stdout, stderr)
 
 
 def append_rows_to_csv(csv_file, fieldnames, rows):
@@ -82,6 +89,14 @@ def parse_args():
 
 
 def main():
+    try:
+        return _main()
+    except KeyboardInterrupt:
+        print("\nInterrupted.", file=sys.stderr)
+        return 1
+
+
+def _main():
     args, remaining = parse_args()
 
     if args.list:
@@ -113,8 +128,9 @@ def main():
         normalized_csv.unlink()
 
     failed = 0
+    total = len(jobs)
 
-    for job in jobs:
+    for i, job in enumerate(jobs):
         template_file = job["circuit_file"]
         generated_file = job["generated_circuit_file"]
 
@@ -133,15 +149,12 @@ def main():
         )
         generated_file.write_text(text, encoding="utf-8")
 
-        print(f'Running: {job["job_name"]}')
+        print(f'[{i + 1}/{total}] {job["job_name"]}')
         result = run_ngspice(generated_file)
 
-        if result.stdout:
-            print(result.stdout, end="")
-        if result.stderr:
-            print(result.stderr, end="", file=sys.stderr)
-
         if result.returncode != 0:
+            if result.stderr:
+                print(result.stderr, end="", file=sys.stderr)
             print(f'ngspice failed: {job["job_name"]}', file=sys.stderr)
             failed += 1
             continue

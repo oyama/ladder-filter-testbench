@@ -88,7 +88,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "linear_response_shape" / "comparison.png"
+    return build_dir / "out" / "linear_response_shape" / "Figure_1.png"
 
 
 def compute_magnitude_db(output_signal, n_fft):
