@@ -9,10 +9,11 @@
 #include "tests/resonance_peak_accuracy.hpp"
 #include "tests/self_oscillation.hpp"
 #include "tests/nonlinear_fc_shift.hpp"
+#include "tests/nonlinear_harmonics.hpp"
 
 inline std::vector<std::string_view> case_names() {
     return {"linear_response_shape", "resonance_peak_accuracy", "self_oscillation",
-            "nonlinear_fc_shift"};
+            "nonlinear_fc_shift", "nonlinear_harmonics"};
 }
 
 template <typename Fn>
@@ -31,6 +32,10 @@ void dispatch_case(std::string_view case_name, Fn&& fn) {
     }
     if (case_name == "nonlinear_fc_shift") {
         fn.template operator()<nonlinear_fc_shift::Case>("nonlinear_fc_shift");
+        return;
+    }
+    if (case_name == "nonlinear_harmonics") {
+        fn.template operator()<nonlinear_harmonics::Case>("nonlinear_harmonics");
         return;
     }
     throw std::runtime_error("Unknown case: " + std::string(case_name));
