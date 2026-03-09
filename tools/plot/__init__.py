@@ -29,11 +29,11 @@ MODEL_STYLES = {
         "linewidth": 0.8,
         "linestyle": "dashdot",
     },
-    "huovilainen": {
-        "label": "Huovilainen",
-        "color": "gray",
+    "huovilainen2004": {
+        "label": "Huovilainen 2004",
+        "color": "blue",
         "linewidth": 0.8,
-        "linestyle": "solid",
+        "linestyle": ":",
     },
 }
 
