@@ -1,3 +1,9 @@
+import matplotlib.pyplot as plt
+
+
+cmap = plt.cm.tab10
+
+
 MODEL_STYLES = {
     "spice": {
         "label": "SPICE",
@@ -5,35 +11,41 @@ MODEL_STYLES = {
         "linewidth": 1.2,
         "linestyle": "solid",
     },
+    "huovilainen2004": {
+        "label": "Huovilainen 2004",
+        "color": cmap(0),
+        "linewidth": 0.8,
+        "linestyle": "-",
+    },
+    "mystran2012": {
+        "label": "Mystran 2012",
+        "color": cmap(1),
+        "linewidth": 0.8,
+        "linestyle": "-",
+    },
     "dangelo2014": {
         "label": "D'Angelo 2014",
-        "color": "gray",
+        "color": cmap(2),
         "linewidth": 0.8,
-        "linestyle": "solid",
+        "linestyle": "-",
     },
     "juce": {
         "label": "JUCE",
-        "color": "red",
+        "color": cmap(3),
         "linewidth": 0.8,
-        "linestyle": "solid",
+        "linestyle": "-.",
     },
     "teensy": {
         "label": "Teensy",
-        "color": "gray",
+        "color": cmap(4),
         "linewidth": 0.8,
         "linestyle": "dotted",
     },
     "daisy": {
         "label": "Daisy",
-        "color": "gray",
+        "color": cmap(5),
         "linewidth": 0.8,
         "linestyle": "dashdot",
-    },
-    "huovilainen2004": {
-        "label": "Huovilainen 2004",
-        "color": "blue",
-        "linewidth": 0.8,
-        "linestyle": ":",
     },
 }
 
@@ -44,7 +56,7 @@ def get_model_style(model_name):
         return MODEL_STYLES[key]
     return {
         "label": model_name,
-        "color": "gray",
+        "color": 'gray',
         "linewidth": 0.8,
-        "linestyle": "solid",
+        "linestyle": ":",
     }
