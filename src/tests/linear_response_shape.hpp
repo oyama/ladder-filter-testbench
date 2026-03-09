@@ -35,7 +35,7 @@
 namespace linear_response_shape {
 
 struct Config {
-    float sampling_rate       = 44100.0f;   // designed for Teensy Audio
+    float sampling_rate       = 48000.0f * 8.0f;  // 384 kHz; Teensy overrides to 44100
     float f_low               = 10.0f;      // sweep start frequency (Hz)
     float f_high              = 20000.0f;   // sweep end frequency (Hz)
     float duration_s          = 1.0f;       // sweep length (seconds)

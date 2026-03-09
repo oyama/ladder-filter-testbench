@@ -1,6 +1,9 @@
 [submodule "lib/JUCE"]
 	path = lib/JUCE
 	url = https://github.com/juce-framework/JUCE.git
-[submodule "lib/TeensyAudio"]
-	path = lib/TeensyAudio
+[submodule "lib/Teensy"]
+	path = lib/Teensy
 	url = https://github.com/PaulStoffregen/Audio
+[submodule "lib/DaisySP"]
+	path = lib/DaisySP
+	url = https://github.com/electro-smith/DaisySP.git

@@ -242,6 +242,8 @@ def _plot_spectra(ax, spectra, n_harmonics):
 
 
 def run(args, root_dir, build_dir):
+    import math
+
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
     model_names = args.model_name if args.model_name is not None else default_model_names()
 
@@ -251,11 +253,23 @@ def run(args, root_dir, build_dir):
     output_file = args.output if args.output is not None else default_output_path(build_dir)
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
-    n = len(model_names)
-    fig, axes = plt.subplots(n, 1, figsize=(7, 3.5 * n), dpi=200, squeeze=False)
-    axes = axes[:, 0]
+    n      = len(model_names)
+    n_cols = 2
+    n_rows = math.ceil(n / n_cols)
 
-    for ax, input_file, model_name in zip(axes, input_files, model_names):
+    fig, axes_2d = plt.subplots(
+        n_rows, n_cols,
+        figsize=(14, 3.5 * n_rows),
+        dpi=200,
+        squeeze=False,
+    )
+    axes_flat = axes_2d.flatten()
+
+    # Hide unused cells (when n is odd)
+    for idx in range(n, n_rows * n_cols):
+        axes_flat[idx].set_visible(False)
+
+    for ax, input_file, model_name in zip(axes_flat, input_files, model_names):
         df = pd.read_csv(input_file)
 
         # Read ESS parameters from CSV metadata if available, else use defaults
@@ -278,7 +292,13 @@ def run(args, root_dir, build_dir):
         ax.legend(loc="upper right", ncol=5)
         ax.grid(True, which="both")
 
-    axes[-1].set_xlabel("Output Frequency (Hz)")
+    # Set x-label on the bottom visible subplot of each column
+    for col in range(n_cols):
+        for row in range(n_rows - 1, -1, -1):
+            idx = row * n_cols + col
+            if idx < n:
+                axes_2d[row][col].set_xlabel("Output Frequency (Hz)")
+                break
 
     caption = (
         "Fig.\u00a06. Normalized harmonic spectra via Exponential Swept Sine (ESS) "
@@ -298,7 +318,7 @@ def run(args, root_dir, build_dir):
         linespacing=1.4,
     )
 
-    plt.subplots_adjust(bottom=0.12 / n + 0.04, hspace=0.35)
+    plt.subplots_adjust(bottom=0.10 / n_rows + 0.04, hspace=0.40, wspace=0.25)
     fig.savefig(output_file, dpi=200, bbox_inches="tight")
     print(f"wrote: {output_file}")
 
