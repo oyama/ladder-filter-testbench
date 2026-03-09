@@ -36,3 +36,8 @@ register_test_case(
   NAME    self_oscillation
   MODELS  spice dangelo2014 juce
 )
+
+register_test_case(
+  NAME    nonlinear_fc_shift
+  MODELS  spice dangelo2014 juce
+)
