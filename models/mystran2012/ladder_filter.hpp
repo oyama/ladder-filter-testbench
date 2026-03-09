@@ -1,5 +1,17 @@
+// mystran (Teemu Voipio) non-linear zero-delay ladder filter.
+//
+// Source:
+//   Teemu Voipio (mystran), "Cheap non-linear zero-delay filters",
+//   KVR Audio forum, 2012.
+//   https://www.kvraudio.com/forum/viewtopic.php?p=4925309
+//
+// Modifications for this testbench:
+//   - Wrapped in namespace mystran2012
+//   - Added set_cutoff() / set_resonance() / clear() interface
+//   - DSP core (process, tanhXdX) is unchanged from the original
+//
 //// LICENSE TERMS: Copyright 2012 Teemu Voipio
-// 
+//
 // You can use this however you like for pretty much any purpose,
 // as long as you don't claim you wrote it. There is no warranty.
 //
@@ -8,11 +20,9 @@
 //
 #pragma once
 
-#include <algorithm>
 #include <cmath>
-#include <numbers>
 
-namespace mystrain2012 {
+namespace mystran2012 {
 
 class LadderFilter {
 public:
@@ -97,4 +107,4 @@ private:
         return ((a + 105)*a + 945) / ((15*a + 420)*a + 945);
     }
 };
-}
+}  // namespace mystran2012

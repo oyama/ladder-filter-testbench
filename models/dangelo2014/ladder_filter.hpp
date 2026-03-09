@@ -1,3 +1,21 @@
+// SPDX-License-Identifier: MIT
+// Copyright (C) 2014 Stefano D'Angelo
+// Copyright (c) 2026 Hiroyuki OYAMA
+//
+// D'Angelo & Välimäki (2014) non-linear Moog ladder filter.
+//
+// Reference:
+//   L. D. D'Angelo and L. Välimäki, "Generalized Moog Ladder Filter:
+//   Part II — Explicit Nonlinear Model Through a Novel Delay-Free Loop
+//   Implementation Method," IEEE/ACM Trans. Audio Speech Lang. Process.,
+//   vol. 22, no. 12, pp. 1873–1883, Dec. 2014.
+//
+// Provenance:
+//   C++ port of the Octave reference implementation published by
+//   Stefano D'Angelo at https://dangelo.audio/taslp-ladder-part2
+//   Adapted to the LadderFilterModel interface (set_cutoff / set_resonance /
+//   process / clear) used in this testbench.
+
 #pragma once
 
 #include <algorithm>

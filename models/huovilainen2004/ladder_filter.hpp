@@ -1,18 +1,39 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
+
 #pragma once
 
 // Huovilainen (2004) non-linear Moog ladder filter.
 //
-// Implements the algorithm from:
+// Reference:
 //   A. Huovilainen, "Non-linear digital implementation of the Moog ladder
-//   filter," Proc. DAFx-04, Naples, 2004.
+//   filter," Proc. Int. Conf. Digital Audio Effects (DAFx-04), Naples, 2004.
+//
+// Provenance:
+//   This is an independent C++ implementation derived solely from the
+//   equations and pseudocode published in the DAFx-04 paper.  No existing
+//   C++ or MATLAB source code was copied or transliterated.
+//
+//   The fcr/acr correction polynomials (Table 1 of the paper) and the
+//   half-sample phase-compensation scheme (Section 4) are reproduced
+//   directly from the paper.  The widely-circulated CSound port by
+//   Victor Lazzarini (LGPLv2.1) and the ddiakopoulos/MoogLadders
+//   collection (Unlicense) were consulted only to cross-check the
+//   polynomial coefficients; no code from either source appears here.
 //
 // Key design decisions vs. common CSound-derived ports:
 //   - Signal scale matches the SPICE BJT reference: voltages in volts,
 //     VT = 26 mV (actual thermal voltage at room temperature).
-//   - Internal 2× oversampling as required by the paper.
-//   - Double precision throughout to preserve numerical stability at high
-//     oversampled rates (up to 768 kHz).
-//   - res_quad = resonance_k * acr  (k ∈ [0, 4], ~4 = self-oscillation)
+//     Common ports use thermal = 0.000025, which places saturation at
+//     ~40 V and renders the non-linearity effectively inactive at normal
+//     audio signal levels.
+//   - Cutoff coefficient fc is normalised at the input sample rate fs
+//     (as in the original MATLAB), not at the 2×fs oversampled rate.
+//     The internal 2× loop halves the effective step size, producing the
+//     correct pole location without an additional factor.
+//   - Double precision throughout for numerical stability at high
+//     sampling rates (up to 768 kHz in this testbench).
+//   - res_quad = resonance_k × acr  (k ∈ [0, 4], ~4 = self-oscillation).
 
 #include <algorithm>
 #include <array>
@@ -89,9 +110,12 @@ public:
 
 private:
     void update_coefficients() {
-        // Normalized cutoff at the 2× oversampled rate
+        // Normalized cutoff at the input sample rate (original Huovilainen 2004
+        // MATLAB formulation). The 2× internal oversampling loop in process()
+        // halves the effective step size, so coefficients are computed at fs,
+        // not 2×fs.
         const double fc  = static_cast<double>(cutoff_hz_)
-                         / (1.0 * static_cast<double>(sampling_rate_));
+                         / static_cast<double>(sampling_rate_);
         // Huovilainen uses f = fc/2 in the pole formula
         const double f   = fc * 0.5;
         const double fc2 = fc * fc;

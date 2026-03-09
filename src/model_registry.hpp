@@ -25,7 +25,7 @@ void dispatch_model(std::string_view model_name, Fn&& fn) {
         return;
     }
     if (model_name == "mystran2012") {
-        fn.template operator()<mystrain2012::LadderFilter>("mystran2012");
+        fn.template operator()<mystran2012::LadderFilter>("mystran2012");
         return;
     }
     if (model_name == "juce") {
