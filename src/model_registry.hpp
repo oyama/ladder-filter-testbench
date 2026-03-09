@@ -9,7 +9,7 @@
 #include "models/dangelo2014/ladder_filter.hpp"
 #include "models/mystran2012/ladder_filter.hpp"
 #include "models/juce/ladder_filter.hpp"
-#include "models/teensy_audio/ladder_filter.hpp"
+#include "models/teensy/ladder_filter.hpp"
 #include "models/daisy/ladder_filter.hpp"
 
 inline std::vector<std::string_view> model_names() {

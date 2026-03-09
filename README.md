@@ -27,6 +27,12 @@ and visualizes results using a common CSV output format and shared analysis scri
 | `nonlinear_fc_shift` | Cutoff frequency shift under large-signal input |
 | `nonlinear_harmonics` | Harmonic distortion spectra via Farina (2000) ESS deconvolution |
 
+## Key Findings
+
+Digital ladder filter implementations reproduce **linear-domain behaviour faithfully** — frequency response shape, resonance peak frequency, and Q factor align well across all models when compared against the SPICE reference.
+
+Accuracy diverges in the **nonlinear domain**. The input level to the saturator is a critical parameter: in the analog circuit it is governed by the BJT thermal voltage (V_T ≈ 26 mV), which sets the precise operating point of the tanh characteristic. Academic implementations (Huovilainen 2004, Mystran 2012, D'Angelo 2014) handle this with care, but embedded/mobile-oriented ports (JUCE, DaisySP, Teensy Audio) treat it loosely — the saturation gain is chosen for convenience rather than physical accuracy. As a result, harmonic distortion profiles differ substantially between these groups even when driven at the same nominal input amplitude.
+
 ## Requirements
 
 - **CMake** 3.20 or later

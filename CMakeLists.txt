@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(ladder_filter_testbench LANGUAGES CXX)
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 include(cmake/python_venv.cmake)
 include(cmake/register_test_case.cmake)
 
@@ -9,7 +11,7 @@ add_subdirectory(models/huovilainen2004)
 add_subdirectory(models/mystran2012)
 add_subdirectory(lib/JUCE)
 add_subdirectory(models/juce)
-add_subdirectory(models/teensy_audio)
+add_subdirectory(models/teensy)
 add_subdirectory(models/daisy)
 
 add_executable(testbench src/tests/main.cpp)

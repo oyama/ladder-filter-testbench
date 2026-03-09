@@ -139,7 +139,7 @@ def run(args, root_dir, build_dir):
     plt.setp(axes[:-1], xlabel="")
 
     caption = (
-        "Fig. 4. Self-oscillation persistence test (k = .3, cutoff frequency=1000 fHz). "
+        "Fig. 4. Self-oscillation persistence test (k = .3, cutoff frequency=1000 Hz). "
         "A sine wave is applied for 1 second, then removed (dashed line). "
         "Sustained oscillation indicates correct self-oscillation behaviour."
     )

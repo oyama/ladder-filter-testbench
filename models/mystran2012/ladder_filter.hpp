@@ -88,13 +88,11 @@ public:
     }
 
 private:
-    float sampling_rate_ = 48000.0f * 1.0f;
-    float cutoff_hz_ = 1000.0f;
-    float resonance_k_ = 0.0f;
+    float sampling_rate_;
 
     double f;
     double r;
-    // input delay and state for member variables
+    // input delay and state
     double zi;
     double s[4] = {0, 0, 0, 0};
 
