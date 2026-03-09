@@ -31,3 +31,8 @@ register_plot_case(
   FROM    resonance_peak_accuracy
   MODELS  spice dangelo2014 juce
 )
+
+register_test_case(
+  NAME    self_oscillation
+  MODELS  spice dangelo2014 juce
+)
