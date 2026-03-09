@@ -13,14 +13,29 @@ def load_case_module(case_name):
     return importlib.import_module(module_name)
 
 
+def list_cases():
+    cases_dir = Path(__file__).parent
+    for p in sorted(cases_dir.glob("case_*.py")):
+        print(p.stem.removeprefix("case_"))
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Plot frontend")
-    parser.add_argument("--case", required=True, help="plot case name")
+    parser.add_argument("--case", help="plot case name")
+    parser.add_argument("--list", action="store_true", help="List available plot cases")
     return parser.parse_known_args()
 
 
 def main():
     args, remaining = parse_args()
+
+    if args.list:
+        list_cases()
+        return 0
+
+    if not args.case:
+        print("error: --case is required (use --list to see available cases)", file=sys.stderr)
+        return 1
 
     case_module = load_case_module(args.case)
 

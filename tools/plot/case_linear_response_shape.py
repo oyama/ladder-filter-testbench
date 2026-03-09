@@ -5,6 +5,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from tools.plot import get_model_style
+
 
 mpl.rcParams.update(
     {
@@ -31,46 +33,6 @@ mpl.rcParams.update(
         "figure.autolayout": False,
     }
 )
-
-DEFAULT_MODEL_STYLES = {
-    "spice": {
-        "label": "SPICE",
-        "color": "black",
-        "linewidth": 1.2,
-        "linestyle": "solid",
-    },
-    "dangelo2014": {
-        "label": "D'Angelo 2014",
-        "color": "gray",
-        "linewidth": 0.8,
-        "linestyle": "solid",
-    },
-    "juce": {
-        "label": "JUCE",
-        "color": "red",
-        "linewidth": 0.8,
-        "linestyle": "solid",
-    },
-    "teensy": {
-        "label": "Teensy",
-        "color": "gray",
-        "linewidth": 0.8,
-        "linestyle": "dotted",
-    },
-    "daisy": {
-        "label": "Daisy",
-        "color": "gray",
-        "linewidth": 0.8,
-        "linestyle": "dashdot",
-    },
-    "huovilainen": {
-        "label": "Huovilainen",
-        "color": "gray",
-        "linewidth": 0.8,
-        "linestyle": "solid",
-    },
-}
-
 
 def add_arguments(parser):
     parser.add_argument(
@@ -127,19 +89,6 @@ def default_model_names():
 
 def default_output_path(build_dir):
     return build_dir / "out" / "linear_response_shape" / "comparison.png"
-
-
-def get_model_style(model_name):
-    key = model_name.lower()
-    if key in DEFAULT_MODEL_STYLES:
-        return DEFAULT_MODEL_STYLES[key]
-
-    return {
-        "label": model_name,
-        "color": "gray",
-        "linewidth": 0.8,
-        "linestyle": "solid",
-    }
 
 
 def compute_magnitude_db(output_signal, n_fft):
@@ -222,6 +171,7 @@ def run(args, root_dir, build_dir):
 
     plt.subplots_adjust(bottom=0.22)
     fig.savefig(output_file, dpi=200)
+    print(f'wrote: {output_file}')
 
     if args.show:
         plt.show()

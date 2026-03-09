@@ -78,4 +78,13 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     }
 }
 
+struct Case {
+    using Config = linear_response_shape::Config;
+
+    template <LadderFilterModel FilterT>
+    static void write_csv(const std::filesystem::path& path, const Config& config) {
+        linear_response_shape::write_csv<FilterT>(path, config);
+    }
+};
+
 }  // namespace linear_response_shape

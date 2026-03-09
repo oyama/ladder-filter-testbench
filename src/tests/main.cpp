@@ -1,0 +1,68 @@
+#include <exception>
+#include <filesystem>
+#include <iostream>
+#include <string_view>
+
+#include "case_registry.hpp"
+#include "model_registry.hpp"
+
+int main(int argc, char** argv) {
+    try {
+        std::string_view case_name;
+        std::string_view model_name;
+        std::string_view output_path_arg;
+        bool do_list = false;
+
+        for (int i = 1; i < argc; ++i) {
+            std::string_view arg = argv[i];
+            if (arg == "--case" && i + 1 < argc) {
+                case_name = argv[++i];
+            } else if (arg == "--model" && i + 1 < argc) {
+                model_name = argv[++i];
+            } else if (arg == "--output" && i + 1 < argc) {
+                output_path_arg = argv[++i];
+            } else if (arg == "--list") {
+                do_list = true;
+            }
+        }
+
+        if (do_list) {
+            std::cout << "cases:\n";
+            for (auto name : case_names()) {
+                std::cout << "  " << name << '\n';
+            }
+            std::cout << "models:\n";
+            for (auto name : model_names()) {
+                std::cout << "  " << name << '\n';
+            }
+            return 0;
+        }
+
+        if (case_name.empty()) {
+            std::cerr << "error: --case is required (use --list to see available cases)\n";
+            return 1;
+        }
+        if (model_name.empty()) {
+            std::cerr << "error: --model is required (use --list to see available models)\n";
+            return 1;
+        }
+
+        dispatch_case(case_name, [&]<typename CaseNS>(std::string_view) {
+            typename CaseNS::Config config;
+            auto output_path = output_path_arg.empty()
+                ? std::filesystem::path("build") / "out" /
+                  std::string(case_name) / (std::string(model_name) + ".csv")
+                : std::filesystem::path(output_path_arg);
+
+            dispatch_model(model_name, [&]<typename FilterT>(std::string_view) {
+                CaseNS::template write_csv<FilterT>(output_path, config);
+                std::cout << "wrote: " << output_path.string() << '\n';
+            });
+        });
+
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "error: " << e.what() << '\n';
+        return 1;
+    }
+}

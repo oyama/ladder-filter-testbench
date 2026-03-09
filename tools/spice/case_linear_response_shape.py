@@ -19,7 +19,7 @@ def get_csv_fieldnames():
         "resonance_k",
         "input_amp",
         "sampling_rate",
-        "duration",
+        "num_samples",
         "time_s",
         "input_v",
         "output_v",
@@ -114,7 +114,7 @@ def normalize_rows(job):
     # invert the feedback sign, breaking the filter behavior.
     out_v = -np.diff(out_step, prepend=0.0)
 
-    num_samples = int(job["meta"]["duration"]) * int(job["meta"]["sampling_rate"])
+    num_samples = round(job["meta"]["duration"] * job["meta"]["sampling_rate"])
 
     if len(time_s) < num_samples:
         pad_count = num_samples - len(time_s)
@@ -141,7 +141,7 @@ def normalize_rows(job):
                 "resonance_k": job["meta"]["resonance_k"],
                 "input_amp": job["meta"]["input_amp"],
                 "sampling_rate": job["meta"]["sampling_rate"],
-                "duration": job["meta"]["duration"],
+                "num_samples": num_samples,
                 "time_s": time_s[i],
                 "input_v": base_in_v[i],
                 "output_v": out_v[i],

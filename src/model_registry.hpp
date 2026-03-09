@@ -3,9 +3,14 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "models/dangelo2014/ladder_filter.hpp"
 #include "models/juce/ladder_filter.hpp"
+
+inline std::vector<std::string_view> model_names() {
+    return {"dangelo2014", "juce"};
+}
 
 template <typename Fn>
 void dispatch_model(std::string_view model_name, Fn&& fn) {

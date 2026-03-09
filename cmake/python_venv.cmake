@@ -1,6 +1,6 @@
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-set(VENV_DIR "${CMAKE_BINARY_DIR}/.venv")
+set(VENV_DIR "${CMAKE_SOURCE_DIR}/.venv")
 set(VENV_STAMP "${VENV_DIR}/.ready")
 
 if(WIN32)

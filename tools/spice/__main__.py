@@ -68,14 +68,30 @@ def append_rows_to_csv(csv_file, fieldnames, rows):
         writer.writerows(rows)
 
 
+def list_cases():
+    cases_dir = Path(__file__).parent
+    for p in sorted(cases_dir.glob("case_*.py")):
+        print(p.stem.removeprefix("case_"))
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="SPICE test frontend")
-    parser.add_argument("--case", required=True, help="SPICE test case name")
+    parser.add_argument("--case", help="SPICE test case name")
+    parser.add_argument("--list", action="store_true", help="List available test cases")
     return parser.parse_known_args()
 
 
 def main():
     args, remaining = parse_args()
+
+    if args.list:
+        list_cases()
+        return 0
+
+    if not args.case:
+        print("error: --case is required (use --list to see available cases)", file=sys.stderr)
+        return 1
+
     ensure_dirs()
 
     case_module = load_case_module(args.case)
@@ -142,7 +158,8 @@ def main():
             failed += 1
             continue
 
-        print(f'Appended: {normalized_csv}')
+    if not failed:
+        print(f'wrote: {normalized_csv}')
 
     return 1 if failed else 0
 
