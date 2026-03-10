@@ -215,10 +215,11 @@ def run(args, root_dir, build_dir):
     ax.legend()
 
     caption = (
-        "Fig. 1. Frequency response measured via Exponential Sine Sweep (ESS) "
-        "deconvolution. ESS distributes excitation energy over time, avoiding "
-        "the int16 quantisation floor that impairs impulse-response measurement "
-        "at low cutoff frequencies."
+        "Fig. 1. Small-signal frequency-response accuracy relative to the "
+        "analog SPICE reference. Measured by Exponential Sine Sweep (ESS) "
+        "deconvolution for nine nominal cutoff settings from 27.5 Hz to "
+        "7.04 kHz at resonance k = 2.0 and input amplitude 0.01 V, covering "
+        "the nominal frequency range of an 88-key grand piano."
     )
 
     plt.figtext(

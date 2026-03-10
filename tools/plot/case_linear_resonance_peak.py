@@ -143,15 +143,17 @@ def run(args, root_dir, build_dir):
 
     ax.set_xlim(20, 20000)
     ax.set_ylim(20, 20000)
-    ax.set_xlabel("Nominal Cutoff Frequency (Hz)")
+    ax.set_xlabel("Natural Cut-off Frequency (Hz)")
     ax.set_ylabel("Measured Resonance Peak (Hz)")
     ax.grid(True, which="both")
     ax.legend()
 
     caption = (
-        "Fig. 2. Resonance peak frequency vs. nominal cutoff setting (logarithmic sweep, "
-        "k\u202f=\u202f2.0). SPICE reference: 20\u201320\u202f000\u202fHz at 12\u202fsteps/octave. "
-        "Digital models: 50\u201312\u202f000\u202fHz at 4\u202fsteps/octave."
+        "Fig. 2. Resonance-peak-frequency accuracy relative to the analog "
+        "SPICE reference. Measured versus natural cut-off frequency at "
+        "resonance k = 2.0. The SPICE reference is sampled from 20 Hz to "
+        "20 kHz at 4 steps per octave; digital models are sampled from "
+        "50 Hz to 12 kHz at 1 step per octave."
     )
 
     plt.figtext(

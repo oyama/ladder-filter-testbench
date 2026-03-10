@@ -179,7 +179,7 @@ def plot(input_files, model_names, output_path, args):
         except Exception as exc:
             ax.text(0.5, 0.5, str(exc), transform=ax.transAxes,
                     ha="center", va="center", fontsize=6, color="red")
-            ax.set_ylabel("Level (dB)")
+            ax.set_ylabel("Magnitude (dB)")
             continue
 
         for h_idx in range(1, n_harmonics):   # H2..H9
@@ -188,14 +188,15 @@ def plot(input_files, model_names, output_path, args):
             ls       = "-" if h_num % 2 == 0 else "--"
             label    = f"H{h_num}"
             ax.plot(amp_arr, rel_db_mat[:, h_idx],
-                    color=color, linestyle=ls, label=label)
+                    color=color, linestyle=ls, label=label, alpha=1.0)
 
         ax.set_ylim(-45, 5)
-        ax.set_ylabel("Rel. level (dB)")
+        ax.set_ylabel("Magnitude (dB)")
         ax.tick_params(labelbottom=True)
         ax.grid(True, which="both", alpha=0.3)
-        ax.legend(loc="upper right", ncol=ceil((n_harmonics - 1) / 2),
-                  frameon=False)
+        if model_name == "spice":
+            ax.legend(loc="upper right", ncol=ceil((n_harmonics - 1) / 2),
+                      frameon=False, fontsize=8)
 
     for col in range(n_cols):
         for row in range(n_rows - 1, -1, -1):
@@ -207,14 +208,13 @@ def plot(input_files, model_names, output_path, args):
     cutoff_hz   = 1000.0
     input_freq  = 130.8
     caption = (
-        f"Fig.\u00a07. Harmonic structure vs input level. "
-        f"Sawtooth input at {input_freq}\u202fHz, "
-        f"cutoff {cutoff_hz:.0f}\u202fHz, resonance k\u202f=\u202f{resonance_k:.4g}. "
-        "H2\u2013H9 levels relative to H1 (fundamental). "
-        "Solid lines: even-order harmonics; dashed lines: odd-order harmonics."
+        f"Fig. 7. Harmonic-evolution accuracy relative to the analog SPICE "
+        f"reference. Harmonic levels H2-H9 relative to H1 are measured versus "
+        f"input amplitude for a {input_freq:.1f}-Hz sawtooth input at cutoff "
+        f"{cutoff_hz:.0f} Hz and resonance k = {resonance_k:.4g}."
     )
     fig.tight_layout(rect=[0, 0.06, 1, 1], h_pad=1.5)
-    fig.text(0.01, 0.005, caption, ha="left", fontsize=5.5, linespacing=1.4)
+    fig.text(0.01, 0.005, caption, ha="left", fontsize=9, linespacing=1.4)
 
     if output_path:
         output_path.parent.mkdir(parents=True, exist_ok=True)

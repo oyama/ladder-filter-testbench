@@ -173,15 +173,15 @@ def run(args, root_dir, build_dir):
     x_ticks = [0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0]
     x_formatter = mpl.ticker.FuncFormatter(lambda x, _: f"{x:g}")
 
-    ax_pf.set_ylabel("Resonance Peak Frequency (Hz)")
+    ax_pf.set_ylabel("Resonance Peak (Hz)")
     ax_pf.set_xscale("log")
     ax_pf.set_xlim(0.02, 2.0)
     ax_pf.set_xticks(x_ticks)
     ax_pf.xaxis.set_major_formatter(x_formatter)
-    ax_pf.legend(loc="lower left")
+    ax_pf.legend(loc="lower left", fontsize=8)
     ax_pf.grid(True, which="both")
 
-    ax_pd.set_ylabel("Resonance Peak Gain (dB)")
+    ax_pd.set_ylabel("Resonance Peak (dB)")
     ax_pd.set_xlabel(r"Input Amplitude / $2V_T$")
     ax_pd.set_xscale("log")
     ax_pd.set_xlim(0.02, 2.0)
@@ -190,11 +190,11 @@ def run(args, root_dir, build_dir):
     ax_pd.grid(True, which="both")
 
     caption = (
-        "Fig.\u00a05. Input-level-dependent resonance peak shift under steady-state "
-        "sinusoidal excitation (f\u2099\u202f=\u202f1000\u202fHz, k\u202f=\u202f2.0). "
-        "Upper: effective resonance peak frequency. "
-        "Lower: peak gain. "
-        "Horizontal axis: input amplitude normalized by 2V\u2080\u202f\u2248\u202f52\u202fmV."
+        "Fig. 5. Input-level-dependent resonance-peak shift relative to the "
+        "analog SPICE reference. Resonance peak frequency and peak gain are "
+        "measured versus input amplitude under steady-state sinusoidal "
+        "excitation at cutoff 1 kHz and resonance k = 2.0. The amplitude "
+        "axis is normalized by 2V_T = 52 mV."
     )
 
     plt.figtext(

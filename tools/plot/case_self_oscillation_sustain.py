@@ -130,23 +130,34 @@ def run(args, root_dir, build_dir):
         if y_max > 0:
             ax.set_ylim(-y_max * 1.2, y_max * 1.2)
 
-        ax.set_ylabel(style["label"])
+        ax.text(
+            0.01,
+            0.92,
+            style["label"],
+            transform=ax.transAxes,
+            ha="left",
+            va="top",
+            fontsize=10,
+            bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 1.5},
+        )
         ax.grid(True)
 
+    fig.supylabel("Output Voltage (V)")
     axes[-1].set_xlabel("Time (s)")
 
     # Shared x-axis label at the top of the figure
     plt.setp(axes[:-1], xlabel="")
 
     caption = (
-        "Fig. 4. Self-oscillation persistence test (k = .3, cutoff frequency=1000 Hz). "
-        "A sine wave is applied for 1 second, then removed (dashed line). "
-        "Sustained oscillation indicates correct self-oscillation behaviour."
+        "Fig. 4. Self-oscillation sustain relative to the analog SPICE "
+        "reference. A 1-s, 1570.8-Hz sine burst excites the filter at "
+        "cutoff 1 kHz and resonance k = 4.3, followed by a 1-s observation "
+        "interval."
     )
 
     plt.figtext(
         0.1,
-        0.01,
+        0.03,
         caption,
         wrap=True,
         horizontalalignment="left",
@@ -154,7 +165,7 @@ def run(args, root_dir, build_dir):
         linespacing=1.5,
     )
 
-    plt.subplots_adjust(bottom=0.18, hspace=0.08)
+    plt.subplots_adjust(bottom=0.12, hspace=0.08)
     fig.savefig(output_file, dpi=200, bbox_inches="tight")
     print(f'wrote: {output_file}')
 

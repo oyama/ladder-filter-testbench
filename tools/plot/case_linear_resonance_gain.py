@@ -183,16 +183,16 @@ def run(args, root_dir, build_dir):
 
     ax.set_xlim(20, 20000)
     ax.set_ylim(0, 5)
-    ax.set_xlabel("Nominal Cutoff Frequency (Hz)")
+    ax.set_xlabel("Natural Cut-off Frequency (Hz)")
     ax.set_ylabel("Measured Q Factor")
     ax.grid(True, which="both")
     ax.legend(loc="upper left")
 
     caption = (
-        "Fig. 3. Resulting Q factor of ladder filters for MCUs. "
-        "The measured Q factors of the digital implementations "
-        "(Proposed, Teensy, Daisy) are compared with the SPICE reference, "
-        "with k = 2 and different cut-off frequency parameter values."
+        "Fig. 3. Resonance-Q accuracy relative to the analog SPICE reference. "
+        "Measured versus natural cut-off frequency at resonance k = 2.0, "
+        "derived from the impulse responses used in the linear resonance "
+        "peak test."
     )
 
     plt.figtext(

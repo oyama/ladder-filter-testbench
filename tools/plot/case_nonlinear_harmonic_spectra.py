@@ -292,7 +292,8 @@ def run(args, root_dir, build_dir):
         ax.set_ylabel("Magnitude (dB)")
         ax.set_xticks([100, 1000, 10000])
         ax.set_xticklabels(["100", "1000", "10000"])
-        ax.legend(loc="upper right", ncol=5)
+        if model_name == "spice":
+            ax.legend(loc="upper right", ncol=5, fontsize=8)
         ax.grid(True, which="both")
 
     # Set x-label on the bottom visible subplot of each column
@@ -300,15 +301,15 @@ def run(args, root_dir, build_dir):
         for row in range(n_rows - 1, -1, -1):
             idx = row * n_cols + col
             if idx < n:
-                axes_2d[row][col].set_xlabel("Output Frequency (Hz)")
+                axes_2d[row][col].set_xlabel("Frequency (Hz)")
                 break
 
     caption = (
-        "Fig.\u00a06. Normalized harmonic spectra via Exponential Swept Sine (ESS) "
-        "deconvolution (Farina 2000). "
-        "Cutoff frequency 1\u202fkHz, resonance k\u202f=\u202f4.0, "
-        "input amplitude 0.1\u202fV. "
-        "H1: fundamental; H2\u2013H5: harmonic distortion components."
+        "Fig. 6. Harmonic-spectrum accuracy relative to the analog SPICE "
+        "reference. Obtained by Exponential Swept Sine (ESS) deconvolution "
+        "(Farina, 2000) at cutoff 1 kHz, resonance k = 4.0, and input "
+        "amplitude 0.1 V. Harmonic magnitudes are normalized to the H1 peak "
+        "within each model."
     )
 
     plt.figtext(
@@ -321,7 +322,7 @@ def run(args, root_dir, build_dir):
         linespacing=1.4,
     )
 
-    plt.subplots_adjust(bottom=0.10 / n_rows + 0.04, hspace=0.40, wspace=0.25)
+    plt.subplots_adjust(bottom=0.10 / n_rows + 0.04, hspace=0.28, wspace=0.18)
     fig.savefig(output_file, dpi=200, bbox_inches="tight")
     print(f"wrote: {output_file}")
 
