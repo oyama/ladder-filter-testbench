@@ -5,27 +5,26 @@ import numpy as np
 
 VT = 0.026
 
-# Settling / recording parameters (same as old test7)
+# Settling / recording parameters
 SETTLE_CYCLES = 30
 RECORD_CYCLES = 10
 MIN_SETTLE_S = 0.05
 MIN_RECORD_S = 0.02
 
-# Amplitude sweep: log-spaced 0.001–0.104 V (normalized 0.02–2 × 2VT), 40 points
-DEFAULT_AMPS = np.geomspace(0.001, 0.104, 40).tolist()
+# Amplitude sweep: log-spaced 0.001–0.104 V (normalized 0.02–2 × 2VT), 80 points
+DEFAULT_AMPS = np.geomspace(0.001, 0.104, 30).tolist()
 
 
 def _generate_freqs(fc_hz):
-    """Log-spaced frequency sweep covering fc*0.1 to fc*2.5 (71 points).
+    """Log-spaced frequency sweep covering fc*0.2 to fc*1.0 (71 points).
 
-    Log-spacing gives uniform resolution on the log axis regardless of where
-    the resonance peak falls. The lower bound fc*0.1 covers peak shifts down
-    to ~0.25*fc at maximum amplitude.
+    The nonlinear cutoff shift only moves the resonance peak downward from fc,
+    so there is no need to sweep above fc or below ~0.2*fc.
     """
     return np.logspace(
-        np.log10(fc_hz * 0.1),
-        np.log10(fc_hz * 2.5),
-        71,
+        np.log10(fc_hz * 0.2),
+        np.log10(fc_hz * 1.0),
+        30,
     ).tolist()
 
 
@@ -36,7 +35,8 @@ def add_arguments(parser):
 
 
 def get_csv_fieldnames():
-    return ["freq_hz", "input_amp", "gain_db"]
+    return ["cutoff_hz", "resonance_k", "freq_hz", "input_amp",
+            "sampling_rate", "time_s", "output_v"]
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
@@ -63,34 +63,32 @@ def build_jobs(args, root_dir, build_dir):
             generated_circuit_file = build_dir / "tmp" / "spice" / f"{job_name}.generated.cir"
             wrdata_file = build_dir / "tmp" / "spice" / f"{job_name}.wrdata.txt"
 
-            jobs.append(
-                {
-                    "job_name": job_name,
-                    "circuit_file": circuit_file,
-                    "generated_circuit_file": generated_circuit_file,
-                    "wrdata_file": wrdata_file,
-                    "circuit_params": {
-                        "sampling_rate": f"{args.sampling_rate:.12g}",
-                        "cutoff_hz": f"{args.cutoff_hz:.12g}",
-                        "resonance_k": f"{args.resonance_k:.12g}",
-                        "input_amp": f"{amp:.12g}",
-                        "freq_hz": f"{freq_hz:.12g}",
-                        "settle_time": f"{settle_time:.12g}",
-                        "record_time": f"{record_time:.12g}",
-                    },
-                    "control_params": {
-                        "out_path": wrdata_file.as_posix(),
-                    },
-                    "meta": {
-                        "cutoff_hz": args.cutoff_hz,
-                        "resonance_k": args.resonance_k,
-                        "input_amp": amp,
-                        "freq_hz": freq_hz,
-                        "settle_time": settle_time,
-                        "sampling_rate": args.sampling_rate,
-                    },
-                }
-            )
+            jobs.append({
+                "job_name": job_name,
+                "circuit_file": circuit_file,
+                "generated_circuit_file": generated_circuit_file,
+                "wrdata_file": wrdata_file,
+                "circuit_params": {
+                    "sampling_rate": f"{args.sampling_rate:.12g}",
+                    "cutoff_hz":     f"{args.cutoff_hz:.12g}",
+                    "resonance_k":   f"{args.resonance_k:.12g}",
+                    "input_amp":     f"{amp:.12g}",
+                    "freq_hz":       f"{freq_hz:.12g}",
+                    "settle_time":   f"{settle_time:.12g}",
+                    "record_time":   f"{record_time:.12g}",
+                },
+                "control_params": {
+                    "out_path": wrdata_file.as_posix(),
+                },
+                "meta": {
+                    "cutoff_hz":     args.cutoff_hz,
+                    "resonance_k":   args.resonance_k,
+                    "input_amp":     amp,
+                    "freq_hz":       freq_hz,
+                    "settle_time":   settle_time,
+                    "sampling_rate": args.sampling_rate,
+                },
+            })
 
     return jobs
 
@@ -127,28 +125,28 @@ def normalize_rows(job):
     raw = read_wrdata_rows(job["wrdata_file"])
 
     time_s = raw[:, 0]
-    out_v = raw[:, 1]
+    out_v  = raw[:, 1]
 
-    # Extract steady-state record region (after settling)
-    settle_time = job["meta"]["settle_time"]
+    meta        = job["meta"]
+    settle_time = meta["settle_time"]
+
+    # Discard the settling transient; keep only the steady-state record region
     settle_idx = int(np.searchsorted(time_s, settle_time))
-    recorded = out_v[settle_idx:]
+    time_s = time_s[settle_idx:]
+    out_v  = out_v[settle_idx:]
 
-    if len(recorded) < 4:
+    if len(out_v) < 4:
         return []
-
-    amplitude_out = (np.max(recorded) - np.min(recorded)) / 2.0
-    input_amp = job["meta"]["input_amp"]
-
-    if amplitude_out > 0.0:
-        gain_db = 20.0 * np.log10(amplitude_out / input_amp)
-    else:
-        gain_db = float("nan")
 
     return [
         {
-            "freq_hz": job["meta"]["freq_hz"],
-            "input_amp": input_amp,
-            "gain_db": gain_db,
+            "cutoff_hz":     meta["cutoff_hz"],
+            "resonance_k":   meta["resonance_k"],
+            "freq_hz":       meta["freq_hz"],
+            "input_amp":     meta["input_amp"],
+            "sampling_rate": meta["sampling_rate"],
+            "time_s":        float(time_s[i]),
+            "output_v":      float(out_v[i]),
         }
+        for i in range(len(out_v))
     ]

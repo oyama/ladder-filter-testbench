@@ -118,16 +118,29 @@ def _find_peak(freqs, gains, window=11):
 
 
 def _compute_peaks(df):
-    """For each input_amp in df, find the resonance peak frequency and gain."""
+    """For each (input_amp, freq_hz) group, derive gain from the steady-state
+    time series, then find the resonance peak across frequencies."""
     amps = np.sort(df["input_amp"].unique())
     peak_freqs = []
     peak_dbs = []
 
     for amp in amps:
-        group = df[df["input_amp"] == amp].sort_values("freq_hz")
-        freqs = group["freq_hz"].to_numpy()
-        gains = group["gain_db"].to_numpy()
-        pf, pd = _find_peak(freqs, gains)
+        amp_group = df[df["input_amp"] == amp]
+        freqs_list = np.sort(amp_group["freq_hz"].unique())
+        gains = []
+
+        for freq_hz in freqs_list:
+            out_v = amp_group[amp_group["freq_hz"] == freq_hz]["output_v"].to_numpy()
+            if len(out_v) < 4:
+                gains.append(np.nan)
+                continue
+            amplitude_out = (out_v.max() - out_v.min()) / 2.0
+            if amplitude_out > 0.0:
+                gains.append(20.0 * np.log10(amplitude_out / amp))
+            else:
+                gains.append(np.nan)
+
+        pf, pd = _find_peak(freqs_list, np.array(gains))
         peak_freqs.append(pf)
         peak_dbs.append(pd)
 
@@ -153,17 +166,19 @@ def run(args, root_dir, build_dir):
 
         amp_norm = amps / (2.0 * VT)
 
+        # Plot only amplitudes where a distinct peak was detected
+        valid = ~np.isnan(peak_freqs)
         ax_pf.plot(
-            amp_norm,
-            peak_freqs,
+            amp_norm[valid],
+            peak_freqs[valid],
             color=style["color"],
             linewidth=style["linewidth"],
             linestyle=style["linestyle"],
             label=style["label"],
         )
         ax_pd.plot(
-            amp_norm,
-            peak_dbs,
+            amp_norm[valid],
+            peak_dbs[valid],
             color=style["color"],
             linewidth=style["linewidth"],
             linestyle=style["linestyle"],
@@ -193,8 +208,9 @@ def run(args, root_dir, build_dir):
         "Fig. 5. Input-level-dependent resonance-peak shift relative to the "
         "analog SPICE reference. Resonance peak frequency and peak gain are "
         "measured versus input amplitude under steady-state sinusoidal "
-        "excitation at cutoff 1 kHz and resonance k = 2.0. The amplitude "
-        "axis is normalized by 2V_T = 52 mV."
+        "excitation at cutoff 1 kHz and resonance k = 2.0. Data points where "
+        "no distinct resonance peak is detected are omitted. The amplitude "
+        r"axis is normalized by $2V_T$ = 52 mV."
     )
 
     plt.figtext(
