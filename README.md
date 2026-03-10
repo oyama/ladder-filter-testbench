@@ -21,11 +21,12 @@ and visualizes results using a common CSV output format and shared analysis scri
 | Case | What it measures |
 |------|-----------------|
 | `linear_frequency_response` | Frequency response via ESS deconvolution (9 octaves, k=2) |
-| `resonance_peak_accuracy` | Resonance peak frequency and height vs resonance k |
-| `resonance_q_accuracy` | Q factor of resonance peak (derived from `resonance_peak_accuracy`) |
+| `linear_resonance_peak` | Resonance peak frequency and height vs cutoff |
+| `linear_resonance_gain` | Q factor of resonance peak (derived from `linear_resonance_peak`) |
 | `self_oscillation_sustain` | Self-oscillation onset and waveform near k=4 |
-| `nonlinear_fc_shift` | Cutoff frequency shift under large-signal input |
-| `nonlinear_harmonics` | Harmonic distortion spectra via Farina (2000) ESS deconvolution |
+| `nonlinear_cutoff_shift` | Cutoff frequency shift under large-signal input |
+| `nonlinear_harmonic_spectra` | Harmonic distortion spectra via Farina (2000) ESS deconvolution |
+| `nonlinear_harmonic_evolution` | Harmonic evolution vs input amplitude and resonance |
 
 ## Key Findings
 
@@ -85,9 +86,6 @@ Each case has two targets:
 ### Run a single case
 
 ```bash
-# Generate all model CSVs
-cmake --build build --target case_linear_frequency_response_plot
-
 # Generate comparison plot
 cmake --build build --target case_linear_frequency_response_plot
 ```
@@ -111,6 +109,9 @@ cmake --build build --target case_linear_frequency_response_plot \
 ```bash
 build/testbench --case linear_frequency_response --model dangelo2014 \
                 --output /tmp/dangelo.csv
+
+build/testbench --case linear_frequency_response --model teensy \
+                --output /tmp/teensy.csv
 ```
 
 List available cases and models:
@@ -124,8 +125,3 @@ build/testbench --list
 CSVs are written to `build/out/<case_name>/<model_name>.csv`.
 Plots are written to `build/out/<case_name>/Figure_*.png`.
 
-### CSV format
-
-```
-cutoff_hz, resonance_k, input_amp, sampling_rate, num_samples, time_s, input_v, output_v
-```

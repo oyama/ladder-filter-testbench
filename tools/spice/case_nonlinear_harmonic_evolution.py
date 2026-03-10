@@ -9,7 +9,7 @@ RECORD_CYCLES    = 10
 MIN_SETTLE_S     = 0.10
 MIN_RECORD_S     = 0.05
 DEFAULT_RESONANCE_KS = [0.0, 1.0, 2.0, 3.0, 4.0]
-DEFAULT_AMPS     = np.round(np.arange(0.001, 0.401, 0.010), 4).tolist()  # 40 points
+DEFAULT_AMPS     = np.linspace(0.001, 0.390, 40).tolist()
 
 
 def add_arguments(parser):

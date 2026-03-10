@@ -16,17 +16,16 @@ DEFAULT_AMPS = np.geomspace(0.001, 0.104, 40).tolist()
 
 
 def _generate_freqs(fc_hz):
-    """Log-spaced frequency sweep covering fc*0.15 to fc*2.5 (60 points).
+    """Log-spaced frequency sweep covering fc*0.1 to fc*2.5 (71 points).
 
     Log-spacing gives uniform resolution on the log axis regardless of where
-    the resonance peak falls. The lower bound fc*0.15 covers peak shifts down
-    to ~0.25*fc at maximum amplitude, while avoiding very-low-frequency
-    simulations that require long settle times.
+    the resonance peak falls. The lower bound fc*0.1 covers peak shifts down
+    to ~0.25*fc at maximum amplitude.
     """
     return np.logspace(
-        np.log10(fc_hz * 0.15),
+        np.log10(fc_hz * 0.1),
         np.log10(fc_hz * 2.5),
-        60,
+        71,
     ).tolist()
 
 

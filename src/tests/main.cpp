@@ -1,3 +1,4 @@
+#include <cmath>
 #include <exception>
 #include <filesystem>
 #include <iostream>
@@ -48,6 +49,15 @@ int main(int argc, char** argv) {
         if (model_name.empty()) {
             std::cerr << "error: --model is required (use --list to see available models)\n";
             return 1;
+        }
+        if (model_name == "teensy") {
+            constexpr float teensy_sampling_rate = 44100.0f;
+            if (sampling_rate_override > 0.0f
+                && std::fabs(sampling_rate_override - teensy_sampling_rate) > 0.5f) {
+                std::cerr << "error: teensy model only supports --sampling-rate 44100\n";
+                return 1;
+            }
+            sampling_rate_override = teensy_sampling_rate;
         }
 
         dispatch_case(case_name, [&]<typename CaseNS>(std::string_view) {
