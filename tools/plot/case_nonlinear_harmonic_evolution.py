@@ -45,7 +45,7 @@ _BIN_WIDTH   = 3     # ± bins around each harmonic peak
 def add_arguments(parser):
     parser.add_argument(
         "--input", type=Path, nargs="+", default=None,
-        help="CSV file(s) with columns: cutoff_hz,resonance_k,input_freq,input_amp,"
+        help="CSV file(s) with columns: cutoff_hz,resonance_k,freq_hz,input_amp,"
              "sampling_rate,num_samples,time_s,output_v",
     )
     parser.add_argument(
@@ -123,7 +123,7 @@ def _analyze_model_csv(csv_path, resonance_k, n_harmonics=_N_HARMONICS):
         )
 
     fs       = float(df_k["sampling_rate"].iloc[0])
-    fundamental = float(df_k["input_freq"].iloc[0])
+    fundamental = float(df_k["freq_hz"].iloc[0])
 
     amps = sorted(df_k["input_amp"].unique())
     amp_arr    = []

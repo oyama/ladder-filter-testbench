@@ -23,7 +23,7 @@ def get_csv_fieldnames():
     return [
         "cutoff_hz",
         "resonance_k",
-        "input_freq",
+        "freq_hz",
         "input_amp",
         "sampling_rate",
         "num_samples",
@@ -136,7 +136,7 @@ def normalize_rows(job):
         rows.append({
             "cutoff_hz":     job["meta"]["cutoff_hz"],
             "resonance_k":   job["meta"]["resonance_k"],
-            "input_freq":    job["meta"]["input_freq"],
+            "freq_hz":       job["meta"]["input_freq"],
             "input_amp":     job["meta"]["input_amp"],
             "sampling_rate": job["meta"]["sampling_rate"],
             "num_samples":   record_samples,

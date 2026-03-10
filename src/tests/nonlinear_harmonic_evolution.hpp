@@ -46,7 +46,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     if (!ofs)
         throw std::runtime_error("Failed to open output CSV: " + path.string());
 
-    ofs << "cutoff_hz,resonance_k,input_freq,input_amp,sampling_rate,num_samples,time_s,output_v\n";
+    ofs << "cutoff_hz,resonance_k,freq_hz,input_amp,sampling_rate,num_samples,time_s,output_v\n";
     ofs << std::setprecision(9);
 
     constexpr float TWO_VT     = 2.0f * 0.026f;

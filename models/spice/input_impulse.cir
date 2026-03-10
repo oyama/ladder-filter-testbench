@@ -1,31 +1,33 @@
-Moog Ladder Filter — Impulse (PWL step)
+Moog Ladder Filter — Step input for impulse-response measurement
 * SPDX-License-Identifier: MIT
 * Copyright (c) 2026 Hiroyuki OYAMA
-* Used by: case_resonance_peak_accuracy
+*
+* PULSE source: initial value = 0 for DC operating point (filter starts at rest),
+* then steps to input_amp at t=0.  normalize_rows recovers the impulse response
+* via np.diff(step_response).
 
-.param sampling_rate=48000
+.param sampling_rate=384000
 .param cutoff_hz=1000
 .param resonance_k=2.0
 .param input_amp=0.01
-.param duration=2.7
-.param samples={sampling_rate * duration}
+.param duration=0.682666667
 
 .include "ladder_filter_core.cir"
 
-* --- Input ---
-VinL  base_in 0 PWL(0 0  {Ts} {+0.5*input_amp})
-VinR0 fb0     0 PWL(0 0  {Ts} {-0.5*input_amp})
+* --- Input: step via PULSE (guarantees V=0 at DC operating point) ---
+V_in_L base_in 0 PULSE(0 {0.5*input_amp}  0 {Ts/100} {Ts/100} {duration*10} {duration*20})
+V_in_R fb0     0 PULSE(0 {-0.5*input_amp} 0 {Ts/100} {Ts/100} {duration*10} {duration*20})
 
-.tran {Ts} {samples*Ts} 0 {Ts}
+.tran {Ts} {duration} 0 {Ts}
 
 .control
   set out_path="output.csv"
   set filetype=ascii
   set wr_singlescale
   run
-  linearize v(base_in) v(out)
+  linearize v(out)
   setplot tran1
-  wrdata $out_path v(base_in) v(out)
+  wrdata $out_path v(out)
   quit
 .endc
 
