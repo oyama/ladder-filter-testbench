@@ -7,7 +7,7 @@ name = "ladder-filter-testbench"
 version = "0.1.0"
 description = "Testbench for comparing ladder filter implementations"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.9"
 dependencies = [
     "matplotlib",
     "numpy",

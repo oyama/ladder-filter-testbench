@@ -65,7 +65,7 @@ outside the current scope.
 
 - **CMake** 3.22 or later
 - **C++20** compiler (Clang or GCC)
-- **Python** 3.11 or later
+- **Python** 3.9 or later
 - **[ngspice](https://ngspice.sourceforge.io/)** — required for SPICE simulation
 
 ### Install ngspice
