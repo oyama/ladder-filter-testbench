@@ -1,0 +1,236 @@
+"""
+Harmonic structure vs input level — model comparison plot.
+
+For a specified resonance k, plots H2-H9 levels (relative to H1) versus
+input amplitude for each model, stacked vertically.
+
+Usage:
+    python -m tools.plot --case harmonic_vs_level --k 0.0
+    python -m tools.plot --case harmonic_vs_level --k 2.0 --input a.csv b.csv
+"""
+
+from pathlib import Path
+from math import ceil
+
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from scipy.signal import get_window
+
+from . import get_model_style
+
+mpl.rcParams.update({
+    "font.family": "serif",
+    "font.size":        6,
+    "axes.titlesize":   7,
+    "axes.labelsize":   6,
+    "legend.fontsize":  5,
+    "xtick.labelsize":  5,
+    "ytick.labelsize":  5,
+    "axes.linewidth":   0.6,
+    "lines.linewidth":  0.8,
+    "grid.linewidth":   0.3,
+})
+
+# ── Harmonic colours: adjacent pair shares a colour; odd=solid, even=dashed ──
+_CMAP = plt.cm.tab10
+_HARMONIC_COLORS = [_CMAP(i // 2) for i in range(10)]   # H2..H10 → indices 0..8
+
+_N_HARMONICS = 9
+_BIN_WIDTH   = 3     # ± bins around each harmonic peak
+
+
+def add_arguments(parser):
+    parser.add_argument(
+        "--input", type=Path, nargs="+", default=None,
+        help="CSV file(s) with columns: cutoff_hz,resonance_k,input_freq,input_amp,"
+             "sampling_rate,num_samples,time_s,output_v",
+    )
+    parser.add_argument(
+        "--model-name", nargs="+", default=None,
+        help="model name(s) matching --input order",
+    )
+    parser.add_argument(
+        "--output", type=Path, default=None,
+        help="output image path",
+    )
+    parser.add_argument(
+        "--show", action="store_true",
+        help="show interactive window",
+    )
+    parser.add_argument(
+        "--k", type=float, default=0.0,
+        help="resonance k value to plot (default: 0.0)",
+    )
+
+
+def default_input_paths(build_dir):
+    return [build_dir / "out" / "harmonic_vs_level" / "spice.csv"]
+
+
+def default_model_names():
+    return ["spice"]
+
+
+def default_output_path(build_dir):
+    return build_dir / "out" / "harmonic_vs_level" / "Figure_7.png"
+
+
+# ── Harmonic analysis ─────────────────────────────────────────────────────────
+
+def _measure_harmonics(signal, fs, fundamental, n_harmonics=_N_HARMONICS,
+                       bin_width=_BIN_WIDTH):
+    """Return amplitude of each harmonic H1..n via windowed FFT peak picking."""
+    N = len(signal)
+    window = get_window("hann", N)
+    spectrum = np.fft.rfft(signal * window)
+    # Two-sided to one-sided: multiply by 2, normalise by window sum
+    mag = np.abs(spectrum) * 2.0 / window.sum()
+    df  = fs / N
+
+    amplitudes = []
+    for h in range(1, n_harmonics + 1):
+        f_h = fundamental * h
+        if f_h >= fs / 2.0:
+            amplitudes.append(np.nan)
+            continue
+        center = int(round(f_h / df))
+        lo = max(1, center - bin_width)
+        hi = min(len(mag) - 1, center + bin_width)
+        amplitudes.append(float(np.max(mag[lo:hi + 1])))
+
+    return amplitudes   # length n_harmonics, each is linear amplitude
+
+
+def _analyze_model_csv(csv_path, resonance_k, n_harmonics=_N_HARMONICS):
+    """
+    Read a model CSV, filter by resonance_k, and return:
+      amps        : sorted array of input_amp values
+      rel_db_mat  : (n_amps, n_harmonics) array, dB relative to H1
+    """
+    df = pd.read_csv(csv_path)
+
+    # Tolerance for float comparison of resonance_k
+    mask = np.isclose(df["resonance_k"].values, resonance_k, atol=1e-6)
+    df_k = df[mask]
+    if df_k.empty:
+        available = sorted(df["resonance_k"].unique())
+        raise ValueError(
+            f"resonance_k={resonance_k} not found in {csv_path}. "
+            f"Available: {available}"
+        )
+
+    fs       = float(df_k["sampling_rate"].iloc[0])
+    fundamental = float(df_k["input_freq"].iloc[0])
+
+    amps = sorted(df_k["input_amp"].unique())
+    amp_arr    = []
+    rel_db_mat = []
+
+    for amp in amps:
+        seg = df_k[np.isclose(df_k["input_amp"].values, amp, atol=1e-9)]
+        signal = seg["output_v"].to_numpy(dtype=np.float64)
+
+        h_amps = _measure_harmonics(signal, fs, fundamental, n_harmonics)
+        h1 = h_amps[0] if h_amps[0] and not np.isnan(h_amps[0]) and h_amps[0] > 0 else np.nan
+
+        rel_db = []
+        for a in h_amps:
+            if np.isnan(a) or np.isnan(h1) or a <= 0:
+                rel_db.append(np.nan)
+            else:
+                rel_db.append(20.0 * np.log10(a / h1))
+
+        amp_arr.append(amp)
+        rel_db_mat.append(rel_db)
+
+    return np.array(amp_arr), np.array(rel_db_mat)
+
+
+# ── Plot ──────────────────────────────────────────────────────────────────────
+
+def plot(input_files, model_names, output_path, args):
+    from math import ceil
+    resonance_k  = args.k
+    n_models     = len(input_files)
+    n_harmonics  = _N_HARMONICS
+    n_cols       = 2
+    n_rows       = ceil(n_models / n_cols)
+
+    fig, axes_2d = plt.subplots(
+        n_rows, n_cols,
+        figsize=(12, 2.5 * n_rows),
+        sharex=True,
+        squeeze=False,
+    )
+    axes_flat = axes_2d.flatten()
+
+    # Hide unused cells when n_models is odd
+    for idx in range(n_models, n_rows * n_cols):
+        axes_flat[idx].set_visible(False)
+
+    for ax, csv_path, model_name in zip(axes_flat, input_files, model_names):
+        style = get_model_style(model_name)
+        ax.set_title(style["label"])
+
+        try:
+            amp_arr, rel_db_mat = _analyze_model_csv(csv_path, resonance_k, n_harmonics)
+        except Exception as exc:
+            ax.text(0.5, 0.5, str(exc), transform=ax.transAxes,
+                    ha="center", va="center", fontsize=6, color="red")
+            ax.set_ylabel("Level (dB)")
+            continue
+
+        for h_idx in range(1, n_harmonics):   # H2..H9
+            h_num    = h_idx + 1
+            color    = _HARMONIC_COLORS[h_idx - 1]
+            ls       = "-" if h_num % 2 == 0 else "--"
+            label    = f"H{h_num}"
+            ax.plot(amp_arr, rel_db_mat[:, h_idx],
+                    color=color, linestyle=ls, label=label)
+
+        ax.set_ylim(-45, 5)
+        ax.set_ylabel("Rel. level (dB)")
+        ax.tick_params(labelbottom=True)
+        ax.grid(True, which="both", alpha=0.3)
+        ax.legend(loc="upper right", ncol=ceil((n_harmonics - 1) / 2),
+                  frameon=False)
+
+    for col in range(n_cols):
+        for row in range(n_rows - 1, -1, -1):
+            idx = row * n_cols + col
+            if idx < n_models:
+                axes_2d[row][col].set_xlabel("Input Amplitude (V)")
+                break
+
+    cutoff_hz   = 1000.0
+    input_freq  = 130.8
+    caption = (
+        f"Fig.\u00a07. Harmonic structure vs input level. "
+        f"Sawtooth input at {input_freq}\u202fHz, "
+        f"cutoff {cutoff_hz:.0f}\u202fHz, resonance k\u202f=\u202f{resonance_k:.4g}. "
+        "H2\u2013H9 levels relative to H1 (fundamental). "
+        "Solid lines: even-order harmonics; dashed lines: odd-order harmonics."
+    )
+    fig.tight_layout(rect=[0, 0.06, 1, 1], h_pad=1.5)
+    fig.text(0.01, 0.005, caption, ha="left", fontsize=5.5, linespacing=1.4)
+
+    if output_path:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(output_path, dpi=200, bbox_inches="tight")
+        print(f"wrote: {output_path}")
+    if args.show:
+        plt.show()
+    plt.close(fig)
+
+
+def run(args, root_dir, build_dir):
+    input_files = args.input if args.input is not None else default_input_paths(build_dir)
+    model_names = args.model_name if args.model_name is not None else default_model_names()
+
+    if len(input_files) != len(model_names):
+        raise ValueError("--input and --model-name must have the same number of entries")
+
+    output_path = args.output if args.output is not None else default_output_path(build_dir)
+    plot(input_files, model_names, output_path, args)

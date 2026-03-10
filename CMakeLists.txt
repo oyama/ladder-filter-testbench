@@ -40,3 +40,6 @@ register_test_case(NAME nonlinear_fc_shift
 
 register_test_case(NAME nonlinear_harmonics
   MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)
+
+register_test_case(NAME harmonic_vs_level
+  MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)

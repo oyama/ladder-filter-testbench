@@ -11,7 +11,7 @@ and visualizes results using a common CSV output format and shared analysis scri
 | `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) | 384 kHz |
 | `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) | 384 kHz |
 | `mystran2012` | Mystran zero-delay feedback | 5 (input + 4 stages) | 384 kHz |
-| `dangelo2014` | D'Angelo & Valimaki (DAFX 2014) | 2+ (input + per-stage loop) | 384 kHz |
+| `dangelo2014` | D'Angelo & Valimaki (DAFX 2014) | 5 (input + 4 stages) | 384 kHz |
 | `juce` | JUCE `dsp::LadderFilter` | 2 (input + feedback) | 384 kHz |
 | `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) | 384 kHz |
 | `teensy` | Teensy Audio `AudioFilterLadder` (HNM port) | 1 (input only) | 44.1 kHz |
@@ -35,7 +35,7 @@ Accuracy diverges in the **nonlinear domain**. Two independent factors govern ho
 
 **1. Saturator input level.** In the analog circuit the operating point of each tanh stage is governed by the BJT thermal voltage (V_T ≈ 26 mV). Academic implementations (Huovilainen 2004, Mystran 2012, D'Angelo 2014) normalise by 2·V_T internally; embedded/mobile-oriented ports (JUCE, DaisySP, Teensy Audio) do not, making the effective saturation depth input-amplitude-dependent rather than physically grounded.
 
-**2. Number of saturator stages.** The analog ladder contains four BJT differential pairs, each contributing its own nonlinearity. Models that place tanh at every stage (Huovilainen 2004: 5 stages, Mystran 2012: 5 stages) reproduce the complex odd/even harmonic mix seen in SPICE. Models that reduce the saturator count for implementation simplicity (JUCE: 2 stages, DaisySP/Teensy: 1 stage) produce a qualitatively different harmonic distribution — with fewer stages, odd-order harmonics dominate and the distortion profile diverges from the analog reference even when the input level is correctly normalised.
+**2. Number of saturator stages.** The analog ladder contains four BJT differential pairs, each contributing its own nonlinearity. Models that place tanh at every stage (Huovilainen 2004, Mystran 2012, D'Angelo 2014: all 5 stages) reproduce the complex even/odd harmonic mix seen in SPICE — including the characteristic behaviour where even-order harmonics dominate at moderate drive levels. Models that reduce the saturator count for implementation simplicity (JUCE: 2 stages, DaisySP/Teensy: 1 stage) produce a qualitatively simpler and flatter harmonic distribution that diverges from the analog reference even when the input level is correctly normalised.
 
 ## Requirements
 
