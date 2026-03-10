@@ -151,9 +151,8 @@ def run(args, root_dir, build_dir):
     caption = (
         "Fig. 2. Resonance-peak-frequency accuracy relative to the analog "
         "SPICE reference. Measured versus natural cut-off frequency at "
-        "resonance k = 2.0. The SPICE reference is sampled from 20 Hz to "
-        "20 kHz at 4 steps per octave; digital models are sampled from "
-        "50 Hz to 12 kHz at 1 step per octave."
+        "resonance k = 2.0. Both SPICE reference and digital models are "
+        "sampled at 1 step per octave."
     )
 
     plt.figtext(

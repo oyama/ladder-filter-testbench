@@ -16,6 +16,7 @@ def add_arguments(parser):
     parser.add_argument("--cutoff-hz",    type=float, default=1000.0)
     parser.add_argument("--sampling-rate", type=float, default=48000.0)
     parser.add_argument("--input-freq",   type=float, default=INPUT_FREQ)
+    parser.add_argument("--resonance-k",  type=float, default=None)
 
 
 def get_csv_fieldnames():
@@ -42,8 +43,14 @@ def build_jobs(args, root_dir, build_dir):
     record_time  = max(MIN_RECORD_S, RECORD_CYCLES * period)
     record_samples = int(round(record_time * args.sampling_rate))
 
+    resonance_ks = (
+        [args.resonance_k]
+        if args.resonance_k is not None
+        else DEFAULT_RESONANCE_KS
+    )
+
     jobs = []
-    for k in DEFAULT_RESONANCE_KS:
+    for k in resonance_ks:
         for amp in DEFAULT_AMPS:
             job_name = (
                 f"hvl_fc{args.cutoff_hz:.6g}"

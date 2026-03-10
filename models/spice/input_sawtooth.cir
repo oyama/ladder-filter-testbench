@@ -1,4 +1,6 @@
 Moog Ladder Filter — Sawtooth
+* SPDX-License-Identifier: MIT
+* Copyright (c) 2026 Hiroyuki OYAMA
 * Used by: case_harmonic_vs_level
 
 .param sampling_rate=48000

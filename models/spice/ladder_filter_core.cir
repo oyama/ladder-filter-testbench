@@ -1,5 +1,33 @@
+* SPDX-License-Identifier: MIT
+* Copyright (c) 2026 Hiroyuki OYAMA
 * Moog Ladder Filter — shared circuit core
 * Include after case-specific .param declarations (cutoff_hz, sampling_rate, resonance_k).
+*
+* Modeling intent:
+*   This model is a physical analog of the ideal Moog ladder filter equations,
+*   not a faithful reproduction of real hardware.  Simplifications are chosen to
+*   be consistent with the assumptions made by the digital models under test.
+*
+* Ictl_val:
+*   Tail current of the input diff pair, which flows through all four stages
+*   in series and simultaneously sets the cutoff frequency of every stage.
+*
+* Feedback (Efb):
+*   Resonance is implemented as an ideal VCVS (voltage-controlled voltage
+*   source) with gain -resonance_k, bypassing any physical feedback path.
+*   This is intentional: all digital models under test also use ideal
+*   feedback (y = filter(x - k*y)), so the abstraction is symmetric and
+*   preserves the validity of the comparison.
+*   Consequence: the effect of feedback current on the input diff pair's
+*   operating point — which in real hardware causes fc shift at high
+*   resonance — is absent here, as it is in all digital models.
+*
+* BJT model (generic):
+*   bf=10000  — base current ≈ 0; consistent with digital models having
+*               no equivalent of base current loading
+*   cje=0, cjc=0 — no junction capacitances; digital models do not model
+*               these parasitics either
+*   vaf=100   — finite Early voltage retained for realism
 
 .param C_val=1n
 .param VT=0.026

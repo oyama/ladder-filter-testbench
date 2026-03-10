@@ -11,7 +11,7 @@ def add_arguments(parser):
     parser.add_argument("--num-samples", type=int, default=262144)
     parser.add_argument("--cutoff-start-hz", type=float, default=20.0)
     parser.add_argument("--cutoff-end-hz", type=float, default=20000.0)
-    parser.add_argument("--steps-per-octave", type=int, default=4)
+    parser.add_argument("--steps-per-octave", type=int, default=1)
     parser.add_argument("--sampling-rate", type=float, default=48000.0 * 8)
 
 

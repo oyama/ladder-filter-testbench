@@ -11,6 +11,7 @@ Usage:
 
 from pathlib import Path
 from math import ceil
+import textwrap
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -155,12 +156,13 @@ def plot(input_files, model_names, output_path, args):
     resonance_k  = args.k
     n_models     = len(input_files)
     n_harmonics  = _N_HARMONICS
-    n_cols       = 2
+    n_cols       = 1 if n_models == 1 else 2
     n_rows       = ceil(n_models / n_cols)
+    fig_width    = 6.5 if n_cols == 1 else 12
 
     fig, axes_2d = plt.subplots(
         n_rows, n_cols,
-        figsize=(12, 2.5 * n_rows),
+        figsize=(fig_width, 2.5 * n_rows),
         sharex=True,
         squeeze=False,
     )
@@ -213,12 +215,15 @@ def plot(input_files, model_names, output_path, args):
         f"input amplitude for a {input_freq:.1f}-Hz sawtooth input at cutoff "
         f"{cutoff_hz:.0f} Hz and resonance k = {resonance_k:.4g}."
     )
-    fig.tight_layout(rect=[0, 0.06, 1, 1], h_pad=1.5)
-    fig.text(0.01, 0.005, caption, ha="left", fontsize=9, linespacing=1.4)
+    wrapped_caption = textwrap.fill(caption, width=78 if n_models == 1 else 130)
+    caption_bottom = 0.18 if n_models == 1 else 0.06
+    caption_y = 0.015 if n_models == 1 else 0.005
+    fig.tight_layout(rect=[0, caption_bottom, 1, 1], h_pad=1.5)
+    fig.text(0.01, caption_y, wrapped_caption, ha="left", fontsize=9, linespacing=1.4)
 
     if output_path:
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(output_path, dpi=200, bbox_inches="tight")
+        fig.savefig(output_path, dpi=200)
         print(f"wrote: {output_path}")
     if args.show:
         plt.show()

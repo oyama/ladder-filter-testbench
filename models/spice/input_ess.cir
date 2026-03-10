@@ -1,4 +1,6 @@
 Moog Ladder Filter — Exponential Swept Sine (ESS)
+* SPDX-License-Identifier: MIT
+* Copyright (c) 2026 Hiroyuki OYAMA
 * Shared by: case_linear_response_shape, case_nonlinear_harmonics
 
 .param sampling_rate=384000

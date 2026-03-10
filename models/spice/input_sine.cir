@@ -1,4 +1,6 @@
 Moog Ladder Filter — Continuous Sine
+* SPDX-License-Identifier: MIT
+* Copyright (c) 2026 Hiroyuki OYAMA
 * Used by: case_nonlinear_fc_shift
 
 .param sampling_rate=48000

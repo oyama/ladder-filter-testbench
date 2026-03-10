@@ -86,6 +86,8 @@ def parse_args():
     parser = argparse.ArgumentParser(description="SPICE test frontend")
     parser.add_argument("--case", help="SPICE test case name")
     parser.add_argument("--list", action="store_true", help="List available test cases")
+    parser.add_argument("--output", help="Override output CSV path")
+    parser.add_argument("--append", action="store_true", help="Append to existing normalized CSV")
     return parser.parse_known_args()
 
 
@@ -124,8 +126,12 @@ def _main():
         print("No jobs to run.", file=sys.stderr)
         return 1
 
-    normalized_csv = case_module.get_normalized_csv_path(case_args, ROOT_DIR, BUILD_DIR)
-    if normalized_csv.exists():
+    normalized_csv = (
+        Path(args.output)
+        if args.output
+        else case_module.get_normalized_csv_path(case_args, ROOT_DIR, BUILD_DIR)
+    )
+    if normalized_csv.exists() and not args.append:
         normalized_csv.unlink()
 
     failed = 0
@@ -157,6 +163,14 @@ def _main():
             if result.stderr:
                 print(result.stderr, end="", file=sys.stderr)
             print(f'ngspice failed: {job["job_name"]}', file=sys.stderr)
+            failed += 1
+            continue
+
+        wrdata_file = job.get("wrdata_file")
+        if wrdata_file and (not wrdata_file.exists() or wrdata_file.stat().st_size == 0):
+            if result.stderr:
+                print(result.stderr, end="", file=sys.stderr)
+            print(f'ngspice produced no output: {job["job_name"]}', file=sys.stderr)
             failed += 1
             continue
 

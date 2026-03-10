@@ -19,15 +19,15 @@ outside the current scope.
 
 ## Models
 
-| Model | Algorithm | Saturator stages | Sample rate |
-|-------|-----------|-----------------|-------------|
-| `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) | Depends on test case |
-| `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) | Depends on test case |
-| `mystran2012` | Mystran zero-delay feedback | 5 (input + 4 stages) | Depends on test case |
-| `dangelo2014` | D'Angelo & Valimaki (IEEE/ACM TASLP 2014) | 5 (input + 4 stages) | Depends on test case |
-| `juce` | JUCE `dsp::LadderFilter` | 2 (input + feedback) | Depends on test case |
-| `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) | Depends on test case |
-| `teensy` | Teensy Audio `AudioFilterLadder` (HNM port) | 1 (input only) | 44.1 kHz |
+| Model | Algorithm | Saturator stages |
+|-------|-----------|-----------------|
+| `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) |
+| `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) |
+| `mystran2012` | Mystran "Cheap non-linear zero-delay filters" | 5 (input + 4 stages) |
+| `dangelo2014` | D'Angelo & Valimaki (IEEE/ACM TASLP 2014) | 5 (input + 4 stages) |
+| `juce` | JUCE `dsp::LadderFilter` | 2 (input + feedback) |
+| `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) |
+| `teensy` | Teensy Audio Library `AudioFilterLadder` (HNM port) | 1 (input only) |
 
 ## Test Cases
 
@@ -61,6 +61,36 @@ outside the current scope.
    SPICE harmonic structure more closely than implementations with only one or
    two nonlinear stages.
 
+## Input Scaling and VT Normalisation
+
+The nonlinearity in the analog ladder comes from BJT differential pairs whose
+tanh transfer function is parameterised by the thermal voltage V_T ≈ 26 mV.
+The operating level of each saturator is determined by the ratio of the signal
+amplitude to 2·V_T.
+
+Digital models differ in how they handle this scale:
+
+- **Internally normalised** (`VT_NORMALIZED = true`): V_T scaling is embedded
+  in the tanh argument inside the model (e.g. `tanh(x / (2·V_T))`), so the
+  model's input and output are in physical voltage units with no external
+  scaling needed.
+  *Huovilainen 2004 and D'Angelo 2014 belong to this group.*
+
+- **Not normalised** (`VT_NORMALIZED = false`): the model passes the signal
+  straight into the tanh without V_T scaling, so it operates in dimensionless
+  normalised units. At raw voltage amplitudes the saturator is far from its
+  intended operating point; the caller must pre-scale the input by 1/(2·V_T)
+  and post-scale the output by 2·V_T to reach the same operating level as the
+  analog reference.
+  *Mystran 2012, JUCE, DaisySP, and Teensy Audio belong to this group.*
+
+If all models are driven with the same raw voltage amplitude without accounting
+for this difference, the two groups appear to disagree on nonlinear behaviour
+when in fact they are simply operating at different points on the tanh curve.
+The testbench applies the 1/(2·V_T) pre-scale and 2·V_T post-scale for
+non-normalised models in every nonlinear test case, so that all models are
+evaluated at the same physical operating level.
+
 ## Requirements
 
 - **CMake** 3.22 or later
@@ -78,7 +108,7 @@ brew install ngspice
 sudo apt install ngspice
 ```
 
-## Setup
+## Setup and Build
 
 Clone with submodules:
 
@@ -87,54 +117,36 @@ git clone --recurse-submodules <repo-url>
 cd ladder-filter-testbench
 ```
 
-Configure (Python venv is created automatically in `.venv`):
+Configure, build, and run all cases (Python venv is created automatically in `.venv`):
 
 ```bash
 cmake -S . -B build
+cmake --build build --target plots
 ```
 
-## Build
+Plots are written to `build/out/<case_name>/Figure_*.png`.
 
-```bash
-cmake --build build --target testbench
-```
-
-## Running Test Cases
+## Running Individual Cases
 
 Each case has two targets:
 
 - `case_<name>` — run all models and write CSVs to `build/out/<name>/`
 - `case_<name>_plot` — generate a comparison plot from those CSVs
 
-### Run a single case
-
 ```bash
-# Generate comparison plot
 cmake --build build --target case_linear_frequency_response_plot
 ```
 
-Output: `build/out/linear_frequency_response/Figure_1.png`
-
-### Run all cases
+To run a single model manually:
 
 ```bash
-cmake --build build --target case_linear_frequency_response_plot \
-                    --target case_linear_resonance_peak_plot \
-                    --target case_linear_resonance_gain_plot \
-                    --target case_self_oscillation_sustain_plot \
-                    --target case_nonlinear_cutoff_shift_plot \
-                    --target case_nonlinear_harmonic_spectra_plot \
-                    --target case_nonlinear_harmonic_evolution_plot
-```
-
-### Run a single model manually
-
-```bash
+# Digital model
 build/testbench --case linear_frequency_response --model dangelo2014 \
                 --output /tmp/dangelo.csv
 
-build/testbench --case linear_frequency_response --model teensy \
-                --output /tmp/teensy.csv
+# SPICE reference
+.venv/bin/python -m tools.spice --case linear_frequency_response \
+                                --output /tmp/spice.csv
 ```
 
 List available cases and models:
@@ -142,8 +154,3 @@ List available cases and models:
 ```bash
 build/testbench --list
 ```
-
-## Output
-
-CSVs are written to `build/out/<case_name>/<model_name>.csv`.
-Plots are written to `build/out/<case_name>/Figure_*.png`.

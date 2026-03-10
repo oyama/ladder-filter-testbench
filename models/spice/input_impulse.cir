@@ -1,4 +1,6 @@
 Moog Ladder Filter — Impulse (PWL step)
+* SPDX-License-Identifier: MIT
+* Copyright (c) 2026 Hiroyuki OYAMA
 * Used by: case_resonance_peak_accuracy
 
 .param sampling_rate=48000

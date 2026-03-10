@@ -52,3 +52,14 @@ register_test_case(NAME nonlinear_harmonic_spectra
 
 register_test_case(NAME nonlinear_harmonic_evolution
   MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)
+
+add_custom_target(plots
+  DEPENDS
+    case_linear_frequency_response_plot
+    case_linear_resonance_peak_plot
+    case_linear_resonance_gain_plot
+    case_self_oscillation_sustain_plot
+    case_nonlinear_cutoff_shift_plot
+    case_nonlinear_harmonic_spectra_plot
+    case_nonlinear_harmonic_evolution_plot
+)
