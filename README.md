@@ -4,16 +4,29 @@ Testbench for evaluating digital implementations of the Moog Ladder Filter.
 Compares an analog SPICE simulation (reference) with various digital models
 and visualizes results using a common CSV output format and shared analysis scripts.
 
+## Scope
+
+This project is a measurement tool for comparing how closely digital ladder
+filter implementations reproduce the behaviour of an analog ladder filter
+reference.
+
+The focus is on core filter behaviour: linear response, resonance behaviour,
+self-oscillation, large-signal cutoff shift, and harmonic distortion.
+
+It is not intended as a benchmark for product-readiness. CPU cost, UI-facing
+behaviour, real-time parameter modulation, and plugin integration concerns are
+outside the current scope.
+
 ## Models
 
 | Model | Algorithm | Saturator stages | Sample rate |
 |-------|-----------|-----------------|-------------|
-| `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) | 384 kHz |
-| `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) | 384 kHz |
-| `mystran2012` | Mystran zero-delay feedback | 5 (input + 4 stages) | 384 kHz |
-| `dangelo2014` | D'Angelo & Valimaki (DAFX 2014) | 5 (input + 4 stages) | 384 kHz |
-| `juce` | JUCE `dsp::LadderFilter` | 2 (input + feedback) | 384 kHz |
-| `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) | 384 kHz |
+| `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) | Depends on test case |
+| `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) | Depends on test case |
+| `mystran2012` | Mystran zero-delay feedback | 5 (input + 4 stages) | Depends on test case |
+| `dangelo2014` | D'Angelo & Valimaki (IEEE/ACM TASLP 2014) | 5 (input + 4 stages) | Depends on test case |
+| `juce` | JUCE `dsp::LadderFilter` | 2 (input + feedback) | Depends on test case |
+| `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) | Depends on test case |
 | `teensy` | Teensy Audio `AudioFilterLadder` (HNM port) | 1 (input only) | 44.1 kHz |
 
 ## Test Cases
@@ -30,13 +43,23 @@ and visualizes results using a common CSV output format and shared analysis scri
 
 ## Key Findings
 
-Digital ladder filter implementations reproduce **linear-domain behaviour faithfully** — frequency response shape, resonance peak frequency, and Q factor align well across all models when compared against the SPICE reference.
+1. **Linear behaviour is broadly consistent across models.** Frequency response,
+   resonance peak frequency, and measured Q track the SPICE reference well over
+   most of the tested range.
 
-Accuracy diverges in the **nonlinear domain**. Two independent factors govern how well a model reproduces the analog harmonic distortion profile:
+2. **The main differences appear in the nonlinear domain.** Large-signal cutoff
+   shift and harmonic distortion separate the models much more clearly than the
+   linear tests do.
 
-**1. Saturator input level.** In the analog circuit the operating point of each tanh stage is governed by the BJT thermal voltage (V_T ≈ 26 mV). Academic implementations (Huovilainen 2004, Mystran 2012, D'Angelo 2014) normalise by 2·V_T internally; embedded/mobile-oriented ports (JUCE, DaisySP, Teensy Audio) do not, making the effective saturation depth input-amplitude-dependent rather than physically grounded.
-
-**2. Number of saturator stages.** The analog ladder contains four BJT differential pairs, each contributing its own nonlinearity. Models that place tanh at every stage (Huovilainen 2004, Mystran 2012, D'Angelo 2014: all 5 stages) reproduce the complex even/odd harmonic mix seen in SPICE — including the characteristic behaviour where even-order harmonics dominate at moderate drive levels. Models that reduce the saturator count for implementation simplicity (JUCE: 2 stages, DaisySP/Teensy: 1 stage) produce a qualitatively simpler and flatter harmonic distribution that diverges from the analog reference even when the input level is correctly normalised.
+3. **Two factors dominate nonlinear accuracy.**
+   The first is saturator operating level: in this testbench, Huovilainen 2004
+   and D'Angelo 2014 normalise by 2·V_T internally, while Mystran 2012, JUCE,
+   DaisySP, and Teensy Audio rely on the harness to place signals on the same
+   voltage scale in nonlinear tests.
+   The second is saturator count: the analog ladder contains four BJT
+   differential pairs, and models with a tanh at every stage reproduce the
+   SPICE harmonic structure more closely than implementations with only one or
+   two nonlinear stages.
 
 ## Requirements
 
@@ -64,7 +87,7 @@ git clone --recurse-submodules <repo-url>
 cd ladder-filter-testbench
 ```
 
-Configure (Python venv is created automatically in `build/.venv`):
+Configure (Python venv is created automatically in `.venv`):
 
 ```bash
 cmake -S . -B build
@@ -124,4 +147,3 @@ build/testbench --list
 
 CSVs are written to `build/out/<case_name>/<model_name>.csv`.
 Plots are written to `build/out/<case_name>/Figure_*.png`.
-
