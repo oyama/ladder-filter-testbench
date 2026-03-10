@@ -6,15 +6,15 @@ and visualizes results using a common CSV output format and shared analysis scri
 
 ## Models
 
-| Model | Algorithm | Sample rate |
-|-------|-----------|-------------|
-| `spice` | Authentic BJT ladder (ngspice) | 384 kHz |
-| `huovilainen2004` | Huovilainen New Moog (HNM) | 384 kHz |
-| `mystran2012` | Mystran zero-delay feedback | 384 kHz |
-| `dangelo2014` | D'Angelo & Valimaki (DAFX 2014) | 384 kHz |
-| `juce` | JUCE `dsp::LadderFilter` | 384 kHz |
-| `daisy` | DaisySP `LadderFilter` (HNM port) | 384 kHz |
-| `teensy` | Teensy Audio `AudioFilterLadder` (HNM port) | 44.1 kHz |
+| Model | Algorithm | Saturator stages | Sample rate |
+|-------|-----------|-----------------|-------------|
+| `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) | 384 kHz |
+| `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) | 384 kHz |
+| `mystran2012` | Mystran zero-delay feedback | 5 (input + 4 stages) | 384 kHz |
+| `dangelo2014` | D'Angelo & Valimaki (DAFX 2014) | 2+ (input + per-stage loop) | 384 kHz |
+| `juce` | JUCE `dsp::LadderFilter` | 2 (input + feedback) | 384 kHz |
+| `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) | 384 kHz |
+| `teensy` | Teensy Audio `AudioFilterLadder` (HNM port) | 1 (input only) | 44.1 kHz |
 
 ## Test Cases
 
@@ -31,11 +31,15 @@ and visualizes results using a common CSV output format and shared analysis scri
 
 Digital ladder filter implementations reproduce **linear-domain behaviour faithfully** — frequency response shape, resonance peak frequency, and Q factor align well across all models when compared against the SPICE reference.
 
-Accuracy diverges in the **nonlinear domain**. The input level to the saturator is a critical parameter: in the analog circuit it is governed by the BJT thermal voltage (V_T ≈ 26 mV), which sets the precise operating point of the tanh characteristic. Academic implementations (Huovilainen 2004, Mystran 2012, D'Angelo 2014) handle this with care, but embedded/mobile-oriented ports (JUCE, DaisySP, Teensy Audio) treat it loosely — the saturation gain is chosen for convenience rather than physical accuracy. As a result, harmonic distortion profiles differ substantially between these groups even when driven at the same nominal input amplitude.
+Accuracy diverges in the **nonlinear domain**. Two independent factors govern how well a model reproduces the analog harmonic distortion profile:
+
+**1. Saturator input level.** In the analog circuit the operating point of each tanh stage is governed by the BJT thermal voltage (V_T ≈ 26 mV). Academic implementations (Huovilainen 2004, Mystran 2012, D'Angelo 2014) normalise by 2·V_T internally; embedded/mobile-oriented ports (JUCE, DaisySP, Teensy Audio) do not, making the effective saturation depth input-amplitude-dependent rather than physically grounded.
+
+**2. Number of saturator stages.** The analog ladder contains four BJT differential pairs, each contributing its own nonlinearity. Models that place tanh at every stage (Huovilainen 2004: 5 stages, Mystran 2012: 5 stages) reproduce the complex odd/even harmonic mix seen in SPICE. Models that reduce the saturator count for implementation simplicity (JUCE: 2 stages, DaisySP/Teensy: 1 stage) produce a qualitatively different harmonic distribution — with fewer stages, odd-order harmonics dominate and the distortion profile diverges from the analog reference even when the input level is correctly normalised.
 
 ## Requirements
 
-- **CMake** 3.20 or later
+- **CMake** 3.22 or later
 - **C++20** compiler (Clang or GCC)
 - **Python** 3.11 or later
 - **[ngspice](https://ngspice.sourceforge.io/)** — required for SPICE simulation

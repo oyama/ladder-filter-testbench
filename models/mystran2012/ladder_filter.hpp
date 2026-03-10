@@ -27,6 +27,8 @@ namespace mystran2012 {
 class LadderFilter {
 public:
     static constexpr float MAX_RESONANCE_K = 4.5f;
+    // Passes raw voltage to tanhXdX; test harness applies 1/(2·VT) when enabled.
+    static constexpr bool  VT_NORMALIZED   = false;
 
     explicit LadderFilter(float sampling_rate)
         : sampling_rate_(sampling_rate) {

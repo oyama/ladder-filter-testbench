@@ -37,6 +37,12 @@ struct Config {
 
     // Amplitude sweep: log-spaced, coarser than SPICE reference (40 points)
     std::vector<float> amps = make_amps(40);
+
+    // When true, scale input by 1/(2·VT) and output by 2·VT for models
+    // that do not normalise internally (VT_NORMALIZED == false).
+    // Aligns the saturation operating point with the SPICE BJT reference.
+    // Set to false to compare raw (un-normalised) behaviour.
+    bool vt_normalize = true;
 };
 
 // Log-spaced frequency sweep covering fc*0.1 to fc*2.5 (71 points).
@@ -80,6 +86,13 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
                 * config.sampling_rate);
             const int total_samples  = settle_samples + record_samples;
 
+            // VT normalisation: scale input by 1/(2·VT), scale output back by 2·VT.
+            // Applied only to models that do not normalise internally.
+            constexpr float TWO_VT     = 2.0f * 0.026f;
+            constexpr float INV_TWO_VT = 1.0f / TWO_VT;
+            const float in_scale  = (!FilterT::VT_NORMALIZED && config.vt_normalize) ? INV_TWO_VT : 1.0f;
+            const float out_scale = (!FilterT::VT_NORMALIZED && config.vt_normalize) ? TWO_VT     : 1.0f;
+
             FilterT filter(config.sampling_rate);
             filter.clear();
             filter.set_cutoff(config.cutoff_hz);
@@ -91,7 +104,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
             for (int n = 0; n < total_samples; ++n) {
                 const float t        = static_cast<float>(n) / config.sampling_rate;
                 const float input_v  = amp * std::sin(two_pi * freq_hz * t);
-                const float output_v = filter.process(input_v);
+                const float output_v = filter.process(input_v * in_scale) * out_scale;
 
                 if (n >= settle_samples) {
                     max_out = std::max(max_out, output_v);

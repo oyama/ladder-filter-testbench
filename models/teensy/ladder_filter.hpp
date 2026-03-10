@@ -11,9 +11,10 @@
 //
 // Platform adaptation (stubs/):
 //   Arduino.h, AudioStream.h, arm_math.h stubs allow compilation on
-//   Linux/macOS. The arm_fir_* stubs return failure so initpoly() sets
-//   polyCapable = false and update() uses the linear-interpolation (4×
-//   oversampling) path, which has no ARM-specific code.
+//   Linux/macOS. arm_math.h implements arm_fir_interpolate_f32 and
+//   arm_fir_decimate_f32 as portable polyphase FIR routines so that
+//   initpoly() sets polyCapable = true and update() uses the polyphase
+//   FIR oversampling path — identical in quality to real Teensy hardware.
 //
 // Sample rate:
 //   AUDIO_SAMPLE_RATE_EXACT is a compile-time constant in the Teensy
@@ -37,7 +38,10 @@
 //   steps — severe quantization. INTERNAL_SCALE multiplies the float
 //   signal before int16 conversion and divides it back on output so that
 //   the full int16 range is used more effectively.
-//   Value 10: 0.01 V → 3277 steps (≈12 bits); 0.1 V → full scale.
+//   Value 1: raw clip at ±32767/32767 = ±1.0 normalised unit (±2·VT ≈ ±52 mV).
+//   Chosen to avoid int16 saturation when VT normalisation is applied by the
+//   test harness (input × 1/(2·VT) ≈ 19.23). With INTERNAL_SCALE=1 the
+//   resolution at 0.01 V VT-normalised input (≈ 0.19) is ~6200 steps (≈12.6 bits).
 //   Linear behaviour is unaffected; nonlinear operating point shifts
 //   with the scale — this is an inherent limitation of int16 transport.
 
@@ -55,9 +59,14 @@ namespace teensy_audio {
 class LadderFilter {
 public:
     static constexpr float MAX_RESONANCE_K   = 4.5f;
+    // Passes raw voltage to fast_tanh; test harness applies 1/(2·VT) when enabled.
+    // Note: int16 transport clamps at ±1/INTERNAL_SCALE normalised units.
+    // At INTERNAL_SCALE=10 this limits headroom to ±0.1 normalised (≈±5.2 mV
+    // before VT scaling), so large-signal VT-normalised tests will clip in int16.
+    static constexpr bool  VT_NORMALIZED     = false;
     // Scale factor applied before int16 conversion (and inverted on output).
     // Raises the effective resolution for small testbench signals.
-    static constexpr float INTERNAL_SCALE    = 10.0f;
+    static constexpr float INTERNAL_SCALE    = 1.0f;
 
     // sampling_rate is accepted for interface compatibility but ignored;
     // the filter always runs at AUDIO_SAMPLE_RATE_EXACT (44100 Hz).

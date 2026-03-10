@@ -272,12 +272,15 @@ def run(args, root_dir, build_dir):
     for ax, input_file, model_name in zip(axes_flat, input_files, model_names):
         df = pd.read_csv(input_file)
 
-        # Read ESS parameters from CSV metadata if available, else use defaults
+        # Read ESS parameters from CSV metadata if available, else use defaults.
+        # Cap f_end at 45 % of Nyquist to match the C++ write_csv capping logic,
+        # so the inverse filter matches the ESS actually recorded in the CSV.
         fs       = float(df["sampling_rate"].iloc[0]) if "sampling_rate" in df.columns else _FS
+        f_end    = min(_F_END, fs * 0.45)
         output_v = df["output_v"].to_numpy(dtype=np.float64)
 
         spectra = _extract_harmonics(
-            output_v, fs, _DURATION, _F_START, _F_END, _N_HARM, _WINDOW_SZ
+            output_v, fs, _DURATION, _F_START, f_end, _N_HARM, _WINDOW_SZ
         )
 
         style = get_model_style(model_name)
