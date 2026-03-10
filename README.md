@@ -20,10 +20,10 @@ and visualizes results using a common CSV output format and shared analysis scri
 
 | Case | What it measures |
 |------|-----------------|
-| `linear_response_shape` | Frequency response via ESS deconvolution (9 octaves, k=2) |
+| `linear_frequency_response` | Frequency response via ESS deconvolution (9 octaves, k=2) |
 | `resonance_peak_accuracy` | Resonance peak frequency and height vs resonance k |
 | `resonance_q_accuracy` | Q factor of resonance peak (derived from `resonance_peak_accuracy`) |
-| `self_oscillation` | Self-oscillation onset and waveform near k=4 |
+| `self_oscillation_sustain` | Self-oscillation onset and waveform near k=4 |
 | `nonlinear_fc_shift` | Cutoff frequency shift under large-signal input |
 | `nonlinear_harmonics` | Harmonic distortion spectra via Farina (2000) ESS deconvolution |
 
@@ -86,29 +86,30 @@ Each case has two targets:
 
 ```bash
 # Generate all model CSVs
-cmake --build build --target case_linear_response_shape
+cmake --build build --target case_linear_frequency_response_plot
 
 # Generate comparison plot
-cmake --build build --target case_linear_response_shape_plot
+cmake --build build --target case_linear_frequency_response_plot
 ```
 
-Output: `build/out/linear_response_shape/Figure_1.png`
+Output: `build/out/linear_frequency_response/Figure_1.png`
 
 ### Run all cases
 
 ```bash
-cmake --build build --target case_linear_response_shape_plot \
-                    --target case_resonance_peak_accuracy_plot \
-                    --target case_resonance_q_accuracy_plot \
-                    --target case_self_oscillation_plot \
-                    --target case_nonlinear_fc_shift_plot \
-                    --target case_nonlinear_harmonics_plot
+cmake --build build --target case_linear_frequency_response_plot \
+                    --target case_linear_resonance_peak_plot \
+                    --target case_linear_resonance_gain_plot \
+                    --target case_self_oscillation_sustain_plot \
+                    --target case_nonlinear_cutoff_shift_plot \
+                    --target case_nonlinear_harmonic_spectra_plot \
+                    --target case_nonlinear_harmonic_evolution_plot
 ```
 
 ### Run a single model manually
 
 ```bash
-build/testbench --case linear_response_shape --model dangelo2014 \
+build/testbench --case linear_frequency_response --model dangelo2014 \
                 --output /tmp/dangelo.csv
 ```
 

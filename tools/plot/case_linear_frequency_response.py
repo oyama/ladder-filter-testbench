@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Hiroyuki OYAMA
 #
-# Plot tool for linear_response_shape test case.
+# Plot tool for linear_frequency_response test case.
 #
 # Deconvolution:
 #   H(f) = Y(f)·conj(X(f)) / (|X(f)|² + ε)
@@ -85,7 +85,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "linear_response_shape" / "teensy_audio.csv"]
+    return [build_dir / "out" / "linear_frequency_response" / "teensy_audio.csv"]
 
 
 def default_model_names():
@@ -93,7 +93,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "linear_response_shape" / "Figure_1.png"
+    return build_dir / "out" / "linear_frequency_response" / "Figure_1.png"
 
 
 def _n_fft(n_signal):

@@ -9,7 +9,7 @@
 
 #include "../model_api.hpp"
 
-namespace nonlinear_harmonics {
+namespace nonlinear_harmonic_spectra {
 
 struct Config {
     float sampling_rate = 48000.0f * 8.0f;  // 384 kHz — needed to capture high harmonics
@@ -82,12 +82,12 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
 }
 
 struct Case {
-    using Config = nonlinear_harmonics::Config;
+    using Config = nonlinear_harmonic_spectra::Config;
 
     template <LadderFilterModel FilterT>
     static void write_csv(const std::filesystem::path& path, const Config& config) {
-        nonlinear_harmonics::write_csv<FilterT>(path, config);
+        nonlinear_harmonic_spectra::write_csv<FilterT>(path, config);
     }
 };
 
-}  // namespace nonlinear_harmonics
+}  // namespace nonlinear_harmonic_spectra

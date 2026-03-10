@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Hiroyuki OYAMA
 //
-// linear_response_shape: frequency response via Exponential Sine Sweep (ESS).
+// linear_frequency_response: frequency response via Exponential Sine Sweep (ESS).
 //
 // Motivation:
 //   Impulse-response measurement suffers severe int16 quantisation noise for
@@ -32,7 +32,7 @@
 
 #include "../model_api.hpp"
 
-namespace linear_response_shape {
+namespace linear_frequency_response {
 
 struct Config {
     float sampling_rate       = 48000.0f * 8.0f;  // 384 kHz; Teensy overrides to 44100
@@ -110,13 +110,13 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
 }
 
 struct Case {
-    using Config = linear_response_shape::Config;
+    using Config = linear_frequency_response::Config;
 
     template <LadderFilterModel FilterT>
     static void write_csv(const std::filesystem::path& path,
                           const Config& config) {
-        linear_response_shape::write_csv<FilterT>(path, config);
+        linear_frequency_response::write_csv<FilterT>(path, config);
     }
 };
 
-}  // namespace linear_response_shape
+}  // namespace linear_frequency_response

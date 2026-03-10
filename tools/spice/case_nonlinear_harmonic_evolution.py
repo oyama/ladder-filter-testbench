@@ -32,11 +32,11 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "out" / "harmonic_vs_level" / "spice.csv"
+    return build_dir / "out" / "nonlinear_harmonic_evolution" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):
-    circuit_file = root_dir / "models" / "spice" / "case_harmonic_vs_level.cir"
+    circuit_file = root_dir / "models" / "spice" / "input_sawtooth.cir"
     period = 1.0 / args.input_freq
     settle_time  = max(MIN_SETTLE_S, SETTLE_CYCLES * period)
     record_time  = max(MIN_RECORD_S, RECORD_CYCLES * period)

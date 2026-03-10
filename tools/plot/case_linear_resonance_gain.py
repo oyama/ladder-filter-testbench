@@ -65,7 +65,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "resonance_peak_accuracy" / "spice.csv"]
+    return [build_dir / "out" / "linear_resonance_peak" / "spice.csv"]
 
 
 def default_model_names():
@@ -73,7 +73,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "resonance_peak_accuracy" / "Figure_3.png"
+    return build_dir / "out" / "linear_resonance_peak" / "Figure_3.png"
 
 
 def impulse_to_mag_db(output_v, sampling_rate):

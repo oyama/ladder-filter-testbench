@@ -9,7 +9,7 @@
 
 #include "../model_api.hpp"
 
-namespace resonance_peak_accuracy {
+namespace linear_resonance_peak {
 
 struct Config {
     float sampling_rate    = 48000.0f * 8.0f;
@@ -86,12 +86,12 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
 }
 
 struct Case {
-    using Config = resonance_peak_accuracy::Config;
+    using Config = linear_resonance_peak::Config;
 
     template <LadderFilterModel FilterT>
     static void write_csv(const std::filesystem::path& path, const Config& config) {
-        resonance_peak_accuracy::write_csv<FilterT>(path, config);
+        linear_resonance_peak::write_csv<FilterT>(path, config);
     }
 };
 
-}  // namespace resonance_peak_accuracy
+}  // namespace linear_resonance_peak

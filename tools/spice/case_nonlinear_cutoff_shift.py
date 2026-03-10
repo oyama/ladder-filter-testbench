@@ -41,11 +41,11 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "out" / "nonlinear_fc_shift" / "spice.csv"
+    return build_dir / "out" / "nonlinear_cutoff_shift" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):
-    circuit_file = root_dir / "models" / "spice" / "case_nonlinear_fc_shift.cir"
+    circuit_file = root_dir / "models" / "spice" / "input_sine.cir"
     freqs = _generate_freqs(args.cutoff_hz)
 
     jobs = []

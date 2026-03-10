@@ -27,11 +27,11 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "out" / "self_oscillation" / "spice.csv"
+    return build_dir / "out" / "self_oscillation_sustain" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):
-    circuit_file = root_dir / "models" / "spice" / "case_self_oscillation.cir"
+    circuit_file = root_dir / "models" / "spice" / "input_gated_sine.cir"
     total_duration = args.input_duration + args.observe_duration
     num_samples = round(total_duration * args.sampling_rate)
 

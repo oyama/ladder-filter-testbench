@@ -10,7 +10,7 @@
 
 #include "../model_api.hpp"
 
-namespace harmonic_vs_level {
+namespace nonlinear_harmonic_evolution {
 
 // Linear amplitude sweep: 0.001–0.390 V in 40 steps (matches old test8).
 inline std::vector<float> make_amps(int n = 40) {
@@ -105,12 +105,12 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
 }
 
 struct Case {
-    using Config = harmonic_vs_level::Config;
+    using Config = nonlinear_harmonic_evolution::Config;
 
     template <LadderFilterModel FilterT>
     static void write_csv(const std::filesystem::path& path, const Config& config) {
-        harmonic_vs_level::write_csv<FilterT>(path, config);
+        nonlinear_harmonic_evolution::write_csv<FilterT>(path, config);
     }
 };
 
-}  // namespace harmonic_vs_level
+}  // namespace nonlinear_harmonic_evolution

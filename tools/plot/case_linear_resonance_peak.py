@@ -63,7 +63,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "resonance_peak_accuracy" / "spice.csv"]
+    return [build_dir / "out" / "linear_resonance_peak" / "spice.csv"]
 
 
 def default_model_names():
@@ -71,7 +71,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "resonance_peak_accuracy" / "Figure_2.png"
+    return build_dir / "out" / "linear_resonance_peak" / "Figure_2.png"
 
 
 def find_peak_frequency(output_v, sampling_rate):

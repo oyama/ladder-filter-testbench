@@ -22,24 +22,24 @@ target_include_directories(testbench PRIVATE
 target_link_libraries(testbench PRIVATE dangelo2014 huovilainen2004 mystran2012 juce_model teensy_model daisy_model)
 target_compile_features(testbench PRIVATE cxx_std_20)
 
-register_test_case(NAME linear_response_shape
+register_test_case(NAME linear_frequency_response
   MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)
 
-register_test_case(NAME resonance_peak_accuracy
+register_test_case(NAME linear_resonance_peak
   MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy)
 
-register_plot_case(NAME resonance_q_accuracy
-  FROM resonance_peak_accuracy
+register_plot_case(NAME linear_resonance_gain
+  FROM linear_resonance_peak
   MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy)
 
-register_test_case(NAME self_oscillation
+register_test_case(NAME self_oscillation_sustain
   MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)
 
-register_test_case(NAME nonlinear_fc_shift
+register_test_case(NAME nonlinear_cutoff_shift
   MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)
 
-register_test_case(NAME nonlinear_harmonics
+register_test_case(NAME nonlinear_harmonic_spectra
   MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)
 
-register_test_case(NAME harmonic_vs_level
+register_test_case(NAME nonlinear_harmonic_evolution
   MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)

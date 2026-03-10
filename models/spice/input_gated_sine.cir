@@ -1,0 +1,33 @@
+Moog Ladder Filter — Gated Sine
+* Used by: case_self_oscillation
+
+.param sampling_rate=48000
+.param cutoff_hz=1000
+.param resonance_k=4.0
+.param input_amp=1.0
+.param input_freq=1579.8
+.param input_duration=1.0
+.param observe_duration=1.0
+.param total_duration={input_duration + observe_duration}
+
+.include "ladder_filter_core.cir"
+
+* --- Input: gated sine wave (B-source) ---
+* Gate turns off at t = input_duration with 1 us ramp to avoid solver discontinuity.
+BinL  base_in 0 V = 0.5*input_amp * sin(2*pi_val*input_freq*time) * ternary_fcn(time < input_duration, 1, ternary_fcn(time < input_duration+1e-6, 1-(time-input_duration)/1e-6, 0))
+BinR0 fb0     0 V = -0.5*input_amp * sin(2*pi_val*input_freq*time) * ternary_fcn(time < input_duration, 1, ternary_fcn(time < input_duration+1e-6, 1-(time-input_duration)/1e-6, 0))
+
+.tran {Ts} {total_duration} 0 {Ts}
+
+.control
+  set out_path="output.csv"
+  set filetype=ascii
+  set wr_singlescale
+  run
+  linearize v(base_in) v(out)
+  setplot tran1
+  wrdata $out_path v(base_in) v(out)
+  quit
+.endc
+
+.end

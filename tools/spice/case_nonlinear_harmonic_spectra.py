@@ -38,11 +38,11 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "out" / "nonlinear_harmonics" / "spice.csv"
+    return build_dir / "out" / "nonlinear_harmonic_spectra" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):
-    circuit_file = root_dir / "models" / "spice" / "case_nonlinear_harmonics.cir"
+    circuit_file = root_dir / "models" / "spice" / "input_ess.cir"
     num_samples = int(args.sampling_rate * args.duration)
     L_val = _compute_L(args.duration, args.f_start, args.f_end)
 

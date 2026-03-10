@@ -1,0 +1,30 @@
+Moog Ladder Filter — Impulse (PWL step)
+* Used by: case_resonance_peak_accuracy
+
+.param sampling_rate=48000
+.param cutoff_hz=1000
+.param resonance_k=2.0
+.param input_amp=0.01
+.param duration=2.7
+.param samples={sampling_rate * duration}
+
+.include "ladder_filter_core.cir"
+
+* --- Input ---
+VinL  base_in 0 PWL(0 0  {Ts} {+0.5*input_amp})
+VinR0 fb0     0 PWL(0 0  {Ts} {-0.5*input_amp})
+
+.tran {Ts} {samples*Ts} 0 {Ts}
+
+.control
+  set out_path="output.csv"
+  set filetype=ascii
+  set wr_singlescale
+  run
+  linearize v(base_in) v(out)
+  setplot tran1
+  wrdata $out_path v(base_in) v(out)
+  quit
+.endc
+
+.end

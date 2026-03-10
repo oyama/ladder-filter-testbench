@@ -11,7 +11,7 @@
 
 #include "../model_api.hpp"
 
-namespace nonlinear_fc_shift {
+namespace nonlinear_cutoff_shift {
 
 // Amplitude sweep: 0.001–0.104 V (normalized 0.02–2 × 2VT)
 inline std::vector<float> make_amps(int n = 40) {
@@ -126,12 +126,12 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
 }
 
 struct Case {
-    using Config = nonlinear_fc_shift::Config;
+    using Config = nonlinear_cutoff_shift::Config;
 
     template <LadderFilterModel FilterT>
     static void write_csv(const std::filesystem::path& path, const Config& config) {
-        nonlinear_fc_shift::write_csv<FilterT>(path, config);
+        nonlinear_cutoff_shift::write_csv<FilterT>(path, config);
     }
 };
 
-}  // namespace nonlinear_fc_shift
+}  // namespace nonlinear_cutoff_shift

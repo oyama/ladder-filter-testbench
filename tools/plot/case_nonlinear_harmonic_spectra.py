@@ -84,7 +84,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "nonlinear_harmonics" / "spice.csv"]
+    return [build_dir / "out" / "nonlinear_harmonic_spectra" / "spice.csv"]
 
 
 def default_model_names():
@@ -92,7 +92,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "nonlinear_harmonics" / "Figure_6.png"
+    return build_dir / "out" / "nonlinear_harmonic_spectra" / "Figure_6.png"
 
 
 # ── ESS / inverse filter ──────────────────────────────────────────────────────

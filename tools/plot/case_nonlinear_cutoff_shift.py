@@ -65,7 +65,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "nonlinear_fc_shift" / "spice.csv"]
+    return [build_dir / "out" / "nonlinear_cutoff_shift" / "spice.csv"]
 
 
 def default_model_names():
@@ -73,7 +73,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "nonlinear_fc_shift" / "Figure_5.png"
+    return build_dir / "out" / "nonlinear_cutoff_shift" / "Figure_5.png"
 
 
 def _find_peak(freqs, gains, window=11):

@@ -1,0 +1,34 @@
+Moog Ladder Filter — Sawtooth
+* Used by: case_harmonic_vs_level
+
+.param sampling_rate=48000
+.param cutoff_hz=1000
+.param resonance_k=0.0
+.param input_amp=0.001
+.param input_freq=130.8
+.param settle_time=0.153
+.param record_time=0.077
+.param total_time={settle_time + record_time}
+
+.include "ladder_filter_core.cir"
+
+* --- Input: rising sawtooth wave ---
+* 2*(f*t - floor(f*t + 0.5)) produces a sawtooth in [-1, +1] with period 1/f.
+BinL  base_in 0 V = 0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
+BinR0 fb0     0 V = -0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
+
+* tstart=settle_time: ngspice records output only from settle_time onwards.
+.tran {Ts} {total_time} {settle_time} {Ts}
+
+.control
+  set out_path="output.csv"
+  set filetype=ascii
+  set wr_singlescale
+  run
+  linearize v(out)
+  setplot tran1
+  wrdata $out_path v(out)
+  quit
+.endc
+
+.end

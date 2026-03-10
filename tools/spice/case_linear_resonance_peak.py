@@ -29,11 +29,11 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "out" / "resonance_peak_accuracy" / "spice.csv"
+    return build_dir / "out" / "linear_resonance_peak" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):
-    circuit_file = root_dir / "models" / "spice" / "case_impulse.cir"
+    circuit_file = root_dir / "models" / "spice" / "input_impulse.cir"
 
     log_start = math.log2(args.cutoff_start_hz)
     log_end   = math.log2(args.cutoff_end_hz)

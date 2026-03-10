@@ -5,8 +5,8 @@ For a specified resonance k, plots H2-H9 levels (relative to H1) versus
 input amplitude for each model, stacked vertically.
 
 Usage:
-    python -m tools.plot --case harmonic_vs_level --k 0.0
-    python -m tools.plot --case harmonic_vs_level --k 2.0 --input a.csv b.csv
+    python -m tools.plot --case nonlinear_harmonic_evolution --k 0.0
+    python -m tools.plot --case nonlinear_harmonic_evolution --k 2.0 --input a.csv b.csv
 """
 
 from pathlib import Path
@@ -66,7 +66,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "harmonic_vs_level" / "spice.csv"]
+    return [build_dir / "out" / "nonlinear_harmonic_evolution" / "spice.csv"]
 
 
 def default_model_names():
@@ -74,7 +74,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "harmonic_vs_level" / "Figure_7.png"
+    return build_dir / "out" / "nonlinear_harmonic_evolution" / "Figure_7.png"
 
 
 # ── Harmonic analysis ─────────────────────────────────────────────────────────

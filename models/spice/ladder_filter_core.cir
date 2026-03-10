@@ -1,19 +1,5 @@
-Moog Ladder Filter (BJT vertical stack) — Harmonic spectra test (ESS)
-
-* ==============================================================
-* Authentic Moog ladder topology.
-* Input: Exponential Swept Sine (ESS) via B-source.
-* phi(t) = 2*pi * f_start * L_val * (exp(time/L_val) - 1)
-* L_val  = duration / ln(f_end / f_start)   [precomputed externally]
-* ==============================================================
-
-.param sampling_rate=384000
-.param cutoff_hz=1000
-.param resonance_k=4.0
-.param input_amp=0.1
-.param duration=2.0
-.param f_start=20.0
-.param L_val=0.234819142
+* Moog Ladder Filter — shared circuit core
+* Include after case-specific .param declarations (cutoff_hz, sampling_rate, resonance_k).
 
 .param C_val=1n
 .param VT=0.026
@@ -59,10 +45,6 @@ C4  node4_e   node4_e_r {C_val}
 E_out out 0 value = {V(node1_e) - V(node1_e_r)}
 Rout  out 0 1Meg
 
-* --- Input: ESS via B-source ---
-BinL  base_in 0 V = 0.5*input_amp * sin(2*pi_val*f_start*L_val*(exp(time/L_val)-1))
-BinR0 fb0     0 V = -0.5*input_amp * sin(2*pi_val*f_start*L_val*(exp(time/L_val)-1))
-
 * --- Feedback ---
 Efb   fb_in fb0 out 0 {-resonance_k}
 
@@ -76,18 +58,3 @@ Q30 node4_e_r fb_in   tail generic
 I_Control tail vee {Ictl_val}
 
 .model generic npn (bf=10000 is=1e-14 vaf=100 cje=0 cjc=0)
-
-.tran {Ts} {duration} 0 {Ts}
-
-.control
-  set out_path="output.csv"
-  set filetype=ascii
-  set wr_singlescale
-  run
-  linearize v(out)
-  setplot tran1
-  wrdata $out_path v(out)
-  quit
-.endc
-
-.end

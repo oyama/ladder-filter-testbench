@@ -1,0 +1,32 @@
+Moog Ladder Filter — Continuous Sine
+* Used by: case_nonlinear_fc_shift
+
+.param sampling_rate=48000
+.param cutoff_hz=1000
+.param resonance_k=2.0
+.param input_amp=0.001
+.param freq_hz=1000
+.param settle_time=0.05
+.param record_time=0.02
+.param total_time={settle_time + record_time}
+
+.include "ladder_filter_core.cir"
+
+* --- Input: continuous sine wave ---
+BinL  base_in 0 V = 0.5*input_amp * sin(2*pi_val*freq_hz*time)
+BinR0 fb0     0 V = -0.5*input_amp * sin(2*pi_val*freq_hz*time)
+
+.tran {Ts} {total_time} 0 {Ts}
+
+.control
+  set out_path="output.csv"
+  set filetype=ascii
+  set wr_singlescale
+  run
+  linearize v(out)
+  setplot tran1
+  wrdata $out_path v(out)
+  quit
+.endc
+
+.end
