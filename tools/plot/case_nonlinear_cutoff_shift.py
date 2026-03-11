@@ -65,7 +65,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "nonlinear_cutoff_shift" / "spice.csv"]
+    return [build_dir / "results" / "nonlinear_cutoff_shift" / "spice.csv"]
 
 
 def default_model_names():
@@ -73,7 +73,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "nonlinear_cutoff_shift" / "Figure_5.png"
+    return build_dir / "results" / "nonlinear_cutoff_shift" / "Figure_5.png"
 
 
 def _find_peak(freqs, gains, window=11):
@@ -205,12 +205,10 @@ def run(args, root_dir, build_dir):
     ax_pd.grid(True, which="both")
 
     caption = (
-        "Fig. 5. Input-level-dependent resonance-peak shift relative to the "
-        "analog SPICE reference. Resonance peak frequency and peak gain are "
-        "measured versus input amplitude under steady-state sinusoidal "
-        "excitation at cutoff 1 kHz and resonance k = 2.0. Data points where "
-        "no distinct resonance peak is detected are omitted. The amplitude "
-        r"axis is normalized by $2V_T$ = 52 mV."
+        "Fig. 5. Input-level-dependent shift of resonance frequency and "
+        "magnitude. Measured under steady-state sinusoidal excitation at "
+        "cutoff 1 kHz, resonance k = 2.0, and sampling rate 48 kHz; the "
+        r"input-amplitude axis is normalized by $2V_T$ = 52 mV."
     )
 
     plt.figtext(

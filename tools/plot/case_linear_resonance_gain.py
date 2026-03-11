@@ -65,7 +65,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "linear_resonance_peak" / "spice.csv"]
+    return [build_dir / "results" / "linear_resonance_gain" / "spice.csv"]
 
 
 def default_model_names():
@@ -73,7 +73,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "linear_resonance_peak" / "Figure_3.png"
+    return build_dir / "results" / "linear_resonance_gain" / "Figure_3.png"
 
 
 def impulse_to_mag_db(output_v, sampling_rate):
@@ -141,6 +141,14 @@ def compute_q_data(df):
     return np.array(nominal_fcs), np.array(q_values)
 
 
+def _linear_ticks_in_range(lower, upper, step=1000):
+    start = int(np.ceil(lower / step) * step)
+    ticks = list(range(start, int(upper) + 1, step))
+    if lower <= 0 <= upper and 0 not in ticks:
+        ticks = [0] + ticks
+    return ticks if len(ticks) >= 2 else [lower, upper]
+
+
 def run(args, root_dir, build_dir):
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
     model_names = args.model_name if args.model_name is not None else default_model_names()
@@ -152,47 +160,47 @@ def run(args, root_dir, build_dir):
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
     fig, ax = plt.subplots(figsize=(8, 5), dpi=200)
+    x_values = []
+    y_values = []
 
     for input_file, model_name in zip(input_files, model_names):
         df = pd.read_csv(input_file)
         nominal_fcs, q_values = compute_q_data(df)
+        if len(nominal_fcs) == 0:
+            continue
+        x_values.append(nominal_fcs)
+        y_values.append(q_values)
         style = get_model_style(model_name)
-        if model_name == "spice":
-            ax.semilogx(
-                nominal_fcs,
-                q_values,
-                color=style["color"],
-                linewidth=style["linewidth"],
-                linestyle=style["linestyle"],
-                label=style["label"],
-            )
-        else:
-            ax.plot(
-                nominal_fcs,
-                q_values,
-                color=style["color"],
-                marker="o",
-                markersize=4,
-                linestyle="",
-                label=style["label"],
-            )
+        ax.plot(
+            nominal_fcs,
+            q_values,
+            color=style["color"],
+            linewidth=style["linewidth"],
+            linestyle=style["linestyle"],
+            label=style["label"],
+        )
 
-    xticks = [20, 50, 100, 300, 1000, 3000, 10000, 20000]
+    x_all = np.concatenate(x_values)
+    x_min = 0.0
+    x_max = 4000.0
+
+    xticks = _linear_ticks_in_range(x_min, x_max)
     ax.set_xticks(xticks)
     ax.set_xticklabels([str(x) for x in xticks])
 
-    ax.set_xlim(20, 20000)
+    ax.set_xlim(x_min, x_max)
     ax.set_ylim(0, 5)
-    ax.set_xlabel("Natural Cut-off Frequency (Hz)")
+    ax.set_xlabel("Natural Cut-off Frequency Parameter (Hz)")
     ax.set_ylabel("Measured Q Factor")
-    ax.grid(True, which="both")
+    ax.grid(True)
     ax.legend(loc="upper left")
 
     caption = (
-        "Fig. 3. Resonance-Q accuracy relative to the analog SPICE reference. "
-        "Measured versus natural cut-off frequency at resonance k = 2.0, "
-        "derived from the impulse responses used in the linear resonance "
-        "peak test."
+        "Fig. 3. Measured Q factor versus natural cut-off frequency "
+        "parameter. The measured Q factor is estimated as Q = fc / delta f, "
+        "where fc is the measured cut-off frequency and delta f is the "
+        "half-power bandwidth, with resonance k = 2.0 and sampling rate "
+        "48 kHz."
     )
 
     plt.figtext(

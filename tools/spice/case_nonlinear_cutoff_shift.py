@@ -1,6 +1,10 @@
-from pathlib import Path
-
 import numpy as np
+from tools.spice import (
+    DEFAULT_SIM_OVERSAMPLE,
+    add_sim_oversample_argument,
+    resample_signal,
+    uniform_sample_times,
+)
 
 
 VT = 0.026
@@ -32,6 +36,7 @@ def add_arguments(parser):
     parser.add_argument("--cutoff-hz", type=float, default=1000.0)
     parser.add_argument("--resonance-k", type=float, default=2.0)
     parser.add_argument("--sampling-rate", type=float, default=48000.0)
+    add_sim_oversample_argument(parser, default=DEFAULT_SIM_OVERSAMPLE)
 
 
 def get_csv_fieldnames():
@@ -40,7 +45,7 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "out" / "nonlinear_cutoff_shift" / "spice.csv"
+    return build_dir / "results" / "nonlinear_cutoff_shift" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):
@@ -70,6 +75,7 @@ def build_jobs(args, root_dir, build_dir):
                 "wrdata_file": wrdata_file,
                 "circuit_params": {
                     "sampling_rate": f"{args.sampling_rate:.12g}",
+                    "sim_oversample": f"{args.sim_oversample:d}",
                     "cutoff_hz":     f"{args.cutoff_hz:.12g}",
                     "resonance_k":   f"{args.resonance_k:.12g}",
                     "input_amp":     f"{amp:.12g}",
@@ -124,16 +130,16 @@ def read_wrdata_rows(wrdata_file):
 def normalize_rows(job):
     raw = read_wrdata_rows(job["wrdata_file"])
 
-    time_s = raw[:, 0]
-    out_v  = raw[:, 1]
+    time_raw = raw[:, 0]
+    out_raw  = raw[:, 1]
 
     meta        = job["meta"]
     settle_time = meta["settle_time"]
 
-    # Discard the settling transient; keep only the steady-state record region
-    settle_idx = int(np.searchsorted(time_s, settle_time))
-    time_s = time_s[settle_idx:]
-    out_v  = out_v[settle_idx:]
+    record_time = float(np.max(time_raw) - settle_time)
+    num_samples = max(1, int(round(record_time * meta["sampling_rate"])))
+    time_s = uniform_sample_times(num_samples, meta["sampling_rate"], start_time=settle_time)
+    out_v = resample_signal(time_raw, out_raw, time_s)
 
     if len(out_v) < 4:
         return []
@@ -148,5 +154,5 @@ def normalize_rows(job):
             "time_s":        float(time_s[i]),
             "output_v":      float(out_v[i]),
         }
-        for i in range(len(out_v))
+        for i in range(num_samples)
     ]

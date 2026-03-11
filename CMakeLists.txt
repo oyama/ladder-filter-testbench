@@ -15,12 +15,12 @@ add_subdirectory(models/teensy)
 add_subdirectory(models/daisy)
 
 set(TESTBENCH_MODEL_TARGETS
-  dangelo2014
   huovilainen2004
-  mystran2012
+  dangelo2014
   juce_model
   teensy_model
   daisy_model
+  mystran2012
 )
 
 add_executable(testbench src/tests/main.cpp)
@@ -32,26 +32,25 @@ target_link_libraries(testbench PRIVATE ${TESTBENCH_MODEL_TARGETS})
 target_compile_features(testbench PRIVATE cxx_std_20)
 
 register_test_case(NAME linear_frequency_response
-  MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012)
 
 register_test_case(NAME linear_resonance_peak
-  MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy mystran2012)
 
-register_plot_case(NAME linear_resonance_gain
-  FROM linear_resonance_peak
-  MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy)
+register_test_case(NAME linear_resonance_gain
+  MODELS spice huovilainen2004 dangelo2014 juce daisy mystran2012)
 
 register_test_case(NAME self_oscillation_sustain
-  MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012)
 
 register_test_case(NAME nonlinear_cutoff_shift
-  MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012)
 
 register_test_case(NAME nonlinear_harmonic_spectra
-  MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012)
 
 register_test_case(NAME nonlinear_harmonic_evolution
-  MODELS spice huovilainen2004 mystran2012 dangelo2014 juce daisy teensy@44100)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012)
 
 add_custom_target(plots
   DEPENDS

@@ -4,6 +4,7 @@ Moog Ladder Filter — Continuous Sine
 * Used by: case_nonlinear_fc_shift
 
 .param sampling_rate=48000
+.param sim_oversample=8
 .param cutoff_hz=1000
 .param resonance_k=2.0
 .param input_amp=0.001
@@ -18,7 +19,7 @@ Moog Ladder Filter — Continuous Sine
 BinL  base_in 0 V = 0.5*input_amp * sin(2*pi_val*freq_hz*time)
 BinR0 fb0     0 V = -0.5*input_amp * sin(2*pi_val*freq_hz*time)
 
-.tran {Ts} {total_time} 0 {Ts}
+.tran {Ts/sim_oversample} {total_time} 0 {Ts/sim_oversample}
 
 .control
   set out_path="output.csv"

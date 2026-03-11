@@ -3,7 +3,8 @@ Moog Ladder Filter — Exponential Swept Sine (ESS)
 * Copyright (c) 2026 Hiroyuki OYAMA
 * Shared by: case_linear_response_shape, case_nonlinear_harmonics
 
-.param sampling_rate=384000
+.param sampling_rate=48000
+.param sim_oversample=8
 .param cutoff_hz=1000
 .param resonance_k=2.0
 .param input_amp=0.01
@@ -17,7 +18,7 @@ Moog Ladder Filter — Exponential Swept Sine (ESS)
 BinL  base_in 0 V = 0.5*input_amp * sin(2*pi_val*f_start*L_val*(exp(time/L_val)-1))
 BinR0 fb0     0 V = -0.5*input_amp * sin(2*pi_val*f_start*L_val*(exp(time/L_val)-1))
 
-.tran {Ts} {duration} 0 {Ts}
+.tran {Ts/sim_oversample} {duration} 0 {Ts/sim_oversample}
 
 .control
   set out_path="output.csv"

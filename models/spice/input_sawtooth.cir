@@ -4,6 +4,7 @@ Moog Ladder Filter — Sawtooth
 * Used by: case_harmonic_vs_level
 
 .param sampling_rate=48000
+.param sim_oversample=8
 .param cutoff_hz=1000
 .param resonance_k=0.0
 .param input_amp=0.001
@@ -20,7 +21,7 @@ BinL  base_in 0 V = 0.5*input_amp * (2*(input_freq*time - floor(input_freq*time 
 BinR0 fb0     0 V = -0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
 
 * tstart=settle_time: ngspice records output only from settle_time onwards.
-.tran {Ts} {total_time} {settle_time} {Ts}
+.tran {Ts/sim_oversample} {total_time} {settle_time} {Ts/sim_oversample}
 
 .control
   set out_path="output.csv"

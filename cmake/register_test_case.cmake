@@ -23,7 +23,7 @@ function(register_test_case)
     message(FATAL_ERROR "register_test_case: NAME is required")
   endif()
 
-  set(out_dir "${CMAKE_BINARY_DIR}/out/${TC_NAME}")
+  set(out_dir "${CMAKE_BINARY_DIR}/results/${TC_NAME}")
 
   # Optional global --sampling-rate flag (applies to all models unless overridden per-model)
   set(global_sr_args "")
@@ -105,7 +105,7 @@ function(register_plot_case)
 
   foreach(model IN LISTS TC_MODELS)
     list(APPEND all_model_names "${model}")
-    list(APPEND all_input_paths "${CMAKE_BINARY_DIR}/out/${TC_FROM}/${model}.csv")
+    list(APPEND all_input_paths "${CMAKE_BINARY_DIR}/results/${TC_FROM}/${model}.csv")
   endforeach()
 
   add_custom_target("case_${TC_NAME}_plot"

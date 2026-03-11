@@ -67,7 +67,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "nonlinear_harmonic_evolution" / "spice.csv"]
+    return [build_dir / "results" / "nonlinear_harmonic_evolution" / "spice.csv"]
 
 
 def default_model_names():
@@ -75,7 +75,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "nonlinear_harmonic_evolution" / "Figure_7.png"
+    return build_dir / "results" / "nonlinear_harmonic_evolution" / "Figure_7.png"
 
 
 # ── Harmonic analysis ─────────────────────────────────────────────────────────
@@ -210,10 +210,9 @@ def plot(input_files, model_names, output_path, args):
     cutoff_hz   = 1000.0
     input_freq  = 130.8
     caption = (
-        f"Fig. 7. Harmonic-evolution accuracy relative to the analog SPICE "
-        f"reference. Harmonic levels H2-H9 relative to H1 are measured versus "
-        f"input amplitude for a {input_freq:.1f}-Hz sawtooth input at cutoff "
-        f"{cutoff_hz:.0f} Hz and resonance k = {resonance_k:.4g}."
+        f"Fig. 7. Harmonic evolution versus input level. Measured for a "
+        f"{input_freq:.1f}-Hz sawtooth input at cutoff {cutoff_hz:.0f} Hz, "
+        f"resonance k = {resonance_k:.4g}, and sampling rate 48 kHz."
     )
     wrapped_caption = textwrap.fill(caption, width=78 if n_models == 1 else 130)
     caption_bottom = 0.18 if n_models == 1 else 0.06

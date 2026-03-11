@@ -4,11 +4,15 @@ from pathlib import Path
 import numpy as np
 
 
-FS         = 48000.0 * 8   # 384 kHz
+FS         = 48000.0        # 48 kHz — matches D'Angelo (2014)
 DURATION   = 1.0
 F_START    = 10.0
 F_END      = 20000.0
 INPUT_AMP  = 0.01
+SIM_OVERSAMPLE = 8
+
+# 88-key grand piano range: A0..A8 in 1-octave steps
+CUTOFF_HZ_LIST = [27.5, 55.0, 110.0, 220.0, 440.0, 880.0, 1760.0, 3520.0, 7040.0]
 
 
 def _compute_L(duration, f_start, f_end):
@@ -16,14 +20,13 @@ def _compute_L(duration, f_start, f_end):
 
 
 def add_arguments(parser):
-    parser.add_argument("--resonance-k",          type=float, default=2.0)
-    parser.add_argument("--input-amp",             type=float, default=INPUT_AMP)
-    parser.add_argument("--duration",              type=float, default=DURATION)
-    parser.add_argument("--cutoff-start-hz",       type=float, default=27.5)
-    parser.add_argument("--cutoff-octave-count",   type=int,   default=9)
-    parser.add_argument("--sampling-rate",         type=float, default=FS)
-    parser.add_argument("--f-start",               type=float, default=F_START)
-    parser.add_argument("--f-end",                 type=float, default=F_END)
+    parser.add_argument("--resonance-k",  type=float, default=2.0)
+    parser.add_argument("--input-amp",    type=float, default=INPUT_AMP)
+    parser.add_argument("--duration",     type=float, default=DURATION)
+    parser.add_argument("--sampling-rate",type=float, default=FS)
+    parser.add_argument("--sim-oversample", type=int, default=SIM_OVERSAMPLE)
+    parser.add_argument("--f-start",      type=float, default=F_START)
+    parser.add_argument("--f-end",        type=float, default=F_END)
 
 
 def get_csv_fieldnames():
@@ -34,7 +37,7 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "out" / "linear_frequency_response" / "spice.csv"
+    return build_dir / "results" / "linear_frequency_response" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):
@@ -42,9 +45,7 @@ def build_jobs(args, root_dir, build_dir):
     num_samples  = int(args.sampling_rate * args.duration)
     L_val        = _compute_L(args.duration, args.f_start, args.f_end)
 
-    cutoff_hz_values = [
-        args.cutoff_start_hz * (2 ** i) for i in range(args.cutoff_octave_count)
-    ]
+    cutoff_hz_values = CUTOFF_HZ_LIST
 
     jobs = []
     for cutoff_hz in cutoff_hz_values:
@@ -59,6 +60,7 @@ def build_jobs(args, root_dir, build_dir):
             "wrdata_file":             wrdata_file,
             "circuit_params": {
                 "sampling_rate": f"{args.sampling_rate:.12g}",
+                "sim_oversample": f"{args.sim_oversample:d}",
                 "cutoff_hz":     f"{cutoff_hz:.12g}",
                 "resonance_k":   f"{args.resonance_k:.12g}",
                 "input_amp":     f"{args.input_amp:.12g}",
@@ -111,21 +113,17 @@ def read_wrdata_rows(wrdata_file):
 
 def normalize_rows(job):
     raw  = read_wrdata_rows(job["wrdata_file"])
-    time_s = raw[:, 0]
-    out_v  = raw[:, 1]
+    time_raw = raw[:, 0]
+    out_raw  = raw[:, 1]
 
     num_samples = job["meta"]["num_samples"]
+    sampling_rate = job["meta"]["sampling_rate"]
+    dt = 1.0 / sampling_rate
+    time_s = np.arange(num_samples, dtype=float) * dt
+    out_v = np.interp(time_s, time_raw, out_raw, left=out_raw[0], right=out_raw[-1])
 
-    if len(time_s) < num_samples:
-        pad_count  = num_samples - len(time_s)
-        dt         = time_s[1] - time_s[0] if len(time_s) >= 2 \
-                     else 1.0 / job["meta"]["sampling_rate"]
-        extra_time = time_s[-1] + dt * np.arange(1, pad_count + 1)
-        time_s     = np.concatenate([time_s, extra_time])
-        out_v      = np.pad(out_v, (0, pad_count))
-    else:
-        time_s = time_s[:num_samples]
-        out_v  = out_v[:num_samples]
+    if len(time_raw) == 0:
+        raise ValueError(f"No transient samples found in {job['wrdata_file']}")
 
     # Reconstruct ESS input analytically (same formula as B-source in circuit).
     L_val    = job["meta"]["L_val"]

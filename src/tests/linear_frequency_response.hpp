@@ -35,14 +35,17 @@
 namespace linear_frequency_response {
 
 struct Config {
-    float sampling_rate       = 48000.0f * 8.0f;  // 384 kHz; Teensy overrides to 44100
-    float f_low               = 10.0f;      // sweep start frequency (Hz)
-    float f_high              = 20000.0f;   // sweep end frequency (Hz)
-    float duration_s          = 1.0f;       // sweep length (seconds)
-    float input_amp           = 0.01f;      // amplitude (V)
-    float cutoff_start_hz     = 27.5f;
-    int   cutoff_octave_count = 9;
-    float resonance_k         = 2.0f;
+    float sampling_rate = 48000.0f;   // 48 kHz — matches D'Angelo (2013) Part II
+    float f_low         = 10.0f;      // sweep start frequency (Hz)
+    float f_high        = 20000.0f;   // sweep end frequency (Hz)
+    float duration_s    = 1.0f;       // sweep length (seconds)
+    float input_amp     = 0.01f;      // amplitude (V)
+    float resonance_k   = 2.0f;
+    // 88-key grand piano range: A0..A8 in 1-octave steps
+    std::vector<float> cutoff_hz_list = {
+        27.5f, 55.0f, 110.0f, 220.0f, 440.0f, 880.0f, 1760.0f, 3520.0f,
+        7040.0f
+    };
 };
 
 inline std::vector<float> make_ess_input(float f_low, float f_high,
@@ -80,9 +83,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
         std::lround(config.sampling_rate * config.duration_s));
     const float dt = 1.0f / config.sampling_rate;
 
-    for (int octave = 0; octave < config.cutoff_octave_count; ++octave) {
-        const float cutoff_hz =
-            config.cutoff_start_hz * std::pow(2.0f, static_cast<float>(octave));
+    for (float cutoff_hz : config.cutoff_hz_list) {
 
         FilterT filter(config.sampling_rate);
         filter.clear();

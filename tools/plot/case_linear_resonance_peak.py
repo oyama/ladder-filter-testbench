@@ -63,7 +63,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "linear_resonance_peak" / "spice.csv"]
+    return [build_dir / "results" / "linear_resonance_peak" / "spice.csv"]
 
 
 def default_model_names():
@@ -71,30 +71,63 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "linear_resonance_peak" / "Figure_2.png"
+    return build_dir / "results" / "linear_resonance_peak" / "Figure_2.png"
 
 
-def find_peak_frequency(output_v, sampling_rate):
+def impulse_to_transfer_function(output_v, sampling_rate):
     n = len(output_v)
-    spectrum = np.fft.rfft(output_v, n=n)
-    freqs = np.fft.rfftfreq(n, 1.0 / sampling_rate)
+    nfft = 8 * n
+    spectrum = np.fft.rfft(output_v, n=nfft)
     mag = np.abs(spectrum)
-    # Exclude DC bin (index 0)
-    peak_idx = int(np.argmax(mag[1:])) + 1
-    return float(freqs[peak_idx])
+    if np.max(mag) <= 0:
+        return None, None
+    mag_db = 20.0 * np.log10(mag + 1e-15)
+    freqs = np.fft.rfftfreq(nfft, 1.0 / sampling_rate)
+    return freqs, mag_db
+
+
+def measure_cutoff_frequency(freqs, mag_db):
+    peak_idx = int(np.argmax(mag_db))
+    peak_db = mag_db[peak_idx]
+    target_db = peak_db - 3.010299956639812
+
+    for i in range(peak_idx, len(freqs) - 1):
+        if mag_db[i] >= target_db and mag_db[i + 1] <= target_db:
+            f1, f2 = freqs[i], freqs[i + 1]
+            m1, m2 = mag_db[i], mag_db[i + 1]
+            if m1 == m2:
+                return float(f1)
+            t = (target_db - m1) / (m2 - m1)
+            return float(f1 + t * (f2 - f1))
+
+    return np.nan
 
 
 def compute_peak_data(df):
     cutoff_values = sorted(df["cutoff_hz"].unique())
     nominal_fcs = []
-    peak_freqs = []
+    measured_cutoffs = []
     for cutoff_hz in cutoff_values:
         group = df[df["cutoff_hz"] == cutoff_hz].sort_values("time_s")
         sampling_rate = float(group["sampling_rate"].iloc[0])
         output_v = group["output_v"].to_numpy()
-        peak_freqs.append(find_peak_frequency(output_v, sampling_rate))
+        freqs, mag_db = impulse_to_transfer_function(output_v, sampling_rate)
+        if freqs is None:
+            continue
+        measured_cutoff = measure_cutoff_frequency(freqs, mag_db)
+        if np.isnan(measured_cutoff):
+            continue
+        measured_cutoffs.append(measured_cutoff)
         nominal_fcs.append(cutoff_hz)
-    return np.array(nominal_fcs), np.array(peak_freqs)
+    return np.array(nominal_fcs), np.array(measured_cutoffs)
+
+
+def _linear_ticks_in_range(lower, upper, step=1000):
+    start = int(np.ceil(lower / step) * step)
+    ticks = list(range(start, int(upper) + 1, step))
+    if lower <= 0 <= upper and 0 not in ticks:
+        ticks = [0] + ticks
+    return ticks if len(ticks) >= 2 else [lower, upper]
 
 
 def run(args, root_dir, build_dir):
@@ -109,13 +142,18 @@ def run(args, root_dir, build_dir):
 
     fig, ax = plt.subplots(figsize=(6, 6), dpi=200)
     ax.set_aspect("equal")
+    x_values = []
+    y_values = []
 
     for input_file, model_name in zip(input_files, model_names):
         df = pd.read_csv(input_file)
         nominal_fcs, peak_freqs = compute_peak_data(df)
+        x_values.append(nominal_fcs)
+        y_values.append(peak_freqs)
+
         style = get_model_style(model_name)
         if model_name == "spice":
-            ax.loglog(
+            ax.plot(
                 nominal_fcs,
                 peak_freqs,
                 color=style["color"],
@@ -128,31 +166,37 @@ def run(args, root_dir, build_dir):
                 nominal_fcs,
                 peak_freqs,
                 color=style["color"],
-                marker="o",
-                markersize=4,
-                linestyle="",
+                linewidth=style["linewidth"],
+                linestyle=style["linestyle"],
                 label=style["label"],
             )
 
-    xticks = [20, 50, 100, 300, 1000, 3000, 10000, 20000]
+    x_all = np.concatenate(x_values)
+    axis_min = min(float(np.min(x_all)), 20.0)
+    axis_max = 4000.0
+    y_all = np.concatenate(y_values)
+    y_min = min(float(np.min(y_all)), axis_min)
+    y_max = min(float(np.max(y_all) * 1.05), axis_max)
+
+    xticks = _linear_ticks_in_range(0.0, axis_max)
     ax.set_xticks(xticks)
     ax.set_xticklabels([str(x) for x in xticks])
-    yticks = [20, 50, 100, 300, 1000, 3000, 10000, 20000]
+    yticks = _linear_ticks_in_range(0.0, axis_max)
     ax.set_yticks(yticks)
     ax.set_yticklabels([str(x) for x in yticks])
 
-    ax.set_xlim(20, 20000)
-    ax.set_ylim(20, 20000)
-    ax.set_xlabel("Natural Cut-off Frequency (Hz)")
-    ax.set_ylabel("Measured Resonance Peak (Hz)")
+    ax.set_xlim(0.0, axis_max)
+    ax.set_ylim(0.0, axis_max)
+    ax.set_xlabel("Natural Cut-off Frequency Parameter (Hz)")
+    ax.set_ylabel("Measured Cut-off Frequency (Hz)")
     ax.grid(True, which="both")
     ax.legend()
 
     caption = (
-        "Fig. 2. Resonance-peak-frequency accuracy relative to the analog "
-        "SPICE reference. Measured versus natural cut-off frequency at "
-        "resonance k = 2.0. Both SPICE reference and digital models are "
-        "sampled at 1 step per octave."
+        "Fig. 2. Measured cut-off frequency versus natural cut-off "
+        "frequency parameter. The measured cut-off frequency is taken as "
+        "the upper half-power crossing relative to the resonance peak, "
+        "with resonance k = 2.0 and sampling rate 48 kHz."
     )
 
     plt.figtext(

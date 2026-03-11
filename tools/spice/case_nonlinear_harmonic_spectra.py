@@ -1,14 +1,15 @@
 import math
-from pathlib import Path
 
 import numpy as np
+from tools.spice import add_sim_oversample_argument, resample_signal, uniform_sample_times
 
 
-FS = 48000.0 * 8  # 384 kHz — needed to capture harmonics up to H5 × f_end/N
+FS = 48000.0 * 8  # 384 kHz
 DURATION = 2.0
 F_START = 20.0
 F_END = 100000.0
 INPUT_AMP = 0.1
+SIM_OVERSAMPLE = 1
 
 
 def _compute_L(duration, f_start, f_end):
@@ -23,6 +24,7 @@ def add_arguments(parser):
     parser.add_argument("--duration", type=float, default=DURATION)
     parser.add_argument("--f-start", type=float, default=F_START)
     parser.add_argument("--f-end", type=float, default=F_END)
+    add_sim_oversample_argument(parser, default=SIM_OVERSAMPLE)
 
 
 def get_csv_fieldnames():
@@ -38,7 +40,7 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "out" / "nonlinear_harmonic_spectra" / "spice.csv"
+    return build_dir / "results" / "nonlinear_harmonic_spectra" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):
@@ -62,6 +64,7 @@ def build_jobs(args, root_dir, build_dir):
             "wrdata_file": wrdata_file,
             "circuit_params": {
                 "sampling_rate": f"{args.sampling_rate:.12g}",
+                "sim_oversample": f"{args.sim_oversample:d}",
                 "cutoff_hz":     f"{args.cutoff_hz:.12g}",
                 "resonance_k":   f"{args.resonance_k:.12g}",
                 "input_amp":     f"{args.input_amp:.12g}",
@@ -118,20 +121,12 @@ def read_wrdata_rows(wrdata_file):
 def normalize_rows(job):
     raw = read_wrdata_rows(job["wrdata_file"])
 
-    time_s = raw[:, 0]
-    out_v  = raw[:, 1]
+    time_raw = raw[:, 0]
+    out_raw  = raw[:, 1]
 
     num_samples = job["meta"]["num_samples"]
-
-    if len(time_s) < num_samples:
-        pad_count = num_samples - len(time_s)
-        dt = time_s[1] - time_s[0] if len(time_s) >= 2 else 1.0 / job["meta"]["sampling_rate"]
-        extra_time = time_s[-1] + dt * np.arange(1, pad_count + 1)
-        time_s = np.concatenate([time_s, extra_time])
-        out_v  = np.pad(out_v, (0, pad_count))
-    else:
-        time_s = time_s[:num_samples]
-        out_v  = out_v[:num_samples]
+    time_s = uniform_sample_times(num_samples, job["meta"]["sampling_rate"])
+    out_v = resample_signal(time_raw, out_raw, time_s)
 
     rows = []
     for i in range(num_samples):

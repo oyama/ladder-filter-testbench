@@ -1,10 +1,15 @@
 import math
-from pathlib import Path
 
 import numpy as np
+from tools.spice import (
+    DEFAULT_SIM_OVERSAMPLE,
+    add_sim_oversample_argument,
+    resample_signal,
+    uniform_sample_times,
+)
 
 
-FS          = 48000.0 * 8   # 384 kHz
+FS          = 48000.0        # 48 kHz
 NUM_SAMPLES = 262144        # 2^18 — FFT-friendly impulse response length
 INPUT_AMP   = 0.01
 
@@ -13,9 +18,10 @@ def add_arguments(parser):
     parser.add_argument("--resonance-k",        type=float, default=2.0)
     parser.add_argument("--input-amp",           type=float, default=INPUT_AMP)
     parser.add_argument("--cutoff-start-hz",     type=float, default=20.0)
-    parser.add_argument("--cutoff-end-hz",       type=float, default=20000.0)
-    parser.add_argument("--steps-per-octave",    type=int,   default=1)
+    parser.add_argument("--cutoff-end-hz",       type=float, default=10000.0)
+    parser.add_argument("--steps-per-octave",    type=int,   default=8)
     parser.add_argument("--sampling-rate",       type=float, default=FS)
+    add_sim_oversample_argument(parser, default=DEFAULT_SIM_OVERSAMPLE)
 
 
 def get_csv_fieldnames():
@@ -32,7 +38,7 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "out" / "linear_resonance_peak" / "spice.csv"
+    return build_dir / "results" / "linear_resonance_peak" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):
@@ -61,6 +67,7 @@ def build_jobs(args, root_dir, build_dir):
             "wrdata_file":            wrdata_file,
             "circuit_params": {
                 "sampling_rate": f"{args.sampling_rate:.12g}",
+                "sim_oversample": f"{args.sim_oversample:d}",
                 "cutoff_hz":     f"{cutoff_hz:.12g}",
                 "resonance_k":   f"{args.resonance_k:.12g}",
                 "input_amp":     f"{args.input_amp:.12g}",
@@ -108,22 +115,13 @@ def read_wrdata_rows(wrdata_file):
 def normalize_rows(job):
     raw = read_wrdata_rows(job["wrdata_file"])
 
-    time_s = raw[:, 0]
-    out_v  = raw[:, 1]
+    time_raw = raw[:, 0]
+    out_raw  = raw[:, 1]
 
     num_samples = job["meta"]["num_samples"]
     input_amp   = job["meta"]["input_amp"]
-
-    if len(time_s) < num_samples:
-        pad_count  = num_samples - len(time_s)
-        dt         = time_s[1] - time_s[0] if len(time_s) >= 2 \
-                     else 1.0 / job["meta"]["sampling_rate"]
-        extra_time = time_s[-1] + dt * np.arange(1, pad_count + 1)
-        time_s     = np.concatenate([time_s, extra_time])
-        out_v      = np.pad(out_v, (0, pad_count))
-    else:
-        time_s = time_s[:num_samples]
-        out_v  = out_v[:num_samples]
+    time_s = uniform_sample_times(num_samples, job["meta"]["sampling_rate"])
+    out_v = resample_signal(time_raw, out_raw, time_s)
 
     # Step response → impulse response via finite difference.
     # Negate because positive base_in input yields negative v(out) in this circuit.

@@ -84,7 +84,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "nonlinear_harmonic_spectra" / "spice.csv"]
+    return [build_dir / "results" / "nonlinear_harmonic_spectra" / "spice.csv"]
 
 
 def default_model_names():
@@ -92,7 +92,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "nonlinear_harmonic_spectra" / "Figure_6.png"
+    return build_dir / "results" / "nonlinear_harmonic_spectra" / "Figure_6.png"
 
 
 # ── ESS / inverse filter ──────────────────────────────────────────────────────
@@ -305,11 +305,10 @@ def run(args, root_dir, build_dir):
                 break
 
     caption = (
-        "Fig. 6. Harmonic-spectrum accuracy relative to the analog SPICE "
-        "reference. Obtained by Exponential Swept Sine (ESS) deconvolution "
-        "(Farina, 2000) at cutoff 1 kHz, resonance k = 4.0, and input "
-        "amplitude 0.1 V. Harmonic magnitudes are normalized to the H1 peak "
-        "within each model."
+        "Fig. 6. Harmonic-spectrum accuracy across harmonic order and "
+        "frequency. Measured with a logarithmic sine-sweep input at cutoff "
+        "1 kHz, resonance k = 4.0, input amplitude 0.1 V, and sampling "
+        "rate 384 kHz."
     )
 
     plt.figtext(

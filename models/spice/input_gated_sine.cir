@@ -4,6 +4,7 @@ Moog Ladder Filter — Gated Sine
 * Used by: case_self_oscillation
 
 .param sampling_rate=48000
+.param sim_oversample=8
 .param cutoff_hz=1000
 .param resonance_k=4.0
 .param input_amp=1.0
@@ -19,7 +20,7 @@ Moog Ladder Filter — Gated Sine
 BinL  base_in 0 V = 0.5*input_amp * sin(2*pi_val*input_freq*time) * ternary_fcn(time < input_duration, 1, ternary_fcn(time < input_duration+1e-6, 1-(time-input_duration)/1e-6, 0))
 BinR0 fb0     0 V = -0.5*input_amp * sin(2*pi_val*input_freq*time) * ternary_fcn(time < input_duration, 1, ternary_fcn(time < input_duration+1e-6, 1-(time-input_duration)/1e-6, 0))
 
-.tran {Ts} {total_duration} 0 {Ts}
+.tran {Ts/sim_oversample} {total_duration} 0 {Ts/sim_oversample}
 
 .control
   set out_path="output.csv"

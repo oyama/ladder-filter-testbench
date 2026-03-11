@@ -85,7 +85,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "linear_frequency_response" / "teensy_audio.csv"]
+    return [build_dir / "results" / "linear_frequency_response" / "teensy_audio.csv"]
 
 
 def default_model_names():
@@ -93,7 +93,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "linear_frequency_response" / "Figure_1.png"
+    return build_dir / "results" / "linear_frequency_response" / "Figure_1.png"
 
 
 def _n_fft(n_signal):
@@ -215,11 +215,9 @@ def run(args, root_dir, build_dir):
     ax.legend()
 
     caption = (
-        "Fig. 1. Small-signal frequency-response accuracy relative to the "
-        "analog SPICE reference. Measured by Exponential Sine Sweep (ESS) "
-        "deconvolution for nine nominal cutoff settings from 27.5 Hz to "
-        "7.04 kHz at resonance k = 2.0 and input amplitude 0.01 V, covering "
-        "the nominal frequency range of an 88-key grand piano."
+        "Fig. 1. Linear frequency response over the 88-key grand-piano "
+        "range. Measured with a logarithmic sine-sweep input at resonance "
+        "k = 2.0, input amplitude 0.01 V, and sampling rate 48 kHz."
     )
 
     plt.figtext(

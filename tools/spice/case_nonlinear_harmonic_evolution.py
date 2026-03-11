@@ -1,6 +1,10 @@
-from pathlib import Path
-
 import numpy as np
+from tools.spice import (
+    DEFAULT_SIM_OVERSAMPLE,
+    add_sim_oversample_argument,
+    resample_signal,
+    uniform_sample_times,
+)
 
 
 INPUT_FREQ       = 130.8
@@ -8,7 +12,7 @@ SETTLE_CYCLES    = 20
 RECORD_CYCLES    = 10
 MIN_SETTLE_S     = 0.10
 MIN_RECORD_S     = 0.05
-DEFAULT_RESONANCE_KS = [0.0, 1.0, 2.0, 3.0, 4.0]
+DEFAULT_RESONANCE_KS = [0.0]
 DEFAULT_AMPS     = np.linspace(0.001, 0.390, 40).tolist()
 
 
@@ -17,6 +21,7 @@ def add_arguments(parser):
     parser.add_argument("--sampling-rate", type=float, default=48000.0)
     parser.add_argument("--input-freq",   type=float, default=INPUT_FREQ)
     parser.add_argument("--resonance-k",  type=float, default=None)
+    add_sim_oversample_argument(parser, default=DEFAULT_SIM_OVERSAMPLE)
 
 
 def get_csv_fieldnames():
@@ -33,7 +38,7 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "out" / "nonlinear_harmonic_evolution" / "spice.csv"
+    return build_dir / "results" / "nonlinear_harmonic_evolution" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):
@@ -71,6 +76,7 @@ def build_jobs(args, root_dir, build_dir):
                     "resonance_k":   f"{k:.12g}",
                     "input_amp":     f"{amp:.12g}",
                     "input_freq":    f"{args.input_freq:.12g}",
+                    "sim_oversample": f"{args.sim_oversample:d}",
                     "settle_time":   f"{settle_time:.12g}",
                     "record_time":   f"{record_time:.12g}",
                 },
@@ -115,21 +121,12 @@ def read_wrdata_rows(wrdata_file):
 def normalize_rows(job):
     raw = read_wrdata_rows(job["wrdata_file"])
 
-    # ngspice tstart shifts output to start at settle_time; normalise to 0.
     time_raw = raw[:, 0]
-    out_v    = raw[:, 1]
-    time_s   = time_raw - time_raw[0]
+    out_raw  = raw[:, 1]
 
     record_samples = job["meta"]["record_samples"]
-
-    if len(time_s) < record_samples:
-        pad = record_samples - len(time_s)
-        dt  = time_s[1] - time_s[0] if len(time_s) >= 2 else 1.0 / job["meta"]["sampling_rate"]
-        time_s = np.concatenate([time_s, time_s[-1] + dt * np.arange(1, pad + 1)])
-        out_v  = np.pad(out_v, (0, pad))
-    else:
-        time_s = time_s[:record_samples]
-        out_v  = out_v[:record_samples]
+    time_s = uniform_sample_times(record_samples, job["meta"]["sampling_rate"])
+    out_v = resample_signal(time_raw - time_raw[0], out_raw, time_s)
 
     rows = []
     for i in range(len(time_s)):

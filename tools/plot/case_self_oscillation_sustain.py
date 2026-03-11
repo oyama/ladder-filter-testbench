@@ -69,7 +69,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "out" / "self_oscillation" / "spice.csv"]
+    return [build_dir / "results" / "self_oscillation" / "spice.csv"]
 
 
 def default_model_names():
@@ -77,7 +77,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "out" / "self_oscillation" / "Figure_4.png"
+    return build_dir / "results" / "self_oscillation" / "Figure_4.png"
 
 
 def find_input_stop_time(df):
@@ -149,9 +149,9 @@ def run(args, root_dir, build_dir):
     plt.setp(axes[:-1], xlabel="")
 
     caption = (
-        "Fig. 4. Self-oscillation sustain relative to the analog SPICE "
-        "reference. A 1-s, 1570.8-Hz sine burst excites the filter at "
-        "cutoff 1 kHz and resonance k = 4.3, followed by a 1-s observation "
+        "Fig. 4. Self-oscillation sustain after strong excitation. Measured "
+        "with a 1-s, 1570.8-Hz sine input at cutoff 1 kHz, resonance "
+        "k = 4.3, and sampling rate 48 kHz, followed by a 1-s observation "
         "interval."
     )
 

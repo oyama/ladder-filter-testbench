@@ -6,7 +6,8 @@ Moog Ladder Filter — Step input for impulse-response measurement
 * then steps to input_amp at t=0.  normalize_rows recovers the impulse response
 * via np.diff(step_response).
 
-.param sampling_rate=384000
+.param sampling_rate=48000
+.param sim_oversample=8
 .param cutoff_hz=1000
 .param resonance_k=2.0
 .param input_amp=0.01
@@ -15,10 +16,10 @@ Moog Ladder Filter — Step input for impulse-response measurement
 .include "ladder_filter_core.cir"
 
 * --- Input: step via PULSE (guarantees V=0 at DC operating point) ---
-V_in_L base_in 0 PULSE(0 {0.5*input_amp}  0 {Ts/100} {Ts/100} {duration*10} {duration*20})
-V_in_R fb0     0 PULSE(0 {-0.5*input_amp} 0 {Ts/100} {Ts/100} {duration*10} {duration*20})
+V_in_L base_in 0 PULSE(0 {0.5*input_amp}  0 {Ts/sim_oversample/100} {Ts/sim_oversample/100} {duration*10} {duration*20})
+V_in_R fb0     0 PULSE(0 {-0.5*input_amp} 0 {Ts/sim_oversample/100} {Ts/sim_oversample/100} {duration*10} {duration*20})
 
-.tran {Ts} {duration} 0 {Ts}
+.tran {Ts/sim_oversample} {duration} 0 {Ts/sim_oversample}
 
 .control
   set out_path="output.csv"

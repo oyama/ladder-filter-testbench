@@ -11,7 +11,7 @@
 namespace self_oscillation {
 
 struct Config {
-    float sampling_rate      = 48000.0f * 2.0f;
+    float sampling_rate      = 48000.0f;
     float cutoff_hz          = 1000.0f;
     float resonance_k        = 4.3f;
     float input_amp          = 1.0f;

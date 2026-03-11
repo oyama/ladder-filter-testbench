@@ -12,11 +12,11 @@
 namespace linear_resonance_peak {
 
 struct Config {
-    float sampling_rate    = 48000.0f * 8.0f;
+    float sampling_rate    = 48000.0f;  // 48 kHz
     int   num_samples      = 262144;  // 2^18 for FFT convenience
-    float cutoff_start_hz  = 50.0f;
-    float cutoff_end_hz    = 12000.0f;
-    int   steps_per_octave = 1;  // coarser than SPICE reference
+    float cutoff_start_hz  = 27.5f;
+    float cutoff_end_hz    = 4186.009f;  // C8
+    int   steps_per_octave = 4;  // 1/4 octave steps for digital models
     float resonance_k      = 2.0f;
     float input_amp        = 0.01f;
 };

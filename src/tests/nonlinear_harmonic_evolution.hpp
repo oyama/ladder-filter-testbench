@@ -27,7 +27,7 @@ struct Config {
     float cutoff_hz      = 1000.0f;
     float input_freq     = 130.8f;     // C3
     int   n_harmonics    = 9;
-    std::vector<float> resonance_ks = {0.0f, 1.0f, 2.0f, 3.0f, 4.0f};
+    std::vector<float> resonance_ks = {0.0f};
     std::vector<float> amps         = make_amps(40);
     int   settle_cycles  = 20;
     int   record_cycles  = 10;

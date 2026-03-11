@@ -12,7 +12,7 @@
 namespace nonlinear_harmonic_spectra {
 
 struct Config {
-    float sampling_rate = 48000.0f * 8.0f;  // 384 kHz — needed to capture high harmonics
+    float sampling_rate = 48000.0f * 8.0f;  // 384 kHz
     float cutoff_hz     = 1000.0f;
     float resonance_k   = 4.0f;
     float input_amp     = 0.1f;
