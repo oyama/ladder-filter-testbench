@@ -149,6 +149,20 @@ build/testbench --case linear_frequency_response --model dangelo2014 \
                                 --output /tmp/spice.csv
 ```
 
+To regenerate selected models for one case and plot only those models:
+
+```bash
+.venv/bin/python -m tools.run --case nonlinear_cutoff_shift \
+                              --model spice dangelo2014 juce
+```
+
+Per-model sampling-rate overrides use the same `model@rate` form as CMake:
+
+```bash
+.venv/bin/python -m tools.run --case self_oscillation_sustain \
+                              --model spice teensy@44100 mystran2012
+```
+
 List available cases and models:
 
 ```bash

@@ -1,0 +1,95 @@
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+BUILD_DIR = ROOT_DIR / "build"
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Regenerate selected models for one case and plot them."
+    )
+    parser.add_argument("--case", required=True, help="case name")
+    parser.add_argument(
+        "--model",
+        nargs="+",
+        required=True,
+        help="model names; optional @sampling-rate suffix is supported",
+    )
+    return parser.parse_args()
+
+
+def _split_model_spec(model_spec):
+    if "@" not in model_spec:
+        return model_spec, None
+    model, sampling_rate = model_spec.split("@", 1)
+    return model, sampling_rate
+
+
+def _csv_path(case_name, model_name):
+    return BUILD_DIR / "results" / case_name / f"{model_name}.csv"
+
+
+def run_one(case_name, model_spec):
+    model_name, sampling_rate = _split_model_spec(model_spec)
+    csv_out = _csv_path(case_name, model_name)
+    csv_out.parent.mkdir(parents=True, exist_ok=True)
+
+    if model_name == "spice":
+        cmd = [
+            sys.executable,
+            "-m",
+            "tools.spice",
+            "--case",
+            case_name,
+            "--output",
+            str(csv_out),
+        ]
+    else:
+        cmd = [
+            str(BUILD_DIR / "testbench"),
+            "--case",
+            case_name,
+            "--model",
+            model_name,
+            "--output",
+            str(csv_out),
+        ]
+
+    if sampling_rate is not None:
+        cmd.extend(["--sampling-rate", sampling_rate])
+
+    subprocess.run(cmd, cwd=ROOT_DIR, check=True)
+    return model_name, csv_out
+
+
+def main():
+    args = parse_args()
+
+    inputs = []
+    model_names = []
+    for model_spec in args.model:
+        model_name, csv_out = run_one(args.case, model_spec)
+        model_names.append(model_name)
+        inputs.append(str(csv_out))
+
+    plot_cmd = [
+        sys.executable,
+        "-m",
+        "tools.plot",
+        "--case",
+        args.case,
+        "--input",
+        *inputs,
+        "--model-name",
+        *model_names,
+    ]
+    subprocess.run(plot_cmd, cwd=ROOT_DIR, check=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
