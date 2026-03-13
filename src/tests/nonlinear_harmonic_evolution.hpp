@@ -33,9 +33,6 @@ struct Config {
     int   record_cycles  = 10;
     float min_settle_s   = 0.10f;
     float min_record_s   = 0.05f;
-    // When true, scale input by 1/(2·VT) and output by 2·VT for models
-    // that do not normalise internally (VT_NORMALIZED == false).
-    bool  vt_normalize   = true;
 };
 
 template <LadderFilterModel FilterT>
@@ -48,11 +45,6 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
 
     ofs << "cutoff_hz,resonance_k,freq_hz,input_amp,sampling_rate,num_samples,time_s,output_v\n";
     ofs << std::setprecision(9);
-
-    constexpr float TWO_VT     = 2.0f * 0.026f;
-    constexpr float INV_TWO_VT = 1.0f / TWO_VT;
-    const float in_scale  = (!FilterT::VT_NORMALIZED && config.vt_normalize) ? INV_TWO_VT : 1.0f;
-    const float out_scale = (!FilterT::VT_NORMALIZED && config.vt_normalize) ? TWO_VT     : 1.0f;
 
     const float dt = 1.0f / config.sampling_rate;
 
@@ -78,7 +70,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
             for (int n = 0; n < settle_samples; ++n) {
                 const float phase = std::fmod(config.input_freq * t_global, 1.0f);
                 const float saw   = amp * (2.0f * phase - 1.0f);
-                filter.process(saw * in_scale);
+                filter.process(saw);
                 t_global += dt;
             }
 
@@ -87,7 +79,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
                 const float t_rec = static_cast<float>(n) * dt;
                 const float phase = std::fmod(config.input_freq * t_global, 1.0f);
                 const float saw   = amp * (2.0f * phase - 1.0f);
-                const float out   = filter.process(saw * in_scale) * out_scale;
+                const float out   = filter.process(saw);
 
                 ofs << config.cutoff_hz     << ','
                     << k                    << ','

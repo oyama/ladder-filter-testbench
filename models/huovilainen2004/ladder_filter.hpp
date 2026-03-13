@@ -38,8 +38,6 @@ public:
     static constexpr double INV_TWO_VT     = 1.0 / TWO_VT;
     static constexpr int    OVERSAMPLE     = 2;
     static constexpr float  MAX_RESONANCE_K = 4.5f;
-    // Already normalises all tanh inputs by 1/(2·VT) internally.
-    static constexpr bool   VT_NORMALIZED  = true;
 
     explicit LadderFilter(float sampling_rate)
         : sampling_rate_(sampling_rate) {

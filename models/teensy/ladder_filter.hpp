@@ -59,11 +59,7 @@ namespace teensy_audio {
 class LadderFilter {
 public:
     static constexpr float MAX_RESONANCE_K   = 4.5f;
-    // Passes raw voltage to fast_tanh; test harness applies 1/(2·VT) when enabled.
     // Note: int16 transport clamps at ±1/INTERNAL_SCALE normalised units.
-    // At INTERNAL_SCALE=10 this limits headroom to ±0.1 normalised (≈±5.2 mV
-    // before VT scaling), so large-signal VT-normalised tests will clip in int16.
-    static constexpr bool  VT_NORMALIZED     = false;
     // Scale factor applied before int16 conversion (and inverted on output).
     // Raises the effective resolution for small testbench signals.
     static constexpr float INTERNAL_SCALE    = 1.0f;

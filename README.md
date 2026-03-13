@@ -45,6 +45,7 @@ The digital ladder-filters compared here include not only implementations with a
 | `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) |
 | `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) |
 | `mystran2012` | Mystran "Cheap non-linear zero-delay filters" | 5 (input + 4 stages) |
+| `mystran2012_sat_tuned` | Mystran 2012 variant with tuned saturator input | 5 (input + 4 stages) |
 | `dangelo2014` | D'Angelo & Valimaki (IEEE/ACM TASLP 2014) | 5 (input + 4 stages) |
 | `juce` | JUCE `dsp::LadderFilter` | 2 (input + feedback) |
 | `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) |
@@ -74,6 +75,9 @@ Each case is designed to examine one aspect of linear-domain frequency behaviour
 
 3. Differences in nonlinear behaviour are strongly influenced by saturation level management and structure.
    To reproduce nonlinear behaviour and timbre close to the analog reference, it matters both at what level the saturators operate and how they are structurally arranged.
+   A controlled comparison between `mystran2012` and `mystran2012_sat_tuned`
+   shows that saturator-input tuning alone can materially change nonlinear
+   behaviour and timbre relative to the SPICE reference.
 
 ## Requirements
 
@@ -139,3 +143,6 @@ List available cases and models:
 
 If needed, lower-level execution paths can be inspected in `CMakeLists.txt`
 and the underlying `testbench.spice`, `testbench.plot`, and `build/testbench` entry points.
+
+To add a new digital ladder-filter implementation, see
+[`models/README.md`](models/README.md).

@@ -61,6 +61,12 @@ MODEL_STYLES = {
         "linewidth": 0.8,
         "linestyle": "-",
     },
+    "mystran2012_sat_tuned": {
+        "label": "Mystran 2012 (sat tuned)",
+        "color": cmap(6),
+        "linewidth": 0.8,
+        "linestyle": "--",
+    },
     "dangelo2014": {
         "label": "D'Angelo 2014",
         "color": cmap(2),

@@ -26,13 +26,7 @@ namespace mystran2012 {
 
 class LadderFilter {
 public:
-    static constexpr double VT             = 0.026;
-    static constexpr double TWO_VT         = 2.0 * VT;
-    static constexpr double INV_TWO_VT     = 1.0 / TWO_VT;
-
     static constexpr float MAX_RESONANCE_K = 4.5f;
-    // Passes raw voltage to tanhXdX; test harness applies 1/(2·VT) when enabled.
-    static constexpr bool  VT_NORMALIZED   = true;
 
     explicit LadderFilter(float sampling_rate)
         : sampling_rate_(sampling_rate) {
@@ -62,11 +56,11 @@ public:
         zi = x;
 
         // evaluate the non-linear gains
-        double t0 = tanhXdX((ih - r * s[3]) * INV_TWO_VT);
-        double t1 = tanhXdX(s[0] * INV_TWO_VT);
-        double t2 = tanhXdX(s[1] * INV_TWO_VT);
-        double t3 = tanhXdX(s[2] * INV_TWO_VT);
-        double t4 = tanhXdX(s[3] * INV_TWO_VT);
+        double t0 = tanhXdX(ih - r * s[3]);
+        double t1 = tanhXdX(s[0]);
+        double t2 = tanhXdX(s[1]);
+        double t3 = tanhXdX(s[2]);
+        double t4 = tanhXdX(s[3]);
 
         // g# the denominators for solutions of individual stages
         double g0 = 1 / (1 + f*t1), g1 = 1 / (1 + f*t2);

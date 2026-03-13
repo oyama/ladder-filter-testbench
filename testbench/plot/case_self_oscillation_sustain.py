@@ -45,7 +45,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "results" / "self_oscillation" / "spice.csv"]
+    return [build_dir / "results" / "self_oscillation_sustain" / "spice.csv"]
 
 
 def default_model_names():
@@ -53,7 +53,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "self_oscillation" / "Figure_4.png"
+    return build_dir / "results" / "self_oscillation_sustain" / "Figure_4.png"
 
 
 def find_input_stop_time(df):

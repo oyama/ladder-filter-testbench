@@ -37,9 +37,6 @@ struct Config {
 
     std::vector<float> amps = make_amps();
 
-    // When true, scale input by 1/(2·VT) and output by 2·VT for models
-    // that do not normalise internally (VT_NORMALIZED == false).
-    bool vt_normalize = true;
 };
 
 // Non-uniform log-spaced sweep covering fc*0.2 to fc*1.0 (20 points).
@@ -79,11 +76,6 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     const float two_pi = 2.0f * static_cast<float>(M_PI);
     const std::vector<float> freqs = make_freqs(config.cutoff_hz);
 
-    constexpr float TWO_VT     = 2.0f * 0.026f;
-    constexpr float INV_TWO_VT = 1.0f / TWO_VT;
-    const float in_scale  = (!FilterT::VT_NORMALIZED && config.vt_normalize) ? INV_TWO_VT : 1.0f;
-    const float out_scale = (!FilterT::VT_NORMALIZED && config.vt_normalize) ? TWO_VT     : 1.0f;
-
     for (float amp : config.amps) {
         for (float freq_hz : freqs) {
             const float period        = 1.0f / freq_hz;
@@ -102,14 +94,14 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
             // Settling phase — run filter but do not record
             for (int n = 0; n < settle_samples; ++n) {
                 const float t = static_cast<float>(n) / config.sampling_rate;
-                filter.process(amp * std::sin(two_pi * freq_hz * t) * in_scale);
+                filter.process(amp * std::sin(two_pi * freq_hz * t));
             }
 
             // Record phase — output steady-state samples
             for (int n = 0; n < record_samples; ++n) {
                 const float t   = static_cast<float>(settle_samples + n) / config.sampling_rate;
                 const float x   = amp * std::sin(two_pi * freq_hz * t);
-                const float y   = filter.process(x * in_scale) * out_scale;
+                const float y   = filter.process(x);
                 const float t_s = static_cast<float>(n) / config.sampling_rate;
 
                 ofs << config.cutoff_hz    << ','

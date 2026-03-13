@@ -7,13 +7,14 @@
 
 #include "models/huovilainen2004/ladder_filter.hpp"
 #include "models/mystran2012/ladder_filter.hpp"
+#include "models/mystran2012_sat_tuned/ladder_filter.hpp"
 #include "models/dangelo2014/ladder_filter.hpp"
 #include "models/juce/ladder_filter.hpp"
 #include "models/teensy/ladder_filter.hpp"
 #include "models/daisy/ladder_filter.hpp"
 
 inline std::vector<std::string_view> model_names() {
-    return {"huovilainen2004", "mystran2012", "dangelo2014", "juce", "teensy", "daisy"};
+    return {"huovilainen2004", "mystran2012", "mystran2012_sat_tuned", "dangelo2014", "juce", "teensy", "daisy"};
 }
 
 template <typename Fn>
@@ -24,6 +25,10 @@ void dispatch_model(std::string_view model_name, Fn&& fn) {
     }
     if (model_name == "mystran2012") {
         fn.template operator()<mystran2012::LadderFilter>("mystran2012");
+        return;
+    }
+    if (model_name == "mystran2012_sat_tuned") {
+        fn.template operator()<mystran2012_sat_tuned::LadderFilter>("mystran2012_sat_tuned");
         return;
     }
     if (model_name == "dangelo2014") {

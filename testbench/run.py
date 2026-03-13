@@ -19,6 +19,11 @@ def parse_args():
         help="model names; optional @sampling-rate suffix is supported",
     )
     parser.add_argument(
+        "--force",
+        action="store_true",
+        help="regenerate CSVs even if cached results already exist",
+    )
+    parser.add_argument(
         "--list",
         action="store_true",
         help="list available cases and models",
@@ -59,10 +64,13 @@ def _print_list():
             in_models = False
 
 
-def run_one(case_name, model_spec):
+def run_one(case_name, model_spec, force=False):
     model_name, sampling_rate = _split_model_spec(model_spec)
     csv_out = _csv_path(case_name, model_name)
     csv_out.parent.mkdir(parents=True, exist_ok=True)
+
+    if csv_out.exists() and not force:
+        return model_name, csv_out
 
     if model_name == "spice":
         cmd = [
@@ -107,7 +115,7 @@ def main():
     inputs = []
     model_names = []
     for model_spec in args.model:
-        model_name, csv_out = run_one(args.case, model_spec)
+        model_name, csv_out = run_one(args.case, model_spec, force=args.force)
         model_names.append(model_name)
         inputs.append(str(csv_out))
 

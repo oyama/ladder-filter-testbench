@@ -30,8 +30,6 @@ public:
     static constexpr unsigned FILTER_ORDER = 4;
     static constexpr float THERMAL_VOLTAGE = 26.0e-3f;
     static constexpr float MAX_RESONANCE_K = 4.5f;
-    // Already normalises all tanh inputs by 1/(2·VT) internally (vt2_inv_).
-    static constexpr bool  VT_NORMALIZED   = true;
 
     explicit LadderFilter(float sampling_rate)
         : sampling_rate_(sampling_rate) {

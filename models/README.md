@@ -25,8 +25,6 @@ Every model must satisfy the `LadderFilterModel` concept in
 ```cpp
 class LadderFilter {
 public:
-    static constexpr bool VT_NORMALIZED = ...;
-
     explicit LadderFilter(float sampling_rate);
     void clear();
     void set_cutoff(float hz);
@@ -42,10 +40,6 @@ Semantics:
 - `set_cutoff()` takes cutoff frequency in Hz.
 - `set_resonance()` takes the shared testbench resonance parameter `k`.
 - `process()` consumes one sample and returns one sample.
-- `VT_NORMALIZED = true` means the model already applies `1 / (2 * VT)`
-  internally before its nonlinearity.
-- `VT_NORMALIZED = false` means the model expects raw voltage; the harness may
-  apply `1 / (2 * VT)` scaling for nonlinear tests.
 
 ## Resonance and Gain Conventions
 

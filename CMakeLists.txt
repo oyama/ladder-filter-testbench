@@ -10,6 +10,7 @@ add_subdirectory(lib/JUCE)
 add_subdirectory(models/dangelo2014)
 add_subdirectory(models/huovilainen2004)
 add_subdirectory(models/mystran2012)
+add_subdirectory(models/mystran2012_sat_tuned)
 add_subdirectory(models/juce)
 add_subdirectory(models/teensy)
 add_subdirectory(models/daisy)
@@ -21,6 +22,7 @@ set(TESTBENCH_MODEL_TARGETS
   teensy_model
   daisy_model
   mystran2012
+  mystran2012_sat_tuned
 )
 
 add_executable(testbench src/tests/main.cpp)
@@ -32,25 +34,25 @@ target_link_libraries(testbench PRIVATE ${TESTBENCH_MODEL_TARGETS})
 target_compile_features(testbench PRIVATE cxx_std_20)
 
 register_test_case(NAME linear_frequency_response
-  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012 mystran2012_sat_tuned)
 
 register_test_case(NAME linear_resonance_peak
-  MODELS spice huovilainen2004 dangelo2014 juce daisy mystran2012)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy mystran2012 mystran2012_sat_tuned)
 
 register_test_case(NAME linear_resonance_gain
-  MODELS spice huovilainen2004 dangelo2014 juce daisy mystran2012)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy mystran2012 mystran2012_sat_tuned)
 
 register_test_case(NAME self_oscillation_sustain
-  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012 mystran2012_sat_tuned)
 
 register_test_case(NAME nonlinear_cutoff_shift
-  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012 mystran2012_sat_tuned)
 
 register_test_case(NAME nonlinear_harmonic_spectra
-  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012 mystran2012_sat_tuned)
 
 register_test_case(NAME nonlinear_harmonic_evolution
-  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012)
+  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012 mystran2012_sat_tuned)
 
 add_custom_target(plots
   DEPENDS
