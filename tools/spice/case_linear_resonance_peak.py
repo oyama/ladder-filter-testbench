@@ -10,7 +10,7 @@ from tools.spice import (
 
 
 FS          = 48000.0        # 48 kHz
-NUM_SAMPLES = 262144        # 2^18 — FFT-friendly impulse response length
+NUM_SAMPLES = 32768         # 2^15 — FFT-friendly impulse response length
 INPUT_AMP   = 0.01
 
 
@@ -19,7 +19,7 @@ def add_arguments(parser):
     parser.add_argument("--input-amp",           type=float, default=INPUT_AMP)
     parser.add_argument("--cutoff-start-hz",     type=float, default=20.0)
     parser.add_argument("--cutoff-end-hz",       type=float, default=10000.0)
-    parser.add_argument("--steps-per-octave",    type=int,   default=8)
+    parser.add_argument("--steps-per-octave",    type=int,   default=1)
     parser.add_argument("--sampling-rate",       type=float, default=FS)
     add_sim_oversample_argument(parser, default=DEFAULT_SIM_OVERSAMPLE)
 

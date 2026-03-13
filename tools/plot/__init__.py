@@ -17,7 +17,7 @@ MODEL_STYLES = {
     "spice": {
         "label": "SPICE",
         "color": "black",
-        "linewidth": 1.2,
+        "linewidth": 1.6,
         "linestyle": "solid",
     },
     "huovilainen2004": {

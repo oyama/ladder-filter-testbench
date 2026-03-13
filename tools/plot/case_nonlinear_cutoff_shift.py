@@ -165,6 +165,7 @@ def run(args, root_dir, build_dir):
         style = get_model_style(model_name)
 
         amp_norm = amps / (2.0 * VT)
+        invalid = np.isnan(peak_freqs)
 
         # Plot only amplitudes where a distinct peak was detected
         valid = ~np.isnan(peak_freqs)
@@ -184,6 +185,21 @@ def run(args, root_dir, build_dir):
             linestyle=style["linestyle"],
             label=style["label"],
         )
+        if np.any(invalid):
+            ax_pf.scatter(
+                amp_norm[invalid],
+                np.full(np.sum(invalid), 40.0),
+                color=style["color"],
+                marker="x",
+                s=20,
+            )
+            ax_pd.scatter(
+                amp_norm[invalid],
+                np.full(np.sum(invalid), -2.0),
+                color=style["color"],
+                marker="x",
+                s=20,
+            )
 
     x_ticks = [0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0]
     x_formatter = mpl.ticker.FuncFormatter(lambda x, _: f"{x:g}")

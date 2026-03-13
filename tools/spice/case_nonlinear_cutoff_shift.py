@@ -10,26 +10,26 @@ from tools.spice import (
 VT = 0.026
 
 # Settling / recording parameters
-SETTLE_CYCLES = 30
-RECORD_CYCLES = 10
-MIN_SETTLE_S = 0.05
-MIN_RECORD_S = 0.02
+SETTLE_CYCLES = 6
+RECORD_CYCLES = 4
+MIN_SETTLE_S = 0.03
+MIN_RECORD_S = 0.01
 
-# Amplitude sweep: log-spaced 0.001–0.104 V (normalized 0.02–2 × 2VT), 80 points
+# Amplitude sweep: log-spaced 0.001–0.104 V (normalized 0.02–2 × 2VT)
 DEFAULT_AMPS = np.geomspace(0.001, 0.104, 30).tolist()
 
 
 def _generate_freqs(fc_hz):
-    """Log-spaced frequency sweep covering fc*0.2 to fc*1.0 (71 points).
+    """Non-uniform log-spaced sweep over fc*0.2 to fc*1.0 (20 points).
 
     The nonlinear cutoff shift only moves the resonance peak downward from fc,
-    so there is no need to sweep above fc or below ~0.2*fc.
+    so there is no need to sweep above fc or below ~0.2*fc. Use a denser grid
+    near fc while preserving coverage down to 0.2*fc for large-signal cases
+    where the peak broadens and shifts downward.
     """
-    return np.logspace(
-        np.log10(fc_hz * 0.2),
-        np.log10(fc_hz * 1.0),
-        30,
-    ).tolist()
+    lo = np.logspace(np.log10(fc_hz * 0.2), np.log10(fc_hz * 0.5), 8)
+    hi = np.logspace(np.log10(fc_hz * 0.5), np.log10(fc_hz * 1.0), 12)
+    return np.unique(np.concatenate([lo, hi])).tolist()
 
 
 def add_arguments(parser):

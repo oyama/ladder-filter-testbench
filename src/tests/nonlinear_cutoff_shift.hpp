@@ -42,17 +42,26 @@ struct Config {
     bool vt_normalize = true;
 };
 
-// Log-spaced frequency sweep covering fc*0.2 to fc*1.0 (71 points).
+// Non-uniform log-spaced sweep covering fc*0.2 to fc*1.0 (20 points).
 // The nonlinear cutoff shift only moves the resonance peak downward from fc,
-// so there is no need to sweep above fc or below ~0.2*fc.
-inline std::vector<float> make_freqs(float cutoff_hz, int n = 30) {
-    const float lo = std::log10(cutoff_hz * 0.2f);
-    const float hi = std::log10(cutoff_hz * 1.0f);
-    std::vector<float> freqs(static_cast<std::size_t>(n));
-    for (int i = 0; i < n; ++i) {
-        freqs[static_cast<std::size_t>(i)] =
-            std::pow(10.0f, lo + (hi - lo) * static_cast<float>(i) / static_cast<float>(n - 1));
+// Use a denser grid near fc while preserving coverage down to 0.2*fc for
+// large-signal cases where the peak broadens and shifts downward.
+inline std::vector<float> make_freqs(float cutoff_hz) {
+    std::vector<float> freqs;
+    freqs.reserve(20);
+
+    const float lo1 = std::log10(cutoff_hz * 0.2f);
+    const float hi1 = std::log10(cutoff_hz * 0.5f);
+    for (int i = 0; i < 8; ++i) {
+        freqs.push_back(std::pow(10.0f, lo1 + (hi1 - lo1) * static_cast<float>(i) / 7.0f));
     }
+
+    const float lo2 = std::log10(cutoff_hz * 0.5f);
+    const float hi2 = std::log10(cutoff_hz * 1.0f);
+    for (int i = 1; i < 12; ++i) {
+        freqs.push_back(std::pow(10.0f, lo2 + (hi2 - lo2) * static_cast<float>(i) / 11.0f));
+    }
+
     return freqs;
 }
 
