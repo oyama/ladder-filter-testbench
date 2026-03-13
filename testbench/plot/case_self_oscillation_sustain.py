@@ -85,6 +85,9 @@ def run(args, root_dir, build_dir):
     for ax, input_file, model_name in zip(axes, input_files, model_names):
         df = pd.read_csv(input_file)
         style = get_model_style(model_name)
+        style["color"] = "black"
+        style["linewidth"] = 0.8
+        style["linestyle"] = "-"
 
         if t_stop is None:
             t_stop = find_input_stop_time(df)
@@ -101,10 +104,7 @@ def run(args, root_dir, build_dir):
             linestyle=style["linestyle"],
         )
         ax.axvline(x=t_stop, color="gray", linewidth=0.8, linestyle="--")
-
-        y_max = segment["output_v"].abs().max()
-        if y_max > 0:
-            ax.set_ylim(-y_max * 1.2, y_max * 1.2)
+        ax.set_ylim(-0.02, 0.02)
 
         ax.text(
             0.01,
@@ -126,9 +126,13 @@ def run(args, root_dir, build_dir):
 
     caption = (
         "Fig. 4. Self-oscillation sustain after strong excitation. Measured "
-        "with a 1-s, 1570.8-Hz sine input at cutoff 1 kHz, resonance "
-        "k = 4.3, and sampling rate 48 kHz, followed by a 1-s observation "
-        "interval."
+        "with a deliberately strong 1-V, 1-s, 1570.8-Hz sine input at cutoff "
+        "1 kHz, resonance k = 4.3, and sampling rate 96 kHz, followed by a "
+        "1-s observation interval. During the first 1 s, the strong input "
+        "suppresses the resonance response; the subsequent interval shows "
+        "whether self-oscillation is sustained after the input is removed. "
+        "The Teensy implementation includes an additional one-block delay due "
+        "to block-based processing."
     )
 
     plt.figtext(

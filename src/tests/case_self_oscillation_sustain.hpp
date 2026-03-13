@@ -8,10 +8,10 @@
 
 #include "../model_api.hpp"
 
-namespace self_oscillation {
+namespace self_oscillation_sustain {
 
 struct Config {
-    float sampling_rate      = 48000.0f;
+    float sampling_rate      = 96000.0f;
     float cutoff_hz          = 1000.0f;
     float resonance_k        = 4.3f;
     float input_amp          = 1.0f;
@@ -68,12 +68,12 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
 }
 
 struct Case {
-    using Config = self_oscillation::Config;
+    using Config = self_oscillation_sustain::Config;
 
     template <LadderFilterModel FilterT>
     static void write_csv(const std::filesystem::path& path, const Config& config) {
-        self_oscillation::write_csv<FilterT>(path, config);
+        self_oscillation_sustain::write_csv<FilterT>(path, config);
     }
 };
 
-}  // namespace self_oscillation
+}  // namespace self_oscillation_sustain

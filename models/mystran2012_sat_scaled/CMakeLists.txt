@@ -1,0 +1,3 @@
+add_library(mystran2012_sat_scaled INTERFACE)
+target_include_directories(mystran2012_sat_scaled INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(mystran2012_sat_scaled INTERFACE cxx_std_20)

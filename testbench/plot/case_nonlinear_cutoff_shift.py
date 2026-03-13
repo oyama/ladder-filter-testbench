@@ -140,13 +140,13 @@ def run(args, root_dir, build_dir):
         amps, peak_freqs, peak_dbs = _compute_peaks(df)
         style = get_model_style(model_name)
 
-        amp_norm = amps / (2.0 * VT)
+        amp_plot = amps
         invalid = np.isnan(peak_freqs)
 
         # Plot only amplitudes where a distinct peak was detected
         valid = ~np.isnan(peak_freqs)
         ax_pf.plot(
-            amp_norm[valid],
+            amp_plot[valid],
             peak_freqs[valid],
             color=style["color"],
             linewidth=style["linewidth"],
@@ -154,7 +154,7 @@ def run(args, root_dir, build_dir):
             label=style["label"],
         )
         ax_pd.plot(
-            amp_norm[valid],
+            amp_plot[valid],
             peak_dbs[valid],
             color=style["color"],
             linewidth=style["linewidth"],
@@ -163,35 +163,35 @@ def run(args, root_dir, build_dir):
         )
         if np.any(invalid):
             ax_pf.scatter(
-                amp_norm[invalid],
+                amp_plot[invalid],
                 np.full(np.sum(invalid), 40.0),
                 color=style["color"],
                 marker="x",
                 s=20,
             )
             ax_pd.scatter(
-                amp_norm[invalid],
+                amp_plot[invalid],
                 np.full(np.sum(invalid), -2.0),
                 color=style["color"],
                 marker="x",
                 s=20,
             )
 
-    x_ticks = [0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0]
+    x_ticks = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1]
     x_formatter = mpl.ticker.FuncFormatter(lambda x, _: f"{x:g}")
 
     ax_pf.set_ylabel("Resonance Peak (Hz)")
     ax_pf.set_xscale("log")
-    ax_pf.set_xlim(0.02, 2.0)
+    ax_pf.set_xlim(0.001, 0.104)
     ax_pf.set_xticks(x_ticks)
     ax_pf.xaxis.set_major_formatter(x_formatter)
     ax_pf.legend(loc="lower left", fontsize=8)
     ax_pf.grid(True, which="both")
 
     ax_pd.set_ylabel("Resonance Peak (dB)")
-    ax_pd.set_xlabel(r"Input Amplitude / $2V_T$")
+    ax_pd.set_xlabel("Input Amplitude (V)")
     ax_pd.set_xscale("log")
-    ax_pd.set_xlim(0.02, 2.0)
+    ax_pd.set_xlim(0.001, 0.104)
     ax_pd.set_xticks(x_ticks)
     ax_pd.xaxis.set_major_formatter(x_formatter)
     ax_pd.grid(True, which="both")
@@ -199,8 +199,7 @@ def run(args, root_dir, build_dir):
     caption = (
         "Fig. 5. Input-level-dependent shift of resonance frequency and "
         "magnitude. Measured under steady-state sinusoidal excitation at "
-        "cutoff 1 kHz, resonance k = 2.0, and sampling rate 48 kHz; the "
-        r"input-amplitude axis is normalized by $2V_T$ = 52 mV."
+        "cutoff 1 kHz, resonance k = 2.0, and sampling rate 48 kHz."
     )
 
     plt.figtext(

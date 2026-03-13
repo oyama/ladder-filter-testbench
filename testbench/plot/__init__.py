@@ -46,7 +46,7 @@ MODEL_STYLES = {
     "spice": {
         "label": "SPICE",
         "color": "black",
-        "linewidth": 1.6,
+        "linewidth": 2.0,
         "linestyle": "solid",
     },
     "huovilainen2004": {
@@ -57,15 +57,15 @@ MODEL_STYLES = {
     },
     "mystran2012": {
         "label": "Mystran 2012",
-        "color": cmap(1),
-        "linewidth": 0.8,
-        "linestyle": "-",
-    },
-    "mystran2012_sat_tuned": {
-        "label": "Mystran 2012 (sat tuned)",
         "color": cmap(6),
         "linewidth": 0.8,
-        "linestyle": "--",
+        "linestyle": ":",
+    },
+    "mystran2012_sat_scaled": {
+        "label": "Mystran 2012 (sat scaled)",
+        "color": cmap(1),
+        "linewidth": 0.8,
+        "linestyle": ":",
     },
     "dangelo2014": {
         "label": "D'Angelo 2014",
@@ -75,21 +75,39 @@ MODEL_STYLES = {
     },
     "juce": {
         "label": "JUCE",
+        "color": cmap(8),
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
+    "juce_io_scaled": {
+        "label": "JUCE (I/O scaled)",
         "color": cmap(3),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
     "teensy": {
         "label": "Teensy",
+        "color": cmap(9),
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
+    "teensy_io_scaled": {
+        "label": "Teensy (I/O scaled)",
         "color": cmap(4),
         "linewidth": 0.8,
-        "linestyle": "dotted",
+        "linestyle": "-.",
     },
     "daisy": {
         "label": "Daisy",
+        "color": cmap(7),
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
+    "daisy_io_scaled": {
+        "label": "Daisy (I/O scaled)",
         "color": cmap(5),
         "linewidth": 0.8,
-        "linestyle": "dashdot",
+        "linestyle": "-.",
     },
 }
 

@@ -1,6 +1,6 @@
 // Variant of models/mystran2012/ladder_filter.hpp for comparison.
-// This version keeps the saturator-input tuning used in the original
-// Mystran 2012 implementation separated as an explicit model variant.
+// This version keeps saturator-input scaling changes separated as an
+// explicit model variant.
 //
 //// LICENSE TERMS: Copyright 2012 Teemu Voipio
 //
@@ -14,7 +14,7 @@
 
 #include <cmath>
 
-namespace mystran2012_sat_tuned {
+namespace mystran2012_sat_scaled {
 
 class LadderFilter {
 public:
@@ -101,4 +101,4 @@ private:
         return ((a + 105)*a + 945) / ((15*a + 420)*a + 945);
     }
 };
-}  // namespace mystran2012_sat_tuned
+}  // namespace mystran2012_sat_scaled

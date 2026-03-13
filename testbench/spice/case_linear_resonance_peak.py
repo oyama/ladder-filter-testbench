@@ -18,7 +18,7 @@ INPUT_AMP   = 0.01
 def add_arguments(parser):
     parser.add_argument("--resonance-k",        type=float, default=2.0)
     parser.add_argument("--input-amp",           type=float, default=INPUT_AMP)
-    parser.add_argument("--cutoff-start-hz",     type=float, default=20.0)
+    parser.add_argument("--cutoff-start-hz",     type=float, default=27.5)
     parser.add_argument("--cutoff-end-hz",       type=float, default=10000.0)
     parser.add_argument("--steps-per-octave",    type=int,   default=1)
     parser.add_argument("--sampling-rate",       type=float, default=FS)

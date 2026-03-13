@@ -15,7 +15,7 @@ def add_arguments(parser):
     parser.add_argument("--input-freq", type=float, default=1570.8)
     parser.add_argument("--input-duration", type=float, default=1.0)
     parser.add_argument("--observe-duration", type=float, default=1.0)
-    parser.add_argument("--sampling-rate", type=float, default=48000.0)
+    parser.add_argument("--sampling-rate", type=float, default=96000.0)
     add_sim_oversample_argument(parser, default=DEFAULT_SIM_OVERSAMPLE)
 
 

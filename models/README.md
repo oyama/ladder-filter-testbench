@@ -1,8 +1,15 @@
 # Adding a Model
 
 This directory contains the digital filter models compared by the testbench.
+It also contains comparison variants derived from an existing model, such as
+`*_io_scaled` and `*_sat_scaled`, when a specific implementation detail needs
+to be isolated and compared explicitly.
+
+Use a separate variant only when the comparison target is intentionally
+different from the original model.
+
 Each model lives in `models/<name>/` and is exposed to the harness through a
-small C++ wrapper named `LadderFilter`.
+small C++ type that implements the `LadderFilter` interface.
 
 ## Directory Layout
 
@@ -16,6 +23,12 @@ models/<name>/
 
 If the implementation needs `.cpp` files or third-party sources, add them in
 that directory or compile them from a vendored submodule in `CMakeLists.txt`.
+
+For interface-only variants, copying and modifying `ladder_filter.hpp` is often
+sufficient. If the comparison requires changing the underlying DSP core rather
+than only interface-level scaling or parameter mapping, copy the required
+source files into the variant directory and keep the diff against the original
+as small as possible.
 
 ## Required C++ Interface
 
@@ -48,8 +61,8 @@ self-oscillation begins near `k ~= 4`. If the wrapped implementation uses a
 different range or internal mapping, convert it inside `set_resonance()`.
 
 If the implementation has built-in passband compensation, extra drive, or a
-fixed output gain, neutralize that inside the wrapper so the model is compared
-against the others on equal terms.
+fixed output gain, neutralize that inside the model integration layer so the
+model is compared against the others on equal terms.
 
 Examples:
 
@@ -89,8 +102,8 @@ set(TESTBENCH_MODEL_TARGETS
 
 Use the simplest target shape that fits the implementation:
 
-- Header-only wrappers can use an `INTERFACE` library.
-- Wrappers with compiled sources should use a `STATIC` library.
+- Header-only implementations can use an `INTERFACE` library.
+- Implementations with compiled sources should use a `STATIC` library.
 
 Examples:
 
@@ -100,15 +113,15 @@ Examples:
 
 ## Registry Integration
 
-Register the wrapper in
+Register the model in
 [src/model_registry.hpp](../src/model_registry.hpp):
 
 1. Add `#include "models/<name>/ladder_filter.hpp"`.
 2. Add the public model name to `model_names()`.
-3. Add a `dispatch_model()` branch that calls the wrapper type.
+3. Add a `dispatch_model()` branch that calls the model type.
 
-The string in `model_names()` is the CLI name shown by `build/testbench --list`
-and the CSV filename stem used by the CMake case targets.
+The string in `model_names()` is the CLI name shown by `python -m testbench.run --list`
+and the CSV filename stem used by the case targets and `testbench.run`.
 
 ## Case Registration
 

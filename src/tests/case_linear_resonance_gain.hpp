@@ -1,6 +1,6 @@
 #pragma once
 
-#include "linear_resonance_peak.hpp"
+#include "case_linear_resonance_peak.hpp"
 
 namespace linear_resonance_gain {
 

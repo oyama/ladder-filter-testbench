@@ -10,19 +10,25 @@ add_subdirectory(lib/JUCE)
 add_subdirectory(models/dangelo2014)
 add_subdirectory(models/huovilainen2004)
 add_subdirectory(models/mystran2012)
-add_subdirectory(models/mystran2012_sat_tuned)
+add_subdirectory(models/mystran2012_sat_scaled)
 add_subdirectory(models/juce)
+add_subdirectory(models/juce_io_scaled)
 add_subdirectory(models/teensy)
+add_subdirectory(models/teensy_io_scaled)
 add_subdirectory(models/daisy)
+add_subdirectory(models/daisy_io_scaled)
 
 set(TESTBENCH_MODEL_TARGETS
   huovilainen2004
   dangelo2014
   juce_model
   teensy_model
+  teensy_io_scaled
   daisy_model
+  daisy_io_scaled
   mystran2012
-  mystran2012_sat_tuned
+  mystran2012_sat_scaled
+  juce_io_scaled
 )
 
 add_executable(testbench src/tests/main.cpp)
@@ -34,25 +40,25 @@ target_link_libraries(testbench PRIVATE ${TESTBENCH_MODEL_TARGETS})
 target_compile_features(testbench PRIVATE cxx_std_20)
 
 register_test_case(NAME linear_frequency_response
-  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012 mystran2012_sat_tuned)
+  MODELS spice huovilainen2004 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled)
 
 register_test_case(NAME linear_resonance_peak
-  MODELS spice huovilainen2004 dangelo2014 juce daisy mystran2012 mystran2012_sat_tuned)
+  MODELS spice huovilainen2004 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled)
 
 register_test_case(NAME linear_resonance_gain
-  MODELS spice huovilainen2004 dangelo2014 juce daisy mystran2012 mystran2012_sat_tuned)
+  MODELS spice huovilainen2004 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled)
 
 register_test_case(NAME self_oscillation_sustain
-  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012 mystran2012_sat_tuned)
+  MODELS spice huovilainen2004 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled)
 
 register_test_case(NAME nonlinear_cutoff_shift
-  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012 mystran2012_sat_tuned)
+  MODELS spice huovilainen2004 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled)
 
 register_test_case(NAME nonlinear_harmonic_spectra
-  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012 mystran2012_sat_tuned)
+  MODELS spice huovilainen2004 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled)
 
 register_test_case(NAME nonlinear_harmonic_evolution
-  MODELS spice huovilainen2004 dangelo2014 juce daisy teensy@44100 mystran2012 mystran2012_sat_tuned)
+  MODELS spice huovilainen2004 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled)
 
 add_custom_target(plots
   DEPENDS
