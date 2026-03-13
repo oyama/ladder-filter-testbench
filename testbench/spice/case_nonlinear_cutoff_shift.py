@@ -1,5 +1,5 @@
 import numpy as np
-from tools.spice import (
+from testbench.spice import (
     DEFAULT_SIM_OVERSAMPLE,
     add_sim_oversample_argument,
     read_wrdata_rows,

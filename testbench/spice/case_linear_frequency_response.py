@@ -2,7 +2,7 @@ import math
 from pathlib import Path
 
 import numpy as np
-from tools.spice import read_wrdata_rows
+from testbench.spice import read_wrdata_rows
 
 
 FS         = 48000.0        # 48 kHz — matches D'Angelo (2014)

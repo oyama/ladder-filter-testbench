@@ -9,7 +9,7 @@ BUILD_DIR = ROOT_DIR / "build"
 
 
 def load_case_module(case_name):
-    module_name = f"tools.plot.case_{case_name}"
+    module_name = f"testbench.plot.case_{case_name}"
     return importlib.import_module(module_name)
 
 

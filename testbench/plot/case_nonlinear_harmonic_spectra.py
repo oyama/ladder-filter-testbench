@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import scipy.signal as sig_mod
 
-from tools.plot import apply_plot_style, get_model_style
+from testbench.plot import apply_plot_style, get_model_style
 
 
 apply_plot_style()
@@ -25,7 +25,7 @@ mpl.rcParams.update(
     }
 )
 
-# ── ESS parameters (must match tools/spice and src/tests) ─────────────────────
+# ── ESS parameters (must match testbench/spice and src/tests) ─────────────────
 _FS         = 48000.0 * 8  # 384 kHz
 _DURATION   = 2.0
 _F_START    = 20.0

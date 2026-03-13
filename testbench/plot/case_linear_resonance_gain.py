@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from tools.plot import apply_plot_style, get_model_style
+from testbench.plot import apply_plot_style, get_model_style
 
 
 DB_3 = 3.010299956639812

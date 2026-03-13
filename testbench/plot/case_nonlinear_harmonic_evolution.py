@@ -5,8 +5,8 @@ For a specified resonance k, plots H2-H9 levels (relative to H1) versus
 input amplitude for each model, stacked vertically.
 
 Usage:
-    python -m tools.plot --case nonlinear_harmonic_evolution --k 0.0
-    python -m tools.plot --case nonlinear_harmonic_evolution --k 2.0 --input a.csv b.csv
+    python -m testbench.plot --case nonlinear_harmonic_evolution --k 0.0
+    python -m testbench.plot --case nonlinear_harmonic_evolution --k 2.0 --input a.csv b.csv
 """
 
 from pathlib import Path

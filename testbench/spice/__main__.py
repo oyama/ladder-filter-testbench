@@ -28,7 +28,7 @@ def ensure_dirs():
 
 
 def load_case_module(case_name):
-    module_name = f"tools.spice.case_{case_name}"
+    module_name = f"testbench.spice.case_{case_name}"
     return importlib.import_module(module_name)
 
 

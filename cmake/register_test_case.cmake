@@ -58,7 +58,7 @@ function(register_test_case)
 
     if(model STREQUAL "spice")
       add_custom_command(OUTPUT "${csv_out}"
-        COMMAND "${VENV_PYTHON}" -m tools.spice --case "${TC_NAME}" ${sr_args}
+        COMMAND "${VENV_PYTHON}" -m testbench.spice --case "${TC_NAME}" ${sr_args}
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
         DEPENDS python_venv
         COMMENT "Running SPICE simulation for ${TC_NAME}"
@@ -80,7 +80,7 @@ function(register_test_case)
 
   # ---- Plot target --------------------------------------------------------
   add_custom_target("case_${TC_NAME}_plot"
-    COMMAND "${VENV_PYTHON}" -m tools.plot
+    COMMAND "${VENV_PYTHON}" -m testbench.plot
       --case "${TC_NAME}"
       --input ${all_input_paths}
       --model-name ${all_model_names}
@@ -109,7 +109,7 @@ function(register_plot_case)
   endforeach()
 
   add_custom_target("case_${TC_NAME}_plot"
-    COMMAND "${VENV_PYTHON}" -m tools.plot
+    COMMAND "${VENV_PYTHON}" -m testbench.plot
       --case "${TC_NAME}"
       --input ${all_input_paths}
       --model-name ${all_model_names}

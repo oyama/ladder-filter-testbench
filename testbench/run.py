@@ -12,12 +12,16 @@ def parse_args():
     parser = argparse.ArgumentParser(
         description="Regenerate selected models for one case and plot them."
     )
-    parser.add_argument("--case", required=True, help="case name")
+    parser.add_argument("--case", help="case name")
     parser.add_argument(
         "--model",
         nargs="+",
-        required=True,
         help="model names; optional @sampling-rate suffix is supported",
+    )
+    parser.add_argument(
+        "--list",
+        action="store_true",
+        help="list available cases and models",
     )
     return parser.parse_args()
 
@@ -33,6 +37,28 @@ def _csv_path(case_name, model_name):
     return BUILD_DIR / "results" / case_name / f"{model_name}.csv"
 
 
+def _print_list():
+    proc = subprocess.run(
+        [str(BUILD_DIR / "testbench"), "--list"],
+        cwd=ROOT_DIR,
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+
+    lines = proc.stdout.splitlines()
+    in_models = False
+
+    for line in lines:
+        print(line)
+        if line == "models:":
+            in_models = True
+            print("  spice")
+            continue
+        if in_models and not line.startswith("  "):
+            in_models = False
+
+
 def run_one(case_name, model_spec):
     model_name, sampling_rate = _split_model_spec(model_spec)
     csv_out = _csv_path(case_name, model_name)
@@ -42,7 +68,7 @@ def run_one(case_name, model_spec):
         cmd = [
             sys.executable,
             "-m",
-            "tools.spice",
+            "testbench.spice",
             "--case",
             case_name,
             "--output",
@@ -69,6 +95,15 @@ def run_one(case_name, model_spec):
 def main():
     args = parse_args()
 
+    if args.list:
+        _print_list()
+        return 0
+
+    if not args.case:
+        raise SystemExit("error: --case is required (or use --list)")
+    if not args.model:
+        raise SystemExit("error: --model is required")
+
     inputs = []
     model_names = []
     for model_spec in args.model:
@@ -79,7 +114,7 @@ def main():
     plot_cmd = [
         sys.executable,
         "-m",
-        "tools.plot",
+        "testbench.plot",
         "--case",
         args.case,
         "--input",

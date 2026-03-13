@@ -1,7 +1,7 @@
 import math
 
 import numpy as np
-from tools.spice import (
+from testbench.spice import (
     add_sim_oversample_argument,
     read_wrdata_rows,
     resample_signal,
