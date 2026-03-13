@@ -7,10 +7,39 @@ BUILD_DIR = ROOT_DIR / "build"
 os.environ.setdefault("MPLCONFIGDIR", str(BUILD_DIR / "tmp" / "mplconfig"))
 os.environ.setdefault("XDG_CACHE_HOME", str(BUILD_DIR / "tmp" / "xdg-cache"))
 
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 
 
 cmap = plt.cm.tab10
+
+
+def apply_plot_style():
+    mpl.rcParams.update(
+        {
+            "font.family": "serif",
+            "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
+            "mathtext.fontset": "dejavuserif",
+            "font.size": 11,
+            "axes.labelsize": 11,
+            "axes.titlesize": 12,
+            "xtick.labelsize": 10,
+            "ytick.labelsize": 10,
+            "legend.fontsize": 10,
+            "lines.linewidth": 1.0,
+            "axes.linewidth": 0.8,
+            "xtick.major.width": 0.8,
+            "ytick.major.width": 0.8,
+            "xtick.minor.width": 0.6,
+            "ytick.minor.width": 0.6,
+            "xtick.direction": "in",
+            "ytick.direction": "in",
+            "grid.linewidth": 0.5,
+            "grid.alpha": 0.3,
+            "legend.frameon": False,
+            "figure.autolayout": False,
+        }
+    )
 
 
 MODEL_STYLES = {

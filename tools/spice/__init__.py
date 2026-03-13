@@ -23,3 +23,27 @@ def resample_signal(time_raw, value_raw, target_times):
         left=value_raw[0],
         right=value_raw[-1],
     )
+
+
+def read_wrdata_rows(wrdata_file, expected_columns):
+    rows = []
+    with wrdata_file.open("r", encoding="utf-8") as f:
+        for line in f:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            parts = [x.rstrip("_") for x in stripped.split()]
+            try:
+                values = [float(x) for x in parts]
+            except ValueError:
+                continue
+            if len(values) != expected_columns:
+                raise ValueError(
+                    f"Unexpected wrdata row format in {wrdata_file}: {line.rstrip()}"
+                )
+            rows.append(values)
+
+    if not rows:
+        raise ValueError(f"No numeric rows found in {wrdata_file}")
+
+    return np.asarray(rows, dtype=float)

@@ -19,10 +19,10 @@ import numpy as np
 import pandas as pd
 from scipy.signal import get_window
 
-from . import get_model_style
+from . import apply_plot_style, get_model_style
 
+apply_plot_style()
 mpl.rcParams.update({
-    "font.family": "serif",
     "font.size":        6,
     "axes.titlesize":   7,
     "axes.labelsize":   6,

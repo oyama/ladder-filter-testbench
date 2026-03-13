@@ -5,36 +5,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from tools.plot import get_model_style
+from tools.plot import apply_plot_style, get_model_style
 
 
 DB_3 = 3.010299956639812
 
-mpl.rcParams.update(
-    {
-        "font.family": "serif",
-        "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
-        "mathtext.fontset": "dejavuserif",
-        "font.size": 11,
-        "axes.labelsize": 11,
-        "axes.titlesize": 12,
-        "xtick.labelsize": 10,
-        "ytick.labelsize": 10,
-        "legend.fontsize": 10,
-        "lines.linewidth": 1.0,
-        "axes.linewidth": 0.8,
-        "xtick.major.width": 0.8,
-        "ytick.major.width": 0.8,
-        "xtick.minor.width": 0.6,
-        "ytick.minor.width": 0.6,
-        "xtick.direction": "in",
-        "ytick.direction": "in",
-        "grid.linewidth": 0.5,
-        "grid.alpha": 0.3,
-        "legend.frameon": False,
-        "figure.autolayout": False,
-    }
-)
+apply_plot_style()
 
 
 def add_arguments(parser):

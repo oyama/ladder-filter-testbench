@@ -2,6 +2,7 @@ import numpy as np
 from tools.spice import (
     DEFAULT_SIM_OVERSAMPLE,
     add_sim_oversample_argument,
+    read_wrdata_rows,
     resample_signal,
     uniform_sample_times,
 )
@@ -99,36 +100,8 @@ def build_jobs(args, root_dir, build_dir):
     return jobs
 
 
-def read_wrdata_rows(wrdata_file):
-    rows = []
-
-    with wrdata_file.open("r", encoding="utf-8") as f:
-        for line in f:
-            stripped = line.strip()
-            if not stripped:
-                continue
-
-            parts = [x.rstrip("_") for x in stripped.split()]
-            try:
-                values = [float(x) for x in parts]
-            except ValueError:
-                continue
-
-            if len(values) != 2:
-                raise ValueError(
-                    f"Unexpected wrdata row format in {wrdata_file}: {line.rstrip()}"
-                )
-
-            rows.append(values)
-
-    if not rows:
-        raise ValueError(f"No numeric rows found in {wrdata_file}")
-
-    return np.asarray(rows, dtype=float)
-
-
 def normalize_rows(job):
-    raw = read_wrdata_rows(job["wrdata_file"])
+    raw = read_wrdata_rows(job["wrdata_file"], expected_columns=2)
 
     time_raw = raw[:, 0]
     out_raw  = raw[:, 1]
