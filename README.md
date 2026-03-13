@@ -82,6 +82,13 @@ Each case is designed to examine one aspect of linear-domain frequency behaviour
    shows that saturator-input tuning alone can materially change nonlinear
    behaviour and timbre relative to the SPICE reference.
 
+These nonlinear differences are influenced not only by the algorithm itself,
+but also by the signal scale assumed by each implementation. Some models are
+designed around normalized floating-point DSP signals, while others inherit
+library-specific conventions such as int16 block processing. The analog SPICE
+reference, by contrast, is defined in physical voltage units. As a result,
+input level handling is part of the model behaviour being compared.
+
 ## Requirements
 
 - **CMake** 3.22 or later
@@ -104,7 +111,7 @@ sudo apt install ngspice
 Clone with submodules:
 
 ```bash
-git clone --recurse-submodules <repo-url>
+git clone --recurse-submodules https://github.com/oyama/ladder-filter-test-bench.git
 cd ladder-filter-testbench
 ```
 
