@@ -61,22 +61,6 @@ CPU cost, UI behaviour, real-time parameter modulation, plugin integration, and 
    materially change nonlinear behaviour and timbre relative to the SPICE reference
    (see [Models](#models) for the full list of implementations and their variants).
 
-These nonlinear differences are influenced not only by the algorithm itself,
-but also by the signal scale assumed by each implementation. Some models are
-designed around normalized floating-point DSP signals, while others inherit
-library-specific conventions such as int16 block processing. The analog SPICE
-reference, by contrast, is defined in physical voltage units. As a result,
-input level handling is part of the model behaviour being compared.
-
-In quantitative terms, the linear domain differences are modest: cutoff accuracy
-is within 2 cents RMSE for the best implementations (dangelo2014, mystran2012_sat_scaled)
-and below 50 cents for most others.
-Nonlinear differences are far larger: resonance peak shift under large-signal
-input ranges from 5 cents RMSE (huovilainen2004) to over 400 cents (juce_io_scaled).
-H2–H5 harmonic spectrum RMSE vs SPICE ranges from under 1 dB
-(huovilainen2004, mystran2012_sat_scaled) to over 25 dB (teensy_io_scaled).
-Full per-case results are in the [Metrics Report](#quantitative-metrics-report).
-
 ## Models
 
 The digital ladder-filters compared here include not only implementations with an explicit ladder structure, but also implementations that approximate the behaviour of the Moog ladder filter.
@@ -96,6 +80,7 @@ The digital ladder-filters compared here include not only implementations with a
 | `mystran2012_sat_scaled` | Mystran 2012 variant with saturator input level corrected to the analog operating point | 5 (input + 4 stages) |
 
 The four variants (`juce_io_scaled`, `teensy_io_scaled`, `daisy_io_scaled`, `mystran2012_sat_scaled`) were created within this testbench.
+Names ending in `*_io_scaled` or `*_sat_scaled` denote these variants.
 They apply the signal-level corrections necessary for the saturators to operate at the level implied by the analog circuit.
 The rationale is discussed in [Key Findings](#key-findings).
 
@@ -113,21 +98,39 @@ Each case is designed to examine one aspect of linear-domain frequency behaviour
 | `nonlinear_harmonic_spectra` | Harmonic spectra via Farina (2000) ESS deconvolution |
 | `nonlinear_harmonic_evolution` | Harmonic evolution vs input amplitude and resonance |
 
-## Limitations
+## Representative Metrics
 
-**SPICE reference accuracy.**
-The SPICE simulation serves as the reference for comparison throughout this testbench.
-Its accuracy depends on the fidelity of the component models used.
-The BJT parameters used here are generic SPICE defaults, not measurements taken from a specific physical unit.
-Temperature dependence of the thermal voltage (V_T = kT/q), component tolerances, and higher-order device effects such as the Early effect are not modelled.
-No comparison against physical hardware has been performed.
-The SPICE reference should therefore be understood as a simulation-based reference rather than a ground truth derived from a real instrument.
+The metrics below summarize the patterns described above.
+These nonlinear differences are influenced not only by the algorithm itself,
+but also by the signal scale assumed by each implementation. Some models are
+designed around normalized floating-point DSP signals, while others inherit
+library-specific conventions such as int16 block processing. The analog SPICE
+reference, by contrast, is defined in physical voltage units. As a result,
+input level handling is part of the model behaviour being compared.
 
-**Sampling rate.**
-Each test case runs at a fixed sampling rate chosen to make the behaviour being measured clearly visible.
-Some cases deliberately use a lower rate than a production context would typically require, because differences between models become more pronounced at lower rates.
-Results obtained at one sampling rate do not necessarily predict behaviour at another.
-Users evaluating a model for a specific application should run the relevant test cases at the sampling rate that application requires.
+In quantitative terms, the linear domain differences are modest: cutoff accuracy
+is within 2 cents RMSE for the lowest-error implementations (`dangelo2014`,
+`mystran2012_sat_scaled`) and below 50 cents for most others.
+Nonlinear differences are far larger: resonance peak shift under large-signal
+input ranges from 5 cents RMSE (`huovilainen2004`) to over 400 cents
+(`juce_io_scaled`).
+H2–H5 harmonic spectrum RMSE vs SPICE ranges from under 1 dB
+(`huovilainen2004`, `mystran2012_sat_scaled`) to over 25 dB
+(`teensy_io_scaled`).
+
+Representative metrics vs SPICE for the default comparison models:
+
+| Model | Linear cutoff RMSE (cents) | Large-signal cutoff-shift RMSE (cents) | H2–H5 average RMSE (dB) |
+|-------|----------------------------|----------------------------------------|-------------------------|
+| `huovilainen2004` | 18.909 | 4.753 | 1.653 |
+| `dangelo2014` | 1.568 | 26.582 | 2.246 |
+| `juce_io_scaled` | 9.767 | 426.779 | 14.686 |
+| `teensy_io_scaled` | 47.186 | 244.054 | 21.470 |
+| `daisy_io_scaled` | 15.216 | 125.201 | 8.862 |
+| `mystran2012_sat_scaled` | 1.728 | 12.480 | 2.005 |
+
+These values are representative rather than exhaustive.
+Full per-case results are in the [Metrics Report](#quantitative-metrics-report).
 
 ## Requirements
 
@@ -232,6 +235,22 @@ python -m testbench.audio --force
 ```
 
 WAV files are written to `build/audio/`.
+
+## Limitations
+
+**SPICE reference accuracy.**
+The SPICE simulation serves as the reference for comparison throughout this testbench.
+Its accuracy depends on the fidelity of the component models used.
+The BJT parameters used here are generic SPICE defaults, not measurements taken from a specific physical unit.
+Temperature dependence of the thermal voltage (V_T = kT/q), component tolerances, and higher-order device effects such as the Early effect are not modelled.
+No comparison against physical hardware has been performed.
+The SPICE reference should therefore be understood as a simulation-based reference rather than a ground truth derived from a real instrument.
+
+**Sampling rate.**
+Each test case runs at a fixed sampling rate chosen to make the behaviour being measured clearly visible.
+Some cases deliberately use a lower rate than a production context would typically require, because differences between models become more pronounced at lower rates.
+Results obtained at one sampling rate do not necessarily predict behaviour at another.
+Users evaluating a model for a specific application should run the relevant test cases at the sampling rate that application requires.
 
 ## Quantitative Metrics Report
 
