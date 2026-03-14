@@ -199,17 +199,16 @@ C2 (65.41 Hz) sawtooth, cutoff 1000 Hz, resonance k = 0, 48 kHz.
 
 ```bash
 # Generate audio for the four representative models
-python -m testbench.audio --case nonlinear_harmonic_evolution
+python -m testbench.audio
 
 # Specific models only
-python -m testbench.audio --case nonlinear_harmonic_evolution \
-                          --models huovilainen2004 mystran2012_sat_scaled
+python -m testbench.audio --models huovilainen2004 mystran2012_sat_scaled
 
 # Force regeneration (including CSVs)
-python -m testbench.audio --case nonlinear_harmonic_evolution --force
+python -m testbench.audio --force
 ```
 
-WAV files are written to `build/audio/nonlinear_harmonic_evolution/`.
+WAV files are written to `build/audio/`.
 
 ## Quantitative Metrics Report
 

@@ -35,11 +35,11 @@ def default_model_names():
 # ── Paths ─────────────────────────────────────────────────────────────────────
 
 def _csv_path(model_name, build_dir):
-    return build_dir / "audio" / "nonlinear_harmonic_evolution" / f"{model_name}.csv"
+    return build_dir / "audio" / f"{model_name}.csv"
 
 
 def _wav_path(model_name, build_dir):
-    return build_dir / "audio" / "nonlinear_harmonic_evolution" / f"{model_name}.wav"
+    return build_dir / "audio" / f"{model_name}.wav"
 
 
 # ── CSV generation ────────────────────────────────────────────────────────────

@@ -48,6 +48,9 @@ def get_normalized_csv_path(args, root_dir, build_dir):
 
 
 def build_jobs(args, root_dir, build_dir):
+    if args.n_amps < 2:
+        raise ValueError("--n-amps must be >= 2")
+
     circuit_file = root_dir / "models" / "spice" / "input_sawtooth.cir"
     period = 1.0 / args.input_freq
     settle_time  = max(MIN_SETTLE_S, SETTLE_CYCLES * period)

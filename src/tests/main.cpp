@@ -81,6 +81,10 @@ int main(int argc, char** argv) {
             std::cerr << "error: --model is required (use --list to see available models)\n";
             return 1;
         }
+        if (n_amps_override > 0 && n_amps_override < 2) {
+            std::cerr << "error: --n-amps must be >= 2\n";
+            return 1;
+        }
         if (model_name == "teensy") {
             constexpr float teensy_sampling_rate = 44100.0f;
             if (sampling_rate_override > 0.0f
