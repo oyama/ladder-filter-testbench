@@ -1,0 +1,103 @@
+import matplotlib.pyplot as plt
+
+cmap = plt.cm.tab10
+
+MODEL_ORDER = [
+    "spice",
+    "huovilainen2004",
+    "dangelo2014",
+    "juce",
+    "teensy",
+    "daisy",
+    "mystran2012",
+    "juce_io_scaled",
+    "teensy_io_scaled",
+    "daisy_io_scaled",
+    "mystran2012_sat_scaled",
+]
+
+MODEL_STYLES = {
+    "spice": {
+        "label": "SPICE",
+        "color": "black",
+        "linewidth": 2.0,
+        "linestyle": "solid",
+    },
+    "huovilainen2004": {
+        "label": "Huovilainen 2004",
+        "color": cmap(0),
+        "linewidth": 0.8,
+        "linestyle": "-",
+    },
+    "dangelo2014": {
+        "label": "D'Angelo 2014",
+        "color": cmap(2),
+        "linewidth": 0.8,
+        "linestyle": "-",
+    },
+    "juce": {
+        "label": "JUCE",
+        "color": cmap(8),
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
+    "teensy": {
+        "label": "Teensy",
+        "color": cmap(9),
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
+    "daisy": {
+        "label": "Daisy",
+        "color": cmap(7),
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
+    "mystran2012": {
+        "label": "Mystran 2012",
+        "color": cmap(6),
+        "linewidth": 0.8,
+        "linestyle": ":",
+    },
+    "juce_io_scaled": {
+        "label": "JUCE (I/O scaled)",
+        "color": cmap(3),
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
+    "teensy_io_scaled": {
+        "label": "Teensy (I/O scaled)",
+        "color": cmap(4),
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
+    "daisy_io_scaled": {
+        "label": "Daisy (I/O scaled)",
+        "color": cmap(5),
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
+    "mystran2012_sat_scaled": {
+        "label": "Mystran 2012 (sat scaled)",
+        "color": cmap(1),
+        "linewidth": 0.8,
+        "linestyle": ":",
+    },
+}
+
+
+def get_model_style(model_name):
+    """Return a plot-style dict for model_name.
+
+    Falls back to a gray dotted line for names not in MODEL_STYLES, using the
+    model name as the legend label.
+    """
+    key = model_name.lower()
+    if key in MODEL_STYLES:
+        return dict(MODEL_STYLES[key])
+    return {
+        "label": model_name,
+        "color": "gray",
+        "linewidth": 0.8,
+        "linestyle": ":",
+    }

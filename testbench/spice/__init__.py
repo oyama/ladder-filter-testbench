@@ -1,3 +1,5 @@
+"""Shared helpers for SPICE test case modules."""
+
 import numpy as np
 
 
@@ -14,6 +16,11 @@ def uniform_sample_times(num_samples, sampling_rate, start_time=0.0):
 
 
 def resample_signal(time_raw, value_raw, target_times):
+    """Resample an irregularly-spaced ngspice transient signal onto uniform target times.
+
+    Uses linear interpolation; clamps to the first/last sample outside the
+    original time range rather than extrapolating.
+    """
     if len(time_raw) == 0:
         raise ValueError("No transient samples found")
     return np.interp(
@@ -26,6 +33,13 @@ def resample_signal(time_raw, value_raw, target_times):
 
 
 def read_wrdata_rows(wrdata_file, expected_columns):
+    """Parse an ngspice wrdata text file into a 2-D NumPy array.
+
+    Skips blank lines and non-numeric header lines.  Trailing underscores on
+    number tokens (an ngspice formatting artefact) are stripped before
+    conversion.  Raises ValueError if any numeric row has a column count other
+    than expected_columns, or if no numeric rows are found at all.
+    """
     rows = []
     with wrdata_file.open("r", encoding="utf-8") as f:
         for line in f:

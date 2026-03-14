@@ -33,7 +33,7 @@ as small as possible.
 ## Required C++ Interface
 
 Every model must satisfy the `LadderFilterModel` concept in
-[src/model_api.hpp](/../src/model_api.hpp):
+[src/model_api.hpp](../src/model_api.hpp):
 
 ```cpp
 class LadderFilter {

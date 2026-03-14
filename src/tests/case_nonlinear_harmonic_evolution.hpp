@@ -13,12 +13,11 @@
 namespace nonlinear_harmonic_evolution {
 
 // Linear amplitude sweep: 0.001–0.390 V in 40 steps (matches old test8).
-inline std::vector<float> make_amps(int n = 40) {
+inline std::vector<float> make_amps(std::size_t n = 40) {
     const float lo = 0.001f, hi = 0.390f;
-    std::vector<float> amps(static_cast<std::size_t>(n));
-    for (int i = 0; i < n; ++i)
-        amps[static_cast<std::size_t>(i)] =
-            lo + (hi - lo) * static_cast<float>(i) / static_cast<float>(n - 1);
+    std::vector<float> amps(n);
+    for (std::size_t i = 0; i < n; ++i)
+        amps[i] = lo + (hi - lo) * static_cast<float>(i) / static_cast<float>(n - 1);
     return amps;
 }
 

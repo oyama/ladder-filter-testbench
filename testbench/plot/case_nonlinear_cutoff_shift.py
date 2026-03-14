@@ -1,3 +1,10 @@
+"""Plot the input-level-dependent resonance peak frequency and magnitude.
+
+Measures nonlinear cutoff shift by sweeping sine frequency around the
+resonance peak for each input amplitude and fitting a parabola in
+log-frequency space to locate the peak.
+"""
+
 from pathlib import Path
 
 import matplotlib as mpl
@@ -9,8 +16,6 @@ from testbench.plot import apply_plot_style, get_model_style
 
 
 apply_plot_style()
-
-VT = 0.026  # BJT thermal voltage ~26 mV
 
 
 def add_arguments(parser):
@@ -123,6 +128,36 @@ def _compute_peaks(df):
     return amps, np.array(peak_freqs), np.array(peak_dbs)
 
 
+def compute_metrics(dfs):
+    """Return per-model RMSE and max error of resonance peak frequency vs SPICE (cents).
+
+    Error is expressed in cents (1200 * log2(model / spice)) for uniform
+    weighting across the frequency range.  Only amplitude points where both
+    SPICE and the model produce a valid peak (non-NaN) contribute.
+    Returns {} when SPICE is absent or has no valid peaks.
+    """
+    if "spice" not in dfs:
+        return {}
+    spice_amps, spice_pf, _ = _compute_peaks(dfs["spice"])
+    spice_valid = ~np.isnan(spice_pf)
+    if not np.any(spice_valid):
+        return {}
+    results = {}
+    for model_name, df in dfs.items():
+        if model_name == "spice":
+            continue
+        model_amps, model_pf, _ = _compute_peaks(df)
+        both_valid = spice_valid & ~np.isnan(model_pf)
+        if not np.any(both_valid):
+            continue
+        diff_cents = 1200.0 * np.log2(model_pf[both_valid] / spice_pf[both_valid])
+        results[model_name] = {
+            "RMSE (cents)": float(np.sqrt(np.mean(diff_cents ** 2))),
+            "max |err| (cents)": float(np.max(np.abs(diff_cents))),
+        }
+    return results
+
+
 def run(args, root_dir, build_dir):
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
     model_names = args.model_name if args.model_name is not None else default_model_names()
@@ -135,8 +170,11 @@ def run(args, root_dir, build_dir):
 
     fig, (ax_pf, ax_pd) = plt.subplots(2, 1, figsize=(6, 5), dpi=200)
 
+    dfs = {}
     for input_file, model_name in zip(input_files, model_names):
-        df = pd.read_csv(input_file)
+        dfs[model_name] = pd.read_csv(input_file)
+
+    for model_name, df in dfs.items():
         amps, peak_freqs, peak_dbs = _compute_peaks(df)
         style = get_model_style(model_name)
 
@@ -215,6 +253,10 @@ def run(args, root_dir, build_dir):
     plt.subplots_adjust(bottom=0.22, hspace=0.35)
     fig.savefig(output_file, dpi=200, bbox_inches="tight")
     print(f"wrote: {output_file}")
+
+    from testbench.plot import print_metrics
+    print_metrics("nonlinear_cutoff_shift", "resonance peak frequency deviation vs SPICE",
+                  compute_metrics(dfs))
 
     if args.show:
         plt.show()

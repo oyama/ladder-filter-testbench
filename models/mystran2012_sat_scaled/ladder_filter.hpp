@@ -13,6 +13,7 @@
 #pragma once
 
 #include <cmath>
+#include <numbers>
 
 namespace mystran2012_sat_scaled {
 
@@ -39,7 +40,7 @@ public:
     }
 
     void set_cutoff(float cutoff_hz) {
-        f = tan(M_PI * cutoff_hz / sampling_rate_);
+        f = tan(std::numbers::pi * cutoff_hz / sampling_rate_);
     }
 
     void set_resonance(float resonance_k) {

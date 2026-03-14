@@ -1,3 +1,10 @@
+"""Entry point for running ngspice test cases.
+
+Loads a case module by name, generates parameterised circuit files, runs
+ngspice in batch mode, normalises the raw output, and appends the results to
+a case CSV file.
+"""
+
 import argparse
 import csv
 import importlib
@@ -23,6 +30,11 @@ def find_ngspice():
 
 
 def ensure_dirs():
+    """Create the tmp/spice work directory and copy the shared circuit include file into it.
+
+    ngspice resolves .include paths relative to the circuit file, so the core
+    subcircuit must live next to the generated per-job circuit files.
+    """
     TMP_DIR.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT_DIR / "models" / "spice" / "ladder_filter_core.cir", TMP_DIR / "ladder_filter_core.cir")
 
@@ -33,6 +45,12 @@ def load_case_module(case_name):
 
 
 def replace_assignments(text, circuit_params, control_params):
+    """Patch .param and set lines in a SPICE circuit text with given values.
+
+    circuit_params updates `.param name = ...` lines; control_params updates
+    `set name = ...` lines in the .control block.  Raises ValueError if a
+    named assignment is not found in the text.
+    """
     for name, value in circuit_params.items():
         pattern = rf"^(\s*\.param\s+{re.escape(name)}\s*=\s*)(.+?)\s*$"
         text, count = re.subn(pattern, rf"\g<1>{value}", text, flags=re.MULTILINE)
@@ -49,6 +67,11 @@ def replace_assignments(text, circuit_params, control_params):
 
 
 def run_ngspice(circuit_file):
+    """Run ngspice in batch mode, returning a CompletedProcess.
+
+    Uses Popen instead of run() so that a KeyboardInterrupt can terminate the
+    subprocess cleanly before re-raising.
+    """
     ngspice = find_ngspice()
     proc = subprocess.Popen(
         [ngspice, "-b", str(circuit_file)],
@@ -66,6 +89,7 @@ def run_ngspice(circuit_file):
 
 
 def append_rows_to_csv(csv_file, fieldnames, rows):
+    """Append dict rows to a CSV file, writing the header only when creating the file."""
     csv_file.parent.mkdir(parents=True, exist_ok=True)
     write_header = not csv_file.exists()
 

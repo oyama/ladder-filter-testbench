@@ -1,3 +1,9 @@
+"""Plot the output waveform around the moment the input stops.
+
+Compares whether models sustain self-oscillation after strong excitation is
+removed.  Each model gets its own subplot, all sharing the same time axis.
+"""
+
 from pathlib import Path
 
 import matplotlib as mpl
@@ -65,6 +71,21 @@ def find_input_stop_time(df):
     return float(active.max()) if not active.empty else float(df["time_s"].max()) / 2.0
 
 
+def compute_metrics(dfs):
+    """Return per-model self-oscillation RMS amplitude (mV) in the final 0.5 s.
+
+    All models are included (no SPICE reference comparison); a value well above
+    zero indicates that self-oscillation is sustained after the input stops.
+    """
+    results = {}
+    for model_name, df in dfs.items():
+        t_end = float(df["time_s"].max())
+        mask = df["time_s"] > t_end - 0.5
+        rms_mv = float(np.sqrt(np.mean(df.loc[mask, "output_v"] ** 2))) * 1000.0
+        results[model_name] = {"self-osc RMS (mV)": rms_mv}
+    return results
+
+
 def run(args, root_dir, build_dir):
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
     model_names = args.model_name if args.model_name is not None else default_model_names()
@@ -82,8 +103,12 @@ def run(args, root_dir, build_dir):
 
     t_stop = None
 
-    for ax, input_file, model_name in zip(axes, input_files, model_names):
-        df = pd.read_csv(input_file)
+    dfs = {}
+    for input_file, model_name in zip(input_files, model_names):
+        dfs[model_name] = pd.read_csv(input_file)
+
+    for ax, model_name in zip(axes, model_names):
+        df = dfs[model_name]
         style = get_model_style(model_name)
         style["color"] = "black"
         style["linewidth"] = 0.8
@@ -148,6 +173,10 @@ def run(args, root_dir, build_dir):
     plt.subplots_adjust(bottom=0.12, hspace=0.08)
     fig.savefig(output_file, dpi=200, bbox_inches="tight")
     print(f'wrote: {output_file}')
+
+    from testbench.plot import print_metrics
+    print_metrics("self_oscillation_sustain", "self-oscillation RMS amplitude (final 0.5 s)",
+                  compute_metrics(dfs))
 
     if args.show:
         plt.show()

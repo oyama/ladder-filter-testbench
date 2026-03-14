@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <numbers>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -40,7 +41,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     const int   num_samples    = static_cast<int>(
         std::lround(total_duration * config.sampling_rate));
     const float dt             = 1.0f / config.sampling_rate;
-    const float two_pi         = 2.0f * static_cast<float>(M_PI);
+    const float two_pi         = 2.0f * std::numbers::pi_v<float>;
 
     FilterT filter(config.sampling_rate);
     filter.clear();

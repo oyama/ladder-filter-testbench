@@ -19,8 +19,8 @@ def add_arguments(parser):
     parser.add_argument("--resonance-k",        type=float, default=2.0)
     parser.add_argument("--input-amp",           type=float, default=INPUT_AMP)
     parser.add_argument("--cutoff-start-hz",     type=float, default=27.5)
-    parser.add_argument("--cutoff-end-hz",       type=float, default=10000.0)
-    parser.add_argument("--steps-per-octave",    type=int,   default=1)
+    parser.add_argument("--cutoff-end-hz",       type=float, default=4186.009)
+    parser.add_argument("--steps-per-octave",    type=int,   default=4)
     parser.add_argument("--sampling-rate",       type=float, default=FS)
     add_sim_oversample_argument(parser, default=DEFAULT_SIM_OVERSAMPLE)
 
@@ -39,7 +39,7 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "results" / "linear_resonance_peak" / "spice.csv"
+    return build_dir / "results" / "linear_cutoff_accuracy" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):

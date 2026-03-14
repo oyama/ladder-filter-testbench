@@ -62,6 +62,5 @@ void dispatch_model(std::string_view model_name, Fn&& fn) {
         fn.template operator()<mystran2012_sat_scaled::LadderFilter>("mystran2012_sat_scaled");
         return;
     }
-
     throw std::runtime_error("Unknown model: " + std::string(model_name));
 }

@@ -25,6 +25,7 @@
 
 #include <cmath>
 #include <filesystem>
+#include <numbers>
 #include <fstream>
 #include <iomanip>
 #include <stdexcept>
@@ -50,15 +51,15 @@ struct Config {
 
 inline std::vector<float> make_ess_input(float f_low, float f_high,
                                          float duration_s, float fs,
-                                         float amp, int num_samples) {
+                                         float amp, std::size_t num_samples) {
     // Farina (2000) exponential sine sweep.
     const float L = duration_s / std::log(f_high / f_low);
-    std::vector<float> x(static_cast<std::size_t>(num_samples));
-    for (int n = 0; n < num_samples; ++n) {
+    std::vector<float> x(num_samples);
+    for (std::size_t n = 0; n < num_samples; ++n) {
         const float t     = static_cast<float>(n) / fs;
-        const float phase = 2.0f * static_cast<float>(M_PI)
+        const float phase = 2.0f * std::numbers::pi_v<float>
                             * f_low * L * (std::exp(t / L) - 1.0f);
-        x[static_cast<std::size_t>(n)] = amp * std::sin(phase);
+        x[n] = amp * std::sin(phase);
     }
     return x;
 }
@@ -79,7 +80,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     write_csv_header(ofs);
     ofs << std::setprecision(9);
 
-    const int   num_samples = static_cast<int>(
+    const std::size_t num_samples = static_cast<std::size_t>(
         std::lround(config.sampling_rate * config.duration_s));
     const float dt = 1.0f / config.sampling_rate;
 
@@ -94,9 +95,8 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
             config.f_low, config.f_high, config.duration_s,
             config.sampling_rate, config.input_amp, num_samples);
 
-        for (int n = 0; n < num_samples; ++n) {
-            const float out_v = filter.process(
-                input_v[static_cast<std::size_t>(n)]);
+        for (std::size_t n = 0; n < num_samples; ++n) {
+            const float out_v = filter.process(input_v[n]);
 
             ofs << cutoff_hz              << ','
                 << config.resonance_k    << ','
@@ -104,7 +104,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
                 << config.sampling_rate  << ','
                 << num_samples           << ','
                 << static_cast<float>(n) * dt << ','
-                << input_v[static_cast<std::size_t>(n)] << ','
+                << input_v[n] << ','
                 << out_v                 << '\n';
         }
     }

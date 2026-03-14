@@ -104,6 +104,91 @@ def _measure_harmonics(signal, fs, fundamental, n_harmonics=_N_HARMONICS,
     return amplitudes   # length n_harmonics, each is linear amplitude
 
 
+def _analyze_model_df(df, resonance_k, n_harmonics=_N_HARMONICS):
+    """Compute harmonic levels normalised to input amplitude for compute_metrics.
+
+    Returns (amp_arr, abs_db_mat) where abs_db_mat[i, h] =
+    20*log10(H_{h+1} / input_amp[i]).  Normalising to input amplitude (not H1)
+    directly measures how much harmonic distortion each model generates per
+    unit of input, so differences in saturation stage count show up clearly.
+    """
+    mask = np.isclose(df["resonance_k"].values, resonance_k, atol=1e-6)
+    df_k = df[mask]
+    if df_k.empty:
+        return None, None
+
+    fs = float(df_k["sampling_rate"].iloc[0])
+    fundamental = float(df_k["freq_hz"].iloc[0])
+
+    amps = sorted(df_k["input_amp"].unique())
+    amp_arr = []
+    abs_db_mat = []
+
+    for amp in amps:
+        seg = df_k[np.isclose(df_k["input_amp"].values, amp, atol=1e-9)]
+        signal = seg["output_v"].to_numpy(dtype=np.float64)
+        h_amps = _measure_harmonics(signal, fs, fundamental, n_harmonics)
+        row = []
+        for a in h_amps:
+            if np.isnan(a) or a <= 0:
+                row.append(np.nan)
+            else:
+                row.append(20.0 * np.log10(a / amp))
+        amp_arr.append(amp)
+        abs_db_mat.append(row)
+
+    return np.array(amp_arr), np.array(abs_db_mat)
+
+
+def compute_metrics(dfs, resonance_k=0.0):
+    """Return per-harmonic RMSE of H2–H9 harmonic distortion vs SPICE (dB).
+
+    Harmonic levels are normalised to input amplitude (dB re input), not to H1,
+    so differences in saturation stage count are not cancelled by H1 compression.
+    Reports one RMSE value per harmonic order, across all common amplitude points.
+
+    Returns {} when SPICE is absent or has no valid measurements at resonance_k.
+    """
+    if "spice" not in dfs:
+        return {}
+    spice_amps, spice_db_mat = _analyze_model_df(dfs["spice"], resonance_k)
+    if spice_amps is None or len(spice_amps) == 0:
+        return {}
+
+    results = {}
+    for model_name, df in dfs.items():
+        if model_name == "spice":
+            continue
+        model_amps, model_db_mat = _analyze_model_df(df, resonance_k)
+        if model_amps is None or len(model_amps) == 0:
+            continue
+
+        # Compare only at amplitude values present in both datasets.
+        s_r = np.round(spice_amps, 8)
+        m_r = np.round(model_amps, 8)
+        common = np.intersect1d(s_r, m_r)
+        if len(common) == 0:
+            continue
+        s_mask = np.isin(s_r, common)
+        m_mask = np.isin(m_r, common)
+
+        # Error matrix: shape (n_common, 8) for H2..H9
+        s_vals = spice_db_mat[s_mask, 1:9]
+        m_vals = model_db_mat[m_mask, 1:9]
+        valid  = np.isfinite(s_vals) & np.isfinite(m_vals)
+        err    = np.where(valid, m_vals - s_vals, np.nan)
+
+        row = {}
+        for h_idx, h_num in enumerate(range(2, 10)):  # H2..H9
+            col = err[:, h_idx]
+            finite = col[np.isfinite(col)]
+            if len(finite):
+                row[f"H{h_num} RMSE (dB)"] = float(np.sqrt(np.mean(finite ** 2)))
+        if row:
+            results[model_name] = row
+    return results
+
+
 def _analyze_model_csv(csv_path, resonance_k, n_harmonics=_N_HARMONICS):
     """
     Read a model CSV, filter by resonance_k, and return:
@@ -237,4 +322,16 @@ def run(args, root_dir, build_dir):
         raise ValueError("--input and --model-name must have the same number of entries")
 
     output_path = args.output if args.output is not None else default_output_path(build_dir)
+
+    dfs = {}
+    for input_file, model_name in zip(input_files, model_names):
+        dfs[model_name] = pd.read_csv(input_file)
+
     plot(input_files, model_names, output_path, args)
+
+    from testbench.plot import print_metrics
+    print_metrics(
+        "nonlinear_harmonic_evolution",
+        f"H2–H5 per-harmonic RMSE vs SPICE at k={args.k:.4g}",
+        compute_metrics(dfs, resonance_k=args.k),
+    )

@@ -1,3 +1,10 @@
+"""High-level CLI for regenerating model CSVs and plotting results.
+
+Wraps both the C++ testbench binary and the SPICE runner behind a single
+interface.  Use this when you want to regenerate one case for a selected
+set of models and immediately plot the comparison.
+"""
+
 import argparse
 import subprocess
 import sys
@@ -32,6 +39,10 @@ def parse_args():
 
 
 def _split_model_spec(model_spec):
+    """Split a model spec of the form ``name`` or ``name@rate`` into (name, rate_str).
+
+    Returns (model_spec, None) when no ``@`` suffix is present.
+    """
     if "@" not in model_spec:
         return model_spec, None
     model, sampling_rate = model_spec.split("@", 1)
@@ -65,6 +76,12 @@ def _print_list():
 
 
 def run_one(case_name, model_spec, force=False):
+    """Run one model for one case and return (model_name, csv_path).
+
+    Skips regeneration if the output CSV already exists, unless force=True.
+    Dispatches to the SPICE runner for model_name == "spice", and to the C++
+    testbench binary for all other models.
+    """
     model_name, sampling_rate = _split_model_spec(model_spec)
     csv_out = _csv_path(case_name, model_name)
     csv_out.parent.mkdir(parents=True, exist_ok=True)

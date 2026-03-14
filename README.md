@@ -44,15 +44,15 @@ The digital ladder-filters compared here include not only implementations with a
 |-------|-----------|-----------------|
 | `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) |
 | `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) |
-| `mystran2012` | Mystran "Cheap non-linear zero-delay filters" | 5 (input + 4 stages) |
-| `mystran2012_sat_scaled` | Mystran 2012 variant with scaled saturator input | 5 (input + 4 stages) |
 | `dangelo2014` | D'Angelo & Valimaki (IEEE/ACM TASLP 2014) | 5 (input + 4 stages) |
 | `juce` | JUCE `dsp::LadderFilter` | 2 (input + feedback) |
-| `juce_io_scaled` | JUCE variant with tuned input/output scaling | 2 (input + feedback) |
 | `teensy` | Teensy Audio Library `AudioFilterLadder` (HNM port) | 1 (input only) |
-| `teensy_io_scaled` | Teensy variant with tuned input/output scaling | 1 (input only) |
 | `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) |
+| `mystran2012` | Mystran "Cheap non-linear zero-delay filters" | 5 (input + 4 stages) |
+| `juce_io_scaled` | JUCE variant with tuned input/output scaling | 2 (input + feedback) |
+| `teensy_io_scaled` | Teensy variant with tuned input/output scaling | 1 (input only) |
 | `daisy_io_scaled` | DaisySP variant with tuned input/output scaling | 1 (input only) |
+| `mystran2012_sat_scaled` | Mystran 2012 variant with scaled saturator input | 5 (input + 4 stages) |
 
 ## Test Cases
 
@@ -60,9 +60,9 @@ Each case is designed to examine one aspect of linear-domain frequency behaviour
 
 | Case | What it measures |
 |------|-----------------|
-| `linear_frequency_response` | Frequency response via ESS deconvolution (9 octaves, k=2) |
-| `linear_resonance_peak` | Resonance peak frequency and height vs cutoff |
-| `linear_resonance_gain` | Q factor of resonance peak (derived from `linear_resonance_peak`) |
+| `linear_frequency_response` | Frequency response via ESS deconvolution (8 octaves, k=2) |
+| `linear_cutoff_accuracy` | Measured cutoff frequency accuracy (upper −3 dB crossing) vs nominal cutoff parameter |
+| `linear_resonance_gain` | Q factor of resonance peak (same measurement as `linear_cutoff_accuracy`) |
 | `self_oscillation_sustain` | Self-oscillation suppression and sustain near k=4 |
 | `nonlinear_cutoff_shift` | Cutoff frequency shift under large-signal input |
 | `nonlinear_harmonic_spectra` | Harmonic distortion spectra via Farina (2000) ESS deconvolution |
@@ -89,6 +89,22 @@ library-specific conventions such as int16 block processing. The analog SPICE
 reference, by contrast, is defined in physical voltage units. As a result,
 input level handling is part of the model behaviour being compared.
 
+## Limitations
+
+**SPICE reference accuracy.**
+The SPICE simulation serves as the reference for comparison throughout this testbench.
+Its accuracy depends on the fidelity of the component models used.
+The BJT parameters used here are generic SPICE defaults, not measurements taken from a specific physical unit.
+Temperature dependence of the thermal voltage (V_T = kT/q), component tolerances, and higher-order device effects such as the Early effect are not modelled.
+No comparison against physical hardware has been performed.
+The SPICE reference should therefore be understood as a simulation-based reference rather than a ground truth derived from a real instrument.
+
+**Sampling rate.**
+Each test case runs at a fixed sampling rate chosen to make the behaviour being measured clearly visible.
+Some cases deliberately use a lower rate than a production context would typically require, because differences between models become more pronounced at lower rates.
+Results obtained at one sampling rate do not necessarily predict behaviour at another.
+Users evaluating a model for a specific application should run the relevant test cases at the sampling rate that application requires.
+
 ## Requirements
 
 - **CMake** 3.22 or later
@@ -111,7 +127,7 @@ sudo apt install ngspice
 Clone with submodules:
 
 ```bash
-git clone --recurse-submodules https://github.com/oyama/ladder-filter-test-bench.git
+git clone --recurse-submodules https://github.com/oyama/ladder-filter-testbench.git
 cd ladder-filter-testbench
 ```
 
@@ -131,24 +147,34 @@ It drives both ngspice-based analog reference measurements and C++ digital ladde
 
 Use it when you want to regenerate one case for a selected set of models and plot only those results.
 
+Activate the virtual environment first:
+
+```bash
+# macOS / Linux
+source .venv/bin/activate
+
+# Windows
+.venv\Scripts\activate
+```
+
 To regenerate selected models for one case and plot only those models:
 
 ```bash
-.venv/bin/python -m testbench.run --case nonlinear_cutoff_shift \
-                              --model spice dangelo2014 juce
+python -m testbench.run --case nonlinear_cutoff_shift \
+                        --model spice dangelo2014 juce
 ```
 
 Per-model sampling-rate overrides use the same `model@rate` form as CMake:
 
 ```bash
-.venv/bin/python -m testbench.run --case self_oscillation_sustain \
-                              --model spice teensy@44100 mystran2012
+python -m testbench.run --case self_oscillation_sustain \
+                        --model spice teensy@44100 mystran2012
 ```
 
 List available cases and models:
 
 ```bash
-.venv/bin/python -m testbench.run --list
+python -m testbench.run --list
 ```
 
 If needed, lower-level execution paths can be inspected in `CMakeLists.txt`
@@ -156,3 +182,48 @@ and the underlying `testbench.spice`, `testbench.plot`, and `build/testbench` en
 
 To add a new digital ladder-filter implementation, see
 [`models/README.md`](models/README.md).
+
+## Quantitative Metrics Report
+
+A summary report of quantitative metrics across all test cases can be generated with:
+
+```bash
+cmake --build build --target report
+```
+
+The report is written to `build/results/report.md` as a Markdown table.
+Each test case reports one or more numerical metrics comparing each model against the SPICE reference:
+
+| Case | Metrics |
+|------|---------|
+| `linear_frequency_response` | Magnitude bias and std vs SPICE (dB) — passband + transition band |
+| `linear_cutoff_accuracy` | Cutoff frequency RMSE and max error vs SPICE (cents) |
+| `linear_resonance_gain` | Q factor RMSE and max error vs SPICE |
+| `self_oscillation_sustain` | RMS amplitude in the final 0.5 s after excitation ends (mV) |
+| `nonlinear_cutoff_shift` | Resonance peak frequency RMSE and max error vs SPICE (cents) |
+| `nonlinear_harmonic_spectra` | Per-harmonic (H2–H5) magnitude RMSE vs SPICE (dB) |
+| `nonlinear_harmonic_evolution` | Per-harmonic (H2–H9) distortion RMSE vs SPICE at k=0 (dB) |
+
+The report can also be generated directly without CMake:
+
+```bash
+python -m testbench.report --build-dir build --output build/results/report.md
+```
+
+## References
+
+1. A. Farina, "Simultaneous Measurement of Impulse Response and Distortion with a Swept-Sine Technique", presented at the 108th AES Convention, Paris, France, Feb. 2000, Paper 5093.
+
+2. A. Huovilainen, "Non-Linear Digital Implementation of the Moog Ladder Filter", in *Proceedings of the International Conference on Digital Audio Effects (DAFx-04)*, Naples, Italy, Oct. 2004, pp. 61–64. URL: https://dafx.de/paper-archive/2004/P_061.PDF
+
+3. S. D'Angelo and V. Välimäki, "Generalized Moog Ladder Filter: Part II — Explicit Nonlinear Model through a Novel Delay-Free Loop Implementation Method", *IEEE/ACM Trans. Audio, Speech, Lang. Process.*, vol. 22, no. 12, pp. 1873–1883, Dec. 2014. DOI: [10.1109/TASLP.2014.2352556](https://doi.org/10.1109/TASLP.2014.2352556)
+
+4. T. Voipio (mystran), "Cheap Non-Linear Zero-Delay Filters", KVR Audio Forum, 2012. URL: https://www.kvraudio.com/forum/viewtopic.php?t=350246
+
+5. JUCE Framework. URL: https://github.com/juce-framework/JUCE
+
+6. Teensy Audio Library. URL: https://github.com/PaulStoffregen/Audio
+
+7. DaisySP DSP Library. URL: https://github.com/electro-smith/DaisySP
+
+8. ngspice Circuit Simulator. URL: https://ngspice.sourceforge.io/

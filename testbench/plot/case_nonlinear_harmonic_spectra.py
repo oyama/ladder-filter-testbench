@@ -193,7 +193,58 @@ def _extract_harmonics(output_sig, fs, duration, f0, f1, n_harmonics, window_siz
     return results
 
 
-# ── Plotting ──────────────────────────────────────────────────────────────────
+# ── Metrics ───────────────────────────────────────────────────────────────────
+
+def compute_metrics(dfs):
+    """Return per-harmonic RMSE of H2–H5 magnitude vs SPICE (dB).
+
+    Uses Farina (2000) deconvolution on each model's output_v, then compares
+    each harmonic at the intersection of its valid (finite) frequency ranges.
+    Reports one RMSE value per harmonic order.  Returns {} when SPICE is absent.
+    """
+    if "spice" not in dfs:
+        return {}
+
+    def _get_spectra(df):
+        fs = float(df["sampling_rate"].iloc[0]) if "sampling_rate" in df.columns else _FS
+        f_end = min(_F_END, fs * 0.45)
+        output_v = df["output_v"].to_numpy(dtype=np.float64)
+        return _extract_harmonics(output_v, fs, _DURATION, _F_START, f_end, _N_HARM, _WINDOW_SZ)
+
+    spice_spectra = _get_spectra(dfs["spice"])
+    if not spice_spectra:
+        return {}
+
+    results = {}
+    for model_name, df in dfs.items():
+        if model_name == "spice":
+            continue
+        model_spectra = _get_spectra(df)
+        row = {}
+        for n in range(2, 6):  # H2..H5
+            if n not in spice_spectra or n not in model_spectra:
+                continue
+            sf, sm = spice_spectra[n]
+            mf, mm = model_spectra[n]
+            s_valid = np.isfinite(sm)
+            m_valid = np.isfinite(mm)
+            if not np.any(s_valid) or not np.any(m_valid):
+                continue
+            f_lo = max(sf[s_valid][0], mf[m_valid][0])
+            f_hi = min(sf[s_valid][-1], mf[m_valid][-1])
+            if f_lo >= f_hi:
+                continue
+            f_grid = np.logspace(np.log10(f_lo), np.log10(f_hi), 100)
+            s_interp = np.interp(f_grid, sf[s_valid], sm[s_valid])
+            m_interp = np.interp(f_grid, mf[m_valid], mm[m_valid])
+            err = m_interp - s_interp
+            row[f"H{n} RMSE (dB)"] = float(np.sqrt(np.mean(err ** 2)))
+        if row:
+            results[model_name] = row
+    return results
+
+
+# ── Plotting ───────────────────────────────────────────────────────────────────
 
 def _plot_spectra(ax, spectra, n_harmonics):
     """Draw H1..N on `ax`."""
@@ -252,8 +303,12 @@ def run(args, root_dir, build_dir):
     for idx in range(n, n_rows * n_cols):
         axes_flat[idx].set_visible(False)
 
+    dfs = {}
+    for input_file, model_name in zip(input_files, model_names):
+        dfs[model_name] = pd.read_csv(input_file)
+
     for ax, input_file, model_name in zip(axes_flat, input_files, model_names):
-        df = pd.read_csv(input_file)
+        df = dfs[model_name]
 
         # Read ESS parameters from CSV metadata if available, else use defaults.
         # Cap f_end at 45 % of Nyquist to match the C++ write_csv capping logic,
@@ -307,6 +362,10 @@ def run(args, root_dir, build_dir):
     plt.subplots_adjust(bottom=0.10 / n_rows + 0.04, hspace=0.28, wspace=0.18)
     fig.savefig(output_file, dpi=200, bbox_inches="tight")
     print(f"wrote: {output_file}")
+
+    from testbench.plot import print_metrics
+    print_metrics("nonlinear_harmonic_spectra", "H2–H5 magnitude deviation vs SPICE",
+                  compute_metrics(dfs))
 
     if args.show:
         plt.show()

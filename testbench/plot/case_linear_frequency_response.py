@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Hiroyuki OYAMA
-#
-# Plot tool for linear_frequency_response test case.
-#
-# Deconvolution:
-#   H(f) = Y(f)·conj(X(f)) / (|X(f)|² + ε)
-#   where X = FFT of ESS input, Y = FFT of filter output.
-#   The result is the filter's complex frequency response; we plot |H(f)| in dB.
+"""Plot the linear frequency response using ESS deconvolution or impulse FFT.
+
+H(f) = Y(f)·conj(X(f)) / (|X(f)|² + ε), where X = FFT of ESS input and
+Y = FFT of filter output.  For impulse inputs the direct FFT is used instead.
+The magnitude |H(f)| is plotted in dB with 1/6-octave smoothing.
+"""
 
 from pathlib import Path
 
@@ -134,6 +133,58 @@ def compute_frequency_response(input_v, output_v, sampling_rate):
     return compute_frequency_response_impulse(input_v, output_v, sampling_rate)
 
 
+def compute_metrics(dfs):
+    """Return per-model magnitude deviation vs SPICE (dB).
+
+    Reports bias (mean error = systematic gain offset) and std (error
+    standard deviation = shape deviation), which together decompose RMSE:
+      RMSE² = bias² + std²
+    A large bias with small std indicates a uniform gain offset (e.g. JUCE).
+    A small bias with large std indicates frequency-dependent shape errors.
+
+    Comparison is restricted to frequencies where the SPICE response is
+    within 40 dB of its peak (passband + transition band), excluding the
+    deep stopband where inter-model differences are meaningless.
+    Returns {} when SPICE is absent.
+    """
+    if "spice" not in dfs:
+        return {}
+    f_grid = np.logspace(np.log10(20.0), np.log10(20000.0), 500)
+    spice_df = dfs["spice"]
+    spice_curves = {}
+    for cutoff_hz in sorted(spice_df["cutoff_hz"].unique()):
+        g = spice_df[spice_df["cutoff_hz"] == cutoff_hz].sort_values("time_s")
+        sr = float(g["sampling_rate"].iloc[0])
+        f, db = compute_frequency_response(g["input_v"].to_numpy(), g["output_v"].to_numpy(), sr)
+        spice_curves[cutoff_hz] = np.interp(f_grid, f, db)
+
+    results = {}
+    for model_name, df in dfs.items():
+        if model_name == "spice":
+            continue
+        errors = []
+        for cutoff_hz, db_spice in spice_curves.items():
+            g = df[df["cutoff_hz"] == cutoff_hz].sort_values("time_s")
+            if g.empty:
+                continue
+            sr = float(g["sampling_rate"].iloc[0])
+            f, db = compute_frequency_response(g["input_v"].to_numpy(), g["output_v"].to_numpy(), sr)
+            db_model = np.interp(f_grid, f, db)
+            # Compare only where SPICE response is within 40 dB of its peak
+            # (passband + transition band); excludes deep stopband noise.
+            valid = db_spice >= (np.max(db_spice) - 40.0)
+            errors.append((db_model - db_spice)[valid])
+        if errors:
+            err = np.concatenate(errors)
+            bias = float(np.mean(err))
+            std  = float(np.std(err))
+            results[model_name] = {
+                "bias (dB)": bias,
+                "std (dB)":  std,
+            }
+    return results
+
+
 def plot_one_model(ax, df, model_name):
     style = get_model_style(model_name)
     cutoff_values = sorted(df["cutoff_hz"].unique())
@@ -175,8 +226,11 @@ def run(args, root_dir, build_dir):
 
     fig, ax = plt.subplots(figsize=(10, 5), dpi=200)
 
+    dfs = {}
     for input_file, model_name in zip(input_files, model_names):
-        df = pd.read_csv(input_file)
+        dfs[model_name] = pd.read_csv(input_file)
+
+    for model_name, df in dfs.items():
         plot_one_model(ax, df, model_name)
 
     xticks = [30, 100, 300, 1000, 3000, 10000]
@@ -209,6 +263,10 @@ def run(args, root_dir, build_dir):
     plt.subplots_adjust(bottom=0.22)
     fig.savefig(output_file, dpi=200)
     print(f"wrote: {output_file}")
+
+    from testbench.plot import print_metrics
+    print_metrics("linear_frequency_response", "magnitude deviation vs SPICE (20 Hz–20 kHz)",
+                  compute_metrics(dfs))
 
     if args.show:
         plt.show()

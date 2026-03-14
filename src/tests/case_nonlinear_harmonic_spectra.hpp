@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <numbers>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -33,9 +34,9 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     ofs << "cutoff_hz,resonance_k,input_amp,sampling_rate,num_samples,time_s,output_v\n";
     ofs << std::setprecision(9);
 
-    const int   num_samples = static_cast<int>(config.sampling_rate * config.duration);
+    const std::size_t num_samples = static_cast<std::size_t>(config.sampling_rate * config.duration);
     const float dt          = 1.0f / config.sampling_rate;
-    const float two_pi      = 2.0f * static_cast<float>(M_PI);
+    const double two_pi     = 2.0 * std::numbers::pi;
 
     // Cap f_end at 45 % of Nyquist to avoid aliasing at any sample rate.
     // At 44.1 kHz (Teensy) this gives ~19.8 kHz; at 384 kHz it is ~86.4 kHz,
@@ -52,7 +53,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     filter.set_cutoff(config.cutoff_hz);
     filter.set_resonance(config.resonance_k);
 
-    for (int n = 0; n < num_samples; ++n) {
+    for (std::size_t n = 0; n < num_samples; ++n) {
         const double t     = static_cast<double>(n) * dt;
         // phi(t) = 2*pi * f_start * L * (exp(t/L) - 1)
         const double phi   = two_pi * config.f_start * L * (std::exp(t / L) - 1.0);

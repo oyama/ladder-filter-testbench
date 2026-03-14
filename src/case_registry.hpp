@@ -7,14 +7,14 @@
 
 #include "tests/case_linear_frequency_response.hpp"
 #include "tests/case_linear_resonance_gain.hpp"
-#include "tests/case_linear_resonance_peak.hpp"
+#include "tests/case_linear_cutoff_accuracy.hpp"
 #include "tests/case_self_oscillation_sustain.hpp"
 #include "tests/case_nonlinear_cutoff_shift.hpp"
 #include "tests/case_nonlinear_harmonic_spectra.hpp"
 #include "tests/case_nonlinear_harmonic_evolution.hpp"
 
 inline std::vector<std::string_view> case_names() {
-    return {"linear_frequency_response", "linear_resonance_peak",
+    return {"linear_frequency_response", "linear_cutoff_accuracy",
             "linear_resonance_gain",
             "self_oscillation_sustain",
             "nonlinear_cutoff_shift", "nonlinear_harmonic_spectra",
@@ -27,8 +27,8 @@ void dispatch_case(std::string_view case_name, Fn&& fn) {
         fn.template operator()<linear_frequency_response::Case>("linear_frequency_response");
         return;
     }
-    if (case_name == "linear_resonance_peak") {
-        fn.template operator()<linear_resonance_peak::Case>("linear_resonance_peak");
+    if (case_name == "linear_cutoff_accuracy") {
+        fn.template operator()<linear_cutoff_accuracy::Case>("linear_cutoff_accuracy");
         return;
     }
     if (case_name == "linear_resonance_gain") {

@@ -9,7 +9,7 @@
 
 #include "../model_api.hpp"
 
-namespace linear_resonance_peak {
+namespace linear_cutoff_accuracy {
 
 struct Config {
     float sampling_rate    = 48000.0f;  // 48 kHz
@@ -34,8 +34,8 @@ inline std::vector<float> cutoff_frequencies(const Config& config) {
     return fcs;
 }
 
-inline std::vector<float> make_impulse_input(float input_amp, int num_samples) {
-    std::vector<float> input(static_cast<std::size_t>(num_samples), 0.0f);
+inline std::vector<float> make_impulse_input(float input_amp, std::size_t num_samples) {
+    std::vector<float> input(num_samples, 0.0f);
     if (!input.empty()) {
         input[0] = input_amp;
     }
@@ -67,10 +67,11 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
         filter.set_cutoff(cutoff_hz);
         filter.set_resonance(config.resonance_k);
 
-        std::vector<float> input_v = make_impulse_input(config.input_amp, config.num_samples);
+        const std::size_t num_samples = static_cast<std::size_t>(config.num_samples);
+        std::vector<float> input_v = make_impulse_input(config.input_amp, num_samples);
 
-        for (int n = 0; n < config.num_samples; ++n) {
-            const float output_v = filter.process(input_v[static_cast<std::size_t>(n)]);
+        for (std::size_t n = 0; n < num_samples; ++n) {
+            const float output_v = filter.process(input_v[n]);
 
             ofs
                 << cutoff_hz << ','
@@ -79,19 +80,19 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
                 << config.sampling_rate << ','
                 << config.num_samples << ','
                 << static_cast<float>(n) * dt << ','
-                << input_v[static_cast<std::size_t>(n)] << ','
+                << input_v[n] << ','
                 << output_v << '\n';
         }
     }
 }
 
 struct Case {
-    using Config = linear_resonance_peak::Config;
+    using Config = linear_cutoff_accuracy::Config;
 
     template <LadderFilterModel FilterT>
     static void write_csv(const std::filesystem::path& path, const Config& config) {
-        linear_resonance_peak::write_csv<FilterT>(path, config);
+        linear_cutoff_accuracy::write_csv<FilterT>(path, config);
     }
 };
 
-}  // namespace linear_resonance_peak
+}  // namespace linear_cutoff_accuracy

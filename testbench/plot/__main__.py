@@ -1,3 +1,5 @@
+"""Entry point for the plot front-end.  Loads a plot case module by name and delegates to its run() function."""
+
 import argparse
 import importlib
 import sys

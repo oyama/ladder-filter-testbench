@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -18,9 +19,8 @@ inline constexpr int N_AMPS = 30;
 inline std::vector<float> make_amps() {
     const float lo = 0.001f, hi = 0.104f;
     std::vector<float> amps(N_AMPS);
-    for (int i = 0; i < N_AMPS; ++i) {
-        amps[static_cast<std::size_t>(i)] =
-            lo * std::pow(hi / lo, static_cast<float>(i) / static_cast<float>(N_AMPS - 1));
+    for (std::size_t i = 0; i < N_AMPS; ++i) {
+        amps[i] = lo * std::pow(hi / lo, static_cast<float>(i) / static_cast<float>(N_AMPS - 1));
     }
     return amps;
 }
@@ -73,7 +73,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     ofs << "cutoff_hz,resonance_k,freq_hz,input_amp,sampling_rate,time_s,output_v\n";
     ofs << std::setprecision(9);
 
-    const float two_pi = 2.0f * static_cast<float>(M_PI);
+    const float two_pi = 2.0f * std::numbers::pi_v<float>;
     const std::vector<float> freqs = make_freqs(config.cutoff_hz);
 
     for (float amp : config.amps) {

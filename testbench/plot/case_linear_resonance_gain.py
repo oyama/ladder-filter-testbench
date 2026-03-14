@@ -1,3 +1,9 @@
+"""Plot measured Q factor versus the natural cut-off frequency parameter.
+
+Q is estimated as Q = fc / Δf, where Δf is the half-power bandwidth of the
+resonance peak in the impulse response.
+"""
+
 from pathlib import Path
 
 import matplotlib as mpl
@@ -53,6 +59,7 @@ def default_output_path(build_dir):
 
 
 def impulse_to_mag_db(output_v, sampling_rate):
+    """Compute |H(f)| in dB from an impulse response, normalised to the DC (0 Hz) bin."""
     n = len(output_v)
     nfft = 8 * n
     spectrum = np.fft.rfft(output_v, n=nfft)
@@ -66,6 +73,12 @@ def impulse_to_mag_db(output_v, sampling_rate):
 
 
 def measure_q_factor(freqs, mag_db):
+    """Estimate Q = fc / Δf from the resonance peak and its half-power bandwidth.
+
+    Searches for both the upper and lower −3 dB crossings by linear
+    interpolation.  Returns NaN if the peak is too shallow (< 0.5 dB above
+    the −3 dB target) or if either crossing cannot be found.
+    """
     peak_idx = int(np.argmax(mag_db))
     peak_freq = freqs[peak_idx]
     peak_db = mag_db[peak_idx]
@@ -117,6 +130,39 @@ def compute_q_data(df):
     return np.array(nominal_fcs), np.array(q_values)
 
 
+def compute_metrics(dfs):
+    """Return per-model RMSE and max error of Q factor vs SPICE.
+
+    dfs maps model_name -> DataFrame.  Returns {} when SPICE is absent or has
+    no valid measurements.
+    """
+    if "spice" not in dfs:
+        return {}
+    spice_fcs, spice_q = compute_q_data(dfs["spice"])
+    if len(spice_fcs) == 0:
+        return {}
+    results = {}
+    for model_name, df in dfs.items():
+        if model_name == "spice":
+            continue
+        model_fcs, model_q = compute_q_data(df)
+        if len(model_fcs) == 0:
+            continue
+        # Compare only at cutoff values present in both datasets.
+        common = np.intersect1d(np.round(spice_fcs).astype(int),
+                                np.round(model_fcs).astype(int))
+        if len(common) == 0:
+            continue
+        s_vals = spice_q[np.isin(np.round(spice_fcs).astype(int), common)]
+        m_vals = model_q[np.isin(np.round(model_fcs).astype(int), common)]
+        diff = m_vals - s_vals
+        results[model_name] = {
+            "RMSE": float(np.sqrt(np.mean(diff ** 2))),
+            "max |err|": float(np.max(np.abs(diff))),
+        }
+    return results
+
+
 def _linear_ticks_in_range(lower, upper, step=1000):
     start = int(np.ceil(lower / step) * step)
     ticks = list(range(start, int(upper) + 1, step))
@@ -139,8 +185,11 @@ def run(args, root_dir, build_dir):
     x_values = []
     y_values = []
 
+    dfs = {}
     for input_file, model_name in zip(input_files, model_names):
-        df = pd.read_csv(input_file)
+        dfs[model_name] = pd.read_csv(input_file)
+
+    for model_name, df in dfs.items():
         nominal_fcs, q_values = compute_q_data(df)
         if len(nominal_fcs) == 0:
             continue
@@ -192,6 +241,10 @@ def run(args, root_dir, build_dir):
     plt.subplots_adjust(bottom=0.22)
     fig.savefig(output_file, dpi=200)
     print(f'wrote: {output_file}')
+
+    from testbench.plot import print_metrics
+    print_metrics("linear_resonance_gain", "Q factor RMSE vs SPICE",
+                  compute_metrics(dfs))
 
     if args.show:
         plt.show()

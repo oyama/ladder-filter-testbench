@@ -15,8 +15,14 @@ dependencies = [
     "scipy",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest"]
+
 [tool.setuptools]
 include-package-data = false
 
 [tool.setuptools.packages.find]
-include = ["tools*"]
+include = ["testbench*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

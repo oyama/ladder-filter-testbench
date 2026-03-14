@@ -1,3 +1,9 @@
+"""Plot measured cut-off frequency versus the natural cut-off frequency parameter.
+
+The cut-off is taken as the upper −3 dB crossing relative to the resonance
+peak of the impulse response.
+"""
+
 from pathlib import Path
 
 import matplotlib as mpl
@@ -39,7 +45,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "results" / "linear_resonance_peak" / "spice.csv"]
+    return [build_dir / "results" / "linear_cutoff_accuracy" / "spice.csv"]
 
 
 def default_model_names():
@@ -47,7 +53,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "linear_resonance_peak" / "Figure_2.png"
+    return build_dir / "results" / "linear_cutoff_accuracy" / "Figure_2.png"
 
 
 def impulse_to_transfer_function(output_v, sampling_rate):
@@ -63,6 +69,11 @@ def impulse_to_transfer_function(output_v, sampling_rate):
 
 
 def measure_cutoff_frequency(freqs, mag_db):
+    """Return the upper half-power crossing frequency (−3 dB from the resonance peak).
+
+    Searches upward from the peak index and interpolates linearly between the
+    two bracketing samples.  Returns NaN if no crossing is found.
+    """
     peak_idx = int(np.argmax(mag_db))
     peak_db = mag_db[peak_idx]
     target_db = peak_db - 3.010299956639812
@@ -98,6 +109,41 @@ def compute_peak_data(df):
     return np.array(nominal_fcs), np.array(measured_cutoffs)
 
 
+def compute_metrics(dfs):
+    """Return per-model RMSE and max error of measured cut-off vs SPICE (cents).
+
+    Error is expressed in cents (1200 * log2(model / spice)) so that accuracy
+    is weighted uniformly across the cutoff frequency range.
+    dfs maps model_name -> DataFrame.  Returns {} when SPICE is absent or has
+    no valid measurements.
+    """
+    if "spice" not in dfs:
+        return {}
+    spice_fcs, spice_measured = compute_peak_data(dfs["spice"])
+    if len(spice_fcs) == 0:
+        return {}
+    results = {}
+    for model_name, df in dfs.items():
+        if model_name == "spice":
+            continue
+        model_fcs, model_measured = compute_peak_data(df)
+        if len(model_fcs) == 0:
+            continue
+        # Compare only at cutoff values present in both datasets.
+        common = np.intersect1d(np.round(spice_fcs).astype(int),
+                                np.round(model_fcs).astype(int))
+        if len(common) == 0:
+            continue
+        s_vals = spice_measured[np.isin(np.round(spice_fcs).astype(int), common)]
+        m_vals = model_measured[np.isin(np.round(model_fcs).astype(int), common)]
+        diff_cents = 1200.0 * np.log2(m_vals / s_vals)
+        results[model_name] = {
+            "RMSE (cents)": float(np.sqrt(np.mean(diff_cents ** 2))),
+            "max |err| (cents)": float(np.max(np.abs(diff_cents))),
+        }
+    return results
+
+
 def _linear_ticks_in_range(lower, upper, step=1000):
     start = int(np.ceil(lower / step) * step)
     ticks = list(range(start, int(upper) + 1, step))
@@ -121,8 +167,11 @@ def run(args, root_dir, build_dir):
     x_values = []
     y_values = []
 
+    dfs = {}
     for input_file, model_name in zip(input_files, model_names):
-        df = pd.read_csv(input_file)
+        dfs[model_name] = pd.read_csv(input_file)
+
+    for model_name, df in dfs.items():
         nominal_fcs, peak_freqs = compute_peak_data(df)
         x_values.append(nominal_fcs)
         y_values.append(peak_freqs)
@@ -188,6 +237,10 @@ def run(args, root_dir, build_dir):
     plt.subplots_adjust(bottom=0.22)
     fig.savefig(output_file, dpi=200)
     print(f'wrote: {output_file}')
+
+    from testbench.plot import print_metrics
+    print_metrics("linear_cutoff_accuracy", "measured cut-off deviation vs SPICE (cents)",
+                  compute_metrics(dfs))
 
     if args.show:
         plt.show()
