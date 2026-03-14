@@ -3,9 +3,25 @@
 #include <filesystem>
 #include <iostream>
 #include <string_view>
+#include <vector>
 
 #include "case_registry.hpp"
 #include "model_registry.hpp"
+
+template<typename T>
+concept HasInputFreq = requires(T c, float f) { c.input_freq = f; };
+
+template<typename T>
+concept HasCutoffHz = requires(T c, float f) { c.cutoff_hz = f; };
+
+template<typename T>
+concept HasResizeAmps = requires(T c, std::size_t n) { c.resize_amps(n); };
+
+template<typename T>
+concept HasRecordCycles = requires(T c, int n) { c.record_cycles = n; };
+
+template<typename T>
+concept HasResonanceKs = requires(T c, float f) { c.resonance_ks = std::vector<float>{f}; };
 
 int main(int argc, char** argv) {
     try {
@@ -13,6 +29,11 @@ int main(int argc, char** argv) {
         std::string_view model_name;
         std::string_view output_path_arg;
         float sampling_rate_override = 0.0f;
+        float freq_override          = 0.0f;
+        float cutoff_override        = 0.0f;
+        float resonance_k_override   = -1.0f;
+        int   n_amps_override        = 0;
+        int   record_cycles_override = 0;
         bool do_list = false;
 
         for (int i = 1; i < argc; ++i) {
@@ -25,6 +46,16 @@ int main(int argc, char** argv) {
                 output_path_arg = argv[++i];
             } else if (arg == "--sampling-rate" && i + 1 < argc) {
                 sampling_rate_override = std::stof(std::string(argv[++i]));
+            } else if (arg == "--freq" && i + 1 < argc) {
+                freq_override = std::stof(std::string(argv[++i]));
+            } else if (arg == "--cutoff" && i + 1 < argc) {
+                cutoff_override = std::stof(std::string(argv[++i]));
+            } else if (arg == "--resonance-k" && i + 1 < argc) {
+                resonance_k_override = std::stof(std::string(argv[++i]));
+            } else if (arg == "--n-amps" && i + 1 < argc) {
+                n_amps_override = std::stoi(std::string(argv[++i]));
+            } else if (arg == "--record-cycles" && i + 1 < argc) {
+                record_cycles_override = std::stoi(std::string(argv[++i]));
             } else if (arg == "--list") {
                 do_list = true;
             }
@@ -64,6 +95,21 @@ int main(int argc, char** argv) {
             typename CaseNS::Config config;
             if (sampling_rate_override > 0.0f)
                 config.sampling_rate = sampling_rate_override;
+            if constexpr (HasInputFreq<typename CaseNS::Config>)
+                if (freq_override > 0.0f)
+                    config.input_freq = freq_override;
+            if constexpr (HasCutoffHz<typename CaseNS::Config>)
+                if (cutoff_override > 0.0f)
+                    config.cutoff_hz = cutoff_override;
+            if constexpr (HasResonanceKs<typename CaseNS::Config>)
+                if (resonance_k_override >= 0.0f)
+                    config.resonance_ks = {resonance_k_override};
+            if constexpr (HasResizeAmps<typename CaseNS::Config>)
+                if (n_amps_override > 0)
+                    config.resize_amps(static_cast<std::size_t>(n_amps_override));
+            if constexpr (HasRecordCycles<typename CaseNS::Config>)
+                if (record_cycles_override > 0)
+                    config.record_cycles = record_cycles_override;
             auto output_path = output_path_arg.empty()
                 ? std::filesystem::path("build") / "out" /
                   std::string(case_name) / (std::string(model_name) + ".csv")

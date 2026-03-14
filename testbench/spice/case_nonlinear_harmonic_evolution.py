@@ -8,20 +8,25 @@ from testbench.spice import (
 )
 
 
-INPUT_FREQ       = 130.8
+INPUT_FREQ       = 65.41   # C2
 SETTLE_CYCLES    = 20
 RECORD_CYCLES    = 10
 MIN_SETTLE_S     = 0.10
 MIN_RECORD_S     = 0.05
 DEFAULT_RESONANCE_KS = [0.0]
 DEFAULT_AMPS     = np.linspace(0.001, 0.390, 40).tolist()
+DEFAULT_N_AMPS   = 40
 
 
 def add_arguments(parser):
-    parser.add_argument("--cutoff-hz",    type=float, default=1000.0)
-    parser.add_argument("--sampling-rate", type=float, default=48000.0)
-    parser.add_argument("--input-freq",   type=float, default=INPUT_FREQ)
-    parser.add_argument("--resonance-k",  type=float, default=None)
+    parser.add_argument("--cutoff-hz",      type=float, default=1000.0)
+    parser.add_argument("--sampling-rate",  type=float, default=48000.0)
+    parser.add_argument("--input-freq",     type=float, default=INPUT_FREQ)
+    parser.add_argument("--resonance-k",    type=float, default=None)
+    parser.add_argument("--n-amps",         type=int,   default=DEFAULT_N_AMPS,
+                        help="number of amplitude steps (default: 40)")
+    parser.add_argument("--record-cycles",  type=int,   default=RECORD_CYCLES,
+                        help="number of cycles to record per job (default: 10)")
     add_sim_oversample_argument(parser, default=DEFAULT_SIM_OVERSAMPLE)
 
 
@@ -46,7 +51,7 @@ def build_jobs(args, root_dir, build_dir):
     circuit_file = root_dir / "models" / "spice" / "input_sawtooth.cir"
     period = 1.0 / args.input_freq
     settle_time  = max(MIN_SETTLE_S, SETTLE_CYCLES * period)
-    record_time  = max(MIN_RECORD_S, RECORD_CYCLES * period)
+    record_time  = max(MIN_RECORD_S, args.record_cycles * period)
     record_samples = int(round(record_time * args.sampling_rate))
 
     resonance_ks = (
@@ -55,9 +60,11 @@ def build_jobs(args, root_dir, build_dir):
         else DEFAULT_RESONANCE_KS
     )
 
+    amps = np.linspace(0.001, 0.390, args.n_amps).tolist()
+
     jobs = []
     for k in resonance_ks:
-        for amp in DEFAULT_AMPS:
+        for amp in amps:
             job_name = (
                 f"hvl_fc{args.cutoff_hz:.6g}"
                 f"_k{k:.6g}"

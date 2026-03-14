@@ -292,12 +292,14 @@ def plot(input_files, model_names, output_path, args):
                 axes_2d[row][col].set_xlabel("Input Amplitude (V)")
                 break
 
-    cutoff_hz   = 1000.0
-    input_freq  = 130.8
+    first_df = pd.read_csv(input_files[0])
+    cutoff_hz  = float(first_df["cutoff_hz"].iloc[0])
+    input_freq = float(first_df["freq_hz"].iloc[0])
+    fs_hz      = float(first_df["sampling_rate"].iloc[0])
     caption = (
         f"Fig. 7. Harmonic evolution versus input level. Measured for a "
         f"{input_freq:.1f}-Hz sawtooth input at cutoff {cutoff_hz:.0f} Hz, "
-        f"resonance k = {resonance_k:.4g}, and sampling rate 48 kHz."
+        f"resonance k = {resonance_k:.4g}, and sampling rate {fs_hz/1000:.0f} kHz."
     )
     wrapped_caption = textwrap.fill(caption, width=78 if n_models == 1 else 130)
     caption_bottom = 0.18 if n_models == 1 else 0.06

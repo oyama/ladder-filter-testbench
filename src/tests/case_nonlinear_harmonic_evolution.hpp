@@ -22,9 +22,9 @@ inline std::vector<float> make_amps(std::size_t n = 40) {
 }
 
 struct Config {
-    float sampling_rate  = 48000.0f;   // 48 kHz — sufficient to capture H1-H9 of 130 Hz
+    float sampling_rate  = 48000.0f;   // 48 kHz — sufficient to capture H1-H9 of 65 Hz
     float cutoff_hz      = 1000.0f;
-    float input_freq     = 130.8f;     // C3
+    float input_freq     = 65.41f;     // C2
     int   n_harmonics    = 9;
     std::vector<float> resonance_ks = {0.0f};
     std::vector<float> amps         = make_amps(40);
@@ -32,6 +32,8 @@ struct Config {
     int   record_cycles  = 10;
     float min_settle_s   = 0.10f;
     float min_record_s   = 0.05f;
+
+    void resize_amps(std::size_t n) { amps = make_amps(n); }
 };
 
 template <LadderFilterModel FilterT>

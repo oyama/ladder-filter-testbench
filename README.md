@@ -6,15 +6,43 @@ The central question addressed in this repository is the following.
 
 How close does a virtual-analog digital ladder-filter need to be to the analog reference to be sufficient?
 
-This testbench compares digital ladder-filters from the following perspectives.
+## Demo
 
-- linear-domain frequency characteristics
-- self-oscillation characteristics
-- nonlinear behaviour and timbre
+### Harmonic Evolution Animation
 
-In the linear domain, the focus is the basic accuracy of the model as a low-pass filter.
-For self-oscillation, the focus is its suppression and sustain characteristics.
-In the nonlinear domain, the focus is large-signal behaviour and the timbral changes that result from it.
+<!-- TODO: insert animated GIF of nonlinear_harmonic_evolution plot
+     showing H2–H9 levels vs input amplitude for all four representative models -->
+
+### Audio Samples
+
+The following samples demonstrate how saturation redistributes harmonics as
+input amplitude increases.
+Each clip contains five amplitude steps (low → high) at constant H1 level.
+
+<!-- TODO: insert audio player / download links for
+     huovilainen2004.wav, juce_io_scaled.wav,
+     daisy_io_scaled.wav, mystran2012_sat_scaled.wav, spice.wav -->
+
+## Key Findings
+
+1. In the linear domain, many digital ladder-filters behave similarly.
+   Frequency response, resonance-peak position, and Q factor alone do not separate implementations strongly.
+
+2. The main differences appear in nonlinear behaviour and timbre.
+   Clear differences emerge in large-signal cutoff shift, resonance compression, self-oscillation sustain, and harmonic structure.
+
+3. Differences in nonlinear behaviour are strongly influenced by saturation level management and structure.
+   To reproduce nonlinear behaviour and timbre close to the analog reference, it matters both at what level the saturators operate and how they are structurally arranged.
+   A controlled comparison between `mystran2012` and `mystran2012_sat_scaled`
+   shows that saturator-input tuning alone can materially change nonlinear
+   behaviour and timbre relative to the SPICE reference.
+
+These nonlinear differences are influenced not only by the algorithm itself,
+but also by the signal scale assumed by each implementation. Some models are
+designed around normalized floating-point DSP signals, while others inherit
+library-specific conventions such as int16 block processing. The analog SPICE
+reference, by contrast, is defined in physical voltage units. As a result,
+input level handling is part of the model behaviour being compared.
 
 ## Hypothesis
 
@@ -24,17 +52,11 @@ The differences between digital ladder-filters are determined less by their line
 
 Many implementations show broadly similar behaviour in the linear domain.
 By contrast, much larger differences appear in cutoff shift under increased input level, resonance compression, self-oscillation sustain, and harmonic structure.
-
 For that reason, linear frequency response alone is not sufficient when comparing virtual-analog digital ladder-filters.
 Nonlinear behaviour must also be examined together with the timbral differences it produces.
 
-## Scope
-
-This testbench is intended to compare how closely digital ladder-filters reproduce the behaviour of an analog Moog ladder reference.
-
-Its main focus is on linear-domain frequency characteristics, self-oscillation characteristics, and nonlinear behaviour and timbre.
-
-CPU cost, UI behaviour, real-time parameter modulation, plugin integration, and product-level readiness are outside the scope of this repository.
+This testbench focuses on linear-domain frequency characteristics, self-oscillation characteristics, and nonlinear behaviour and timbre.
+CPU cost, UI behaviour, real-time parameter modulation, plugin integration, and product-level readiness are outside its scope.
 
 ## Models
 
@@ -67,27 +89,6 @@ Each case is designed to examine one aspect of linear-domain frequency behaviour
 | `nonlinear_cutoff_shift` | Cutoff frequency shift under large-signal input |
 | `nonlinear_harmonic_spectra` | Harmonic distortion spectra via Farina (2000) ESS deconvolution |
 | `nonlinear_harmonic_evolution` | Harmonic evolution vs input amplitude and resonance |
-
-## Key Findings
-
-1. In the linear domain, many digital ladder-filters behave similarly.
-   Frequency response, resonance-peak position, and Q factor alone do not separate implementations strongly.
-
-2. The main differences appear in nonlinear behaviour and timbre.
-   Clear differences emerge in large-signal cutoff shift, resonance compression, self-oscillation sustain, and harmonic structure.
-
-3. Differences in nonlinear behaviour are strongly influenced by saturation level management and structure.
-   To reproduce nonlinear behaviour and timbre close to the analog reference, it matters both at what level the saturators operate and how they are structurally arranged.
-   A controlled comparison between `mystran2012` and `mystran2012_sat_scaled`
-   shows that saturator-input tuning alone can materially change nonlinear
-   behaviour and timbre relative to the SPICE reference.
-
-These nonlinear differences are influenced not only by the algorithm itself,
-but also by the signal scale assumed by each implementation. Some models are
-designed around normalized floating-point DSP signals, while others inherit
-library-specific conventions such as int16 block processing. The analog SPICE
-reference, by contrast, is defined in physical voltage units. As a result,
-input level handling is part of the model behaviour being compared.
 
 ## Limitations
 
@@ -142,11 +143,6 @@ Plots are written to `build/results/<case_name>/Figure_*.png`.
 
 ## Usage
 
-The primary entry point is `testbench.run`.
-It drives both ngspice-based analog reference measurements and C++ digital ladder-filter implementations through a single Python interface, then generates a plot from the selected outputs.
-
-Use it when you want to regenerate one case for a selected set of models and plot only those results.
-
 Activate the virtual environment first:
 
 ```bash
@@ -156,6 +152,11 @@ source .venv/bin/activate
 # Windows
 .venv\Scripts\activate
 ```
+
+### Plots
+
+The primary entry point is `testbench.run`.
+It drives both ngspice-based analog reference measurements and C++ digital ladder-filter implementations through a single Python interface, then generates a plot from the selected outputs.
 
 To regenerate selected models for one case and plot only those models:
 
@@ -182,6 +183,33 @@ and the underlying `testbench.spice`, `testbench.plot`, and `build/testbench` en
 
 To add a new digital ladder-filter implementation, see
 [`models/README.md`](models/README.md).
+
+### Audio
+
+`testbench.audio` generates WAV files that let you hear the timbral changes
+that the nonlinear harmonic evolution plots show visually.
+
+Each WAV contains five amplitude levels of a sawtooth input (0.001–0.390 V,
+linearly spaced) passed through the ladder filter.
+The fundamental (H1) is held constant across segments so that harmonic
+redistribution caused by saturation is audible as pure timbre change.
+
+Default parameters match the `nonlinear_harmonic_evolution` test case:
+C2 (65.41 Hz) sawtooth, cutoff 1000 Hz, resonance k = 0, 48 kHz.
+
+```bash
+# Generate audio for the four representative models
+python -m testbench.audio --case nonlinear_harmonic_evolution
+
+# Specific models only
+python -m testbench.audio --case nonlinear_harmonic_evolution \
+                          --models huovilainen2004 mystran2012_sat_scaled
+
+# Force regeneration (including CSVs)
+python -m testbench.audio --case nonlinear_harmonic_evolution --force
+```
+
+WAV files are written to `build/audio/nonlinear_harmonic_evolution/`.
 
 ## Quantitative Metrics Report
 
