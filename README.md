@@ -1,10 +1,8 @@
 # Moog Ladder Filter Testbench
 
-This repository is a testbench for comparing an analog SPICE reference of the Moog ladder filter with digital filter implementations, referred to here as digital ladder-filters.
+This repository is a testbench for comparing an analog SPICE reference of the Moog ladder filter with digital ladder-filter implementations.
 
-The central question addressed in this repository is the following.
-
-How close does a virtual-analog digital ladder-filter need to be to the analog reference to be sufficient?
+The central question: how close does a virtual-analog digital ladder-filter need to be to the analog reference to be sufficient?
 
 ## Demo
 
@@ -28,6 +26,18 @@ in saturation structure.
      huovilainen2004.wav, juce_io_scaled.wav,
      daisy_io_scaled.wav, mystran2012_sat_scaled.wav, spice.wav -->
 
+## Hypothesis
+
+The hypothesis: the differences between digital ladder-filters are determined less by their linear behaviour than by their nonlinear behaviour and timbre.
+
+Many implementations show broadly similar behaviour in the linear domain.
+By contrast, much larger differences appear in cutoff shift under increased input level, resonance compression, self-oscillation sustain, and harmonic structure.
+For that reason, linear frequency response alone is not sufficient when comparing virtual-analog digital ladder-filters.
+Nonlinear behaviour must also be examined together with the timbral differences it produces.
+
+This testbench focuses on linear-domain frequency characteristics, self-oscillation characteristics, and nonlinear behaviour and timbre.
+CPU cost, UI behaviour, real-time parameter modulation, plugin integration, and product-level readiness are outside its scope.
+
 ## Key Findings
 
 1. In the linear domain, many digital ladder-filters behave similarly.
@@ -40,7 +50,8 @@ in saturation structure.
    To reproduce nonlinear behaviour and timbre close to the analog reference, it matters both at what level the saturators operate and how they are structurally arranged.
    A controlled comparison between `mystran2012` and `mystran2012_sat_scaled`
    shows that saturator-input tuning alone can materially change nonlinear
-   behaviour and timbre relative to the SPICE reference.
+   behaviour and timbre relative to the SPICE reference
+   (see [Models](#models) for the full list of implementations and their variants).
 
 These nonlinear differences are influenced not only by the algorithm itself,
 but also by the signal scale assumed by each implementation. Some models are
@@ -49,19 +60,14 @@ library-specific conventions such as int16 block processing. The analog SPICE
 reference, by contrast, is defined in physical voltage units. As a result,
 input level handling is part of the model behaviour being compared.
 
-## Hypothesis
-
-The hypothesis examined in this repository is the following.
-
-The differences between digital ladder-filters are determined less by their linear behaviour than by their nonlinear behaviour and timbre.
-
-Many implementations show broadly similar behaviour in the linear domain.
-By contrast, much larger differences appear in cutoff shift under increased input level, resonance compression, self-oscillation sustain, and harmonic structure.
-For that reason, linear frequency response alone is not sufficient when comparing virtual-analog digital ladder-filters.
-Nonlinear behaviour must also be examined together with the timbral differences it produces.
-
-This testbench focuses on linear-domain frequency characteristics, self-oscillation characteristics, and nonlinear behaviour and timbre.
-CPU cost, UI behaviour, real-time parameter modulation, plugin integration, and product-level readiness are outside its scope.
+In quantitative terms, the linear domain differences are modest: cutoff accuracy
+is within 2 cents RMSE for the best implementations (dangelo2014, mystran2012_sat_scaled)
+and below 50 cents for most others.
+Nonlinear differences are far larger: resonance peak shift under large-signal
+input ranges from 5 cents RMSE (huovilainen2004) to over 400 cents (juce variants).
+H2–H9 harmonic spectrum RMSE vs SPICE ranges from under 1 dB
+(huovilainen2004, mystran2012_sat_scaled) to over 25 dB (teensy variants).
+Full per-case results are in the [Metrics Report](#quantitative-metrics-report).
 
 ## Models
 
@@ -92,7 +98,7 @@ Each case is designed to examine one aspect of linear-domain frequency behaviour
 | `linear_resonance_gain` | Q factor of resonance peak (same measurement as `linear_cutoff_accuracy`) |
 | `self_oscillation_sustain` | Self-oscillation suppression and sustain near k=4 |
 | `nonlinear_cutoff_shift` | Cutoff frequency shift under large-signal input |
-| `nonlinear_harmonic_spectra` | Harmonic distortion spectra via Farina (2000) ESS deconvolution |
+| `nonlinear_harmonic_spectra` | Harmonic spectra via Farina (2000) ESS deconvolution |
 | `nonlinear_harmonic_evolution` | Harmonic evolution vs input amplitude and resonance |
 
 ## Limitations
@@ -195,7 +201,7 @@ To add a new digital ladder-filter implementation, see
 that the nonlinear harmonic evolution plots show visually.
 
 Each WAV contains five amplitude levels of a sawtooth input (0.001–0.390 V,
-linearly spaced) passed through the ladder filter.
+linearly spaced in the SPICE voltage domain) passed through the ladder filter.
 The fundamental (H1) is held constant across segments so that harmonic
 redistribution caused by saturation is audible as pure timbre change.
 
