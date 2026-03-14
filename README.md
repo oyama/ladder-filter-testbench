@@ -4,7 +4,12 @@ This repository is a testbench for comparing an analog SPICE reference of the Mo
 
 The central question: how close does a virtual-analog digital ladder-filter need to be to the analog reference to be sufficient?
 
+This testbench finds that linear accuracy is necessary but not sufficient.
+The clearest differences emerge in nonlinear behaviour, harmonic structure, and how saturation is managed.
+
 ## Demo
+
+Public demo assets will be added after the repository launch.
 
 ### Harmonic Evolution Animation
 
@@ -48,9 +53,12 @@ CPU cost, UI behaviour, real-time parameter modulation, plugin integration, and 
 
 3. Differences in nonlinear behaviour are strongly influenced by saturation level management and structure.
    To reproduce nonlinear behaviour and timbre close to the analog reference, it matters both at what level the saturators operate and how they are structurally arranged.
-   A controlled comparison between `mystran2012` and `mystran2012_sat_scaled`
-   shows that saturator-input tuning alone can materially change nonlinear
-   behaviour and timbre relative to the SPICE reference
+   The `io_scaled` and `sat_scaled` variants apply the signal-level corrections
+   necessary to operate the saturators at the level implied by the analog circuit.
+   These are principled corrections to the operating point, not empirical fits to
+   the SPICE output.  A controlled comparison between `mystran2012` and
+   `mystran2012_sat_scaled` shows that the saturator operating point alone can
+   materially change nonlinear behaviour and timbre relative to the SPICE reference
    (see [Models](#models) for the full list of implementations and their variants).
 
 These nonlinear differences are influenced not only by the algorithm itself,
@@ -64,9 +72,9 @@ In quantitative terms, the linear domain differences are modest: cutoff accuracy
 is within 2 cents RMSE for the best implementations (dangelo2014, mystran2012_sat_scaled)
 and below 50 cents for most others.
 Nonlinear differences are far larger: resonance peak shift under large-signal
-input ranges from 5 cents RMSE (huovilainen2004) to over 400 cents (juce variants).
-H2–H9 harmonic spectrum RMSE vs SPICE ranges from under 1 dB
-(huovilainen2004, mystran2012_sat_scaled) to over 25 dB (teensy variants).
+input ranges from 5 cents RMSE (huovilainen2004) to over 400 cents (juce_io_scaled).
+H2–H5 harmonic spectrum RMSE vs SPICE ranges from under 1 dB
+(huovilainen2004, mystran2012_sat_scaled) to over 25 dB (teensy_io_scaled).
 Full per-case results are in the [Metrics Report](#quantitative-metrics-report).
 
 ## Models
@@ -82,10 +90,14 @@ The digital ladder-filters compared here include not only implementations with a
 | `teensy` | Teensy Audio Library `AudioFilterLadder` (HNM port) | 1 (input only) |
 | `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) |
 | `mystran2012` | Mystran "Cheap non-linear zero-delay filters" | 5 (input + 4 stages) |
-| `juce_io_scaled` | JUCE variant with tuned input/output scaling | 2 (input + feedback) |
-| `teensy_io_scaled` | Teensy variant with tuned input/output scaling | 1 (input only) |
-| `daisy_io_scaled` | DaisySP variant with tuned input/output scaling | 1 (input only) |
-| `mystran2012_sat_scaled` | Mystran 2012 variant with scaled saturator input | 5 (input + 4 stages) |
+| `juce_io_scaled` | JUCE variant with input/output levels corrected to the analog voltage domain | 2 (input + feedback) |
+| `teensy_io_scaled` | Teensy variant with input/output levels corrected to the analog voltage domain | 1 (input only) |
+| `daisy_io_scaled` | DaisySP variant with input/output levels corrected to the analog voltage domain | 1 (input only) |
+| `mystran2012_sat_scaled` | Mystran 2012 variant with saturator input level corrected to the analog operating point | 5 (input + 4 stages) |
+
+The four variants (`juce_io_scaled`, `teensy_io_scaled`, `daisy_io_scaled`, `mystran2012_sat_scaled`) were created within this testbench.
+They apply the signal-level corrections necessary for the saturators to operate at the level implied by the analog circuit.
+The rationale is discussed in [Key Findings](#key-findings).
 
 ## Test Cases
 
@@ -240,7 +252,7 @@ Each test case reports one or more numerical metrics comparing each model agains
 | `self_oscillation_sustain` | RMS amplitude in the final 0.5 s after excitation ends (mV) |
 | `nonlinear_cutoff_shift` | Resonance peak frequency RMSE and max error vs SPICE (cents) |
 | `nonlinear_harmonic_spectra` | Per-harmonic (H2–H5) magnitude RMSE vs SPICE (dB) |
-| `nonlinear_harmonic_evolution` | Per-harmonic (H2–H9) distortion RMSE vs SPICE at k=0 (dB) |
+| `nonlinear_harmonic_evolution` | Per-harmonic (H2–H9) harmonic spectrum RMSE vs SPICE at k=0 (dB) |
 
 The report can also be generated directly without CMake:
 

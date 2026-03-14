@@ -128,22 +128,34 @@ def _extract_harmonics(output_sig, fs, duration, f0, f1, n_harmonics, window_siz
     f_in     = np.logspace(np.log10(f0), np.log10(f_in_max), 600)
 
     results = {}
+
+    # Each harmonic IR has an inherently asymmetric shape: a sharp attack on the
+    # left and a long filter ringdown decaying to the right.  The window must
+    # respect this asymmetry — a symmetric window (e.g. pure Hann centred on the
+    # peak) fails because it either cuts the ringdown too short or reaches into
+    # the adjacent harmonic on the right.
+    #
+    # Left side: at most 1024 samples with a 256-sample raised-cosine taper;
+    # the remainder is flat.  Extending further left adds only noise.
+    #
+    # Right side: bounded per case below to avoid crossing into H(n-1).
     win_left = min(1024, window_size // 8)
 
     for n in range(1, n_harmonics + 1):
         p = peak_pos[n]
 
         if n == 1:
+            # No harmonic to the right; use H1–H2 spacing as proxy.
             sep = peak_pos[1] - peak_pos[2]
             win_right = int(sep * 0.95)
         elif n == 2:
+            # Bounded by the H1–H2 midpoint to stay clear of H1's ringdown.
             win_right = max(0, h1_boundary - p)
-        elif n < n_harmonics:
+        else:
+            # 90 % of the left-neighbour spacing, which is narrower than the
+            # right-neighbour spacing — conservative guard against H(n-1).
             sep = peak_pos[n] - peak_pos[n + 1]
             win_right = int(sep * 0.90)
-        else:
-            dt_next   = L * np.log((n + 1) / n)
-            win_right = int(dt_next * fs * 0.90)
 
         win_right = max(0, win_right)
         s = max(0, p - win_left)
@@ -156,7 +168,8 @@ def _extract_harmonics(output_sig, fs, duration, f0, f1, n_harmonics, window_siz
         ir_seg      = ir_full[s:e]
         peak_in_seg = p - s
 
-        # Asymmetric window: cosine fade-in on left, Hann fade-out on right
+        # Asymmetric Tukey-like window: raised-cosine tapers at both edges,
+        # flat in the middle.
         win = np.ones(win_len)
         n_left = min(256, peak_in_seg)
         if n_left > 1:
