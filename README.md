@@ -15,9 +15,14 @@ How close does a virtual-analog digital ladder-filter need to be to the analog r
 
 ### Audio Samples
 
-The following samples demonstrate how saturation redistributes harmonics as
-input amplitude increases.
-Each clip contains five amplitude steps (low → high) at constant H1 level.
+Each clip is a C2 (65 Hz) sawtooth wave passed through a ladder filter at five
+increasing input amplitudes (low → high).
+The fundamental (H1) level is held constant across steps, so amplitude-driven
+saturation is audible as pure timbre change — brightening harmonics at low
+levels give way to a characteristic Moog warmth as the saturators compress at
+higher levels.
+One clip is generated per model; differences between clips reflect differences
+in saturation structure.
 
 <!-- TODO: insert audio player / download links for
      huovilainen2004.wav, juce_io_scaled.wav,

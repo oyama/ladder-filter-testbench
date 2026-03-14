@@ -75,7 +75,15 @@ add_custom_target(report
   COMMAND "${VENV_PYTHON}" -m testbench.report
           --build-dir "${CMAKE_BINARY_DIR}"
           --output "${CMAKE_BINARY_DIR}/results/report.md"
-  DEPENDS python_venv
+  DEPENDS
+    python_venv
+    case_linear_frequency_response
+    case_linear_cutoff_accuracy
+    case_linear_resonance_gain
+    case_self_oscillation_sustain
+    case_nonlinear_cutoff_shift
+    case_nonlinear_harmonic_spectra
+    case_nonlinear_harmonic_evolution
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
   COMMENT "Generating quantitative metrics report -> results/report.md"
 )

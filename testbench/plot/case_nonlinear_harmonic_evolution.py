@@ -334,6 +334,6 @@ def run(args, root_dir, build_dir):
     from testbench.plot import print_metrics
     print_metrics(
         "nonlinear_harmonic_evolution",
-        f"H2–H5 per-harmonic RMSE vs SPICE at k={args.k:.4g}",
+        f"H2–H9 per-harmonic RMSE vs SPICE at k={args.k:.4g}",
         compute_metrics(dfs, resonance_k=args.k),
     )
