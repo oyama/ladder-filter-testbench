@@ -14,10 +14,11 @@ def test_print_metrics_includes_sampling_rate_variants(capsys):
         "case",
         "desc",
         {
-            "juce": {"RMSE": 1.0},
             "juce@96000": {"RMSE": 2.0},
+            "juce": {"RMSE": 1.0},
         },
     )
     out = capsys.readouterr().out
     assert "juce" in out
     assert "juce@96000" in out
+    assert out.index("juce\n" if "juce\n" in out else "juce ") < out.index("juce@")
