@@ -60,11 +60,11 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "results" / "linear_frequency_response" / "teensy_audio.csv"]
+    return [build_dir / "results" / "linear_frequency_response" / "spice.csv"]
 
 
 def default_model_names():
-    return ["teensy_audio"]
+    return ["spice"]
 
 
 def default_output_path(build_dir):

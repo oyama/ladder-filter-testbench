@@ -49,8 +49,9 @@ def _split_model_spec(model_spec):
     return model, sampling_rate
 
 
-def _csv_path(case_name, model_name):
-    return BUILD_DIR / "results" / case_name / f"{model_name}.csv"
+def _csv_path(case_name, model_name, sampling_rate=None):
+    stem = model_name if sampling_rate is None else f"{model_name}@{sampling_rate}"
+    return BUILD_DIR / "results" / case_name / f"{stem}.csv"
 
 
 def _print_list():
@@ -76,18 +77,18 @@ def _print_list():
 
 
 def run_one(case_name, model_spec, force=False):
-    """Run one model for one case and return (model_name, csv_path).
+    """Run one model for one case and return (plot_model_name, csv_path).
 
     Skips regeneration if the output CSV already exists, unless force=True.
     Dispatches to the SPICE runner for model_name == "spice", and to the C++
     testbench binary for all other models.
     """
     model_name, sampling_rate = _split_model_spec(model_spec)
-    csv_out = _csv_path(case_name, model_name)
+    csv_out = _csv_path(case_name, model_name, sampling_rate)
     csv_out.parent.mkdir(parents=True, exist_ok=True)
 
     if csv_out.exists() and not force:
-        return model_name, csv_out
+        return model_spec, csv_out
 
     if model_name == "spice":
         cmd = [
@@ -114,7 +115,7 @@ def run_one(case_name, model_spec, force=False):
         cmd.extend(["--sampling-rate", sampling_rate])
 
     subprocess.run(cmd, cwd=ROOT_DIR, check=True)
-    return model_name, csv_out
+    return model_spec, csv_out
 
 
 def main():

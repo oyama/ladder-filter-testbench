@@ -1,6 +1,7 @@
 """Plot package.  Sets matplotlib cache directories and exposes shared style utilities."""
 
 import os
+import sys
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
@@ -8,6 +9,8 @@ BUILD_DIR = ROOT_DIR / "build"
 
 os.environ.setdefault("MPLCONFIGDIR", str(BUILD_DIR / "tmp" / "mplconfig"))
 os.environ.setdefault("XDG_CACHE_HOME", str(BUILD_DIR / "tmp" / "xdg-cache"))
+if "--show" not in sys.argv[1:]:
+    os.environ.setdefault("MPLBACKEND", "Agg")
 
 import matplotlib as mpl
 
@@ -22,7 +25,15 @@ def print_metrics(case_name, description, metrics):
     metrics maps model_name -> {metric_label -> float}.  Models are printed in
     MODEL_ORDER; models absent from metrics are silently skipped.
     """
-    present = [m for m in MODEL_ORDER if m in metrics]
+    base_order = {name: idx for idx, name in enumerate(MODEL_ORDER)}
+    present = sorted(
+        metrics,
+        key=lambda name: (
+            base_order.get(name.partition("@")[0], len(MODEL_ORDER)),
+            name.partition("@")[2] == "",
+            name,
+        ),
+    )
     if not present:
         return
     col = max(len(m) for m in present)

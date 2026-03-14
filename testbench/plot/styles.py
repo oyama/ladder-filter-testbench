@@ -92,9 +92,13 @@ def get_model_style(model_name):
     Falls back to a gray dotted line for names not in MODEL_STYLES, using the
     model name as the legend label.
     """
-    key = model_name.lower()
+    base_name, _, sampling_rate = model_name.partition("@")
+    key = base_name.lower()
     if key in MODEL_STYLES:
-        return dict(MODEL_STYLES[key])
+        style = dict(MODEL_STYLES[key])
+        if sampling_rate:
+            style["label"] = f'{style["label"]} @{sampling_rate}'
+        return style
     return {
         "label": model_name,
         "color": "gray",

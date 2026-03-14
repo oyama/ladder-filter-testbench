@@ -2,12 +2,19 @@
 
 import argparse
 import importlib
+import os
 import sys
 from pathlib import Path
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 BUILD_DIR = ROOT_DIR / "build"
+
+
+def _configure_matplotlib_backend(argv):
+    """Default to the non-interactive Agg backend unless --show was requested."""
+    if "--show" not in argv:
+        os.environ.setdefault("MPLBACKEND", "Agg")
 
 
 def load_case_module(case_name):
@@ -29,6 +36,7 @@ def parse_args():
 
 
 def main():
+    _configure_matplotlib_backend(sys.argv[1:])
     args, remaining = parse_args()
 
     if args.list:
