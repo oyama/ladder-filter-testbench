@@ -179,7 +179,7 @@ def compute_metrics(dfs, resonance_k=0.0):
         err    = np.where(valid, m_vals - s_vals, np.nan)
 
         row = {}
-        for h_idx, h_num in enumerate(range(2, 10)):  # H2..H9
+        for h_idx, h_num in enumerate(range(2, _N_HARMONICS + 1)):
             col = err[:, h_idx]
             finite = col[np.isfinite(col)]
             if len(finite):
@@ -334,6 +334,6 @@ def run(args, root_dir, build_dir):
     from testbench.plot import print_metrics
     print_metrics(
         "nonlinear_harmonic_evolution",
-        f"H2–H9 per-harmonic RMSE vs SPICE at k={args.k:.4g}",
+        f"H2–H{_N_HARMONICS} per-harmonic RMSE vs SPICE at k={args.k:.4g}",
         compute_metrics(dfs, resonance_k=args.k),
     )

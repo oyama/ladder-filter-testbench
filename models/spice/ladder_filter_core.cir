@@ -1,5 +1,6 @@
 * SPDX-License-Identifier: MIT
 * Copyright (c) 2026 Hiroyuki OYAMA
+*
 * Moog Ladder Filter — shared circuit core
 * Include after case-specific .param declarations (cutoff_hz, sampling_rate, resonance_k).
 *
@@ -8,28 +9,43 @@
 *   not a faithful reproduction of real hardware.  Simplifications are chosen to
 *   be consistent with the assumptions made by the digital models under test.
 *
+* Differences from the physical Minimoog "Circuit No. 6 Voltage Controlled Filter":
+*
+*   [Intentional — preserves symmetry with digital models]
+*   - Resonance feedback (Q28 CE stage) replaced by ideal VCVS Efb.
+*   - Cutoff control (Q26 PNP current source + SCALE/RANGE trimmers) replaced
+*     by ideal current source I_Control; no temperature compensation.
+*   - BJT bf=10000 (base current ≈ 0); real TIS97 bf is estimated ~100–300.
+*   - BJT cje=cjc=0 (no junction capacitances).
+*   - VT fixed at 26 mV; no thermal drift.
+*
+*   [Output stage omitted]
+*   - Q5–Q8 single-ended buffer and C9/C10 DC-blocking caps are not modelled.
+*     E_out takes the differential of the top ladder stage directly (DC-coupled).
+*     Output impedance is 1 MΩ (Rout) rather than the emitter-follower impedance.
+*
 * Ictl_val:
 *   Tail current of the input diff pair, which flows through all four stages
 *   in series and simultaneously sets the cutoff frequency of every stage.
 *
 * Feedback (Efb):
 *   Resonance is implemented as an ideal VCVS (voltage-controlled voltage
-*   source) with gain -resonance_k, bypassing any physical feedback path.
+*   source) with gain +resonance_k, bypassing any physical feedback path.
 *   This is intentional: all digital models under test also use ideal
 *   feedback (y = filter(x - k*y)), so the abstraction is symmetric and
 *   preserves the validity of the comparison.
-*   Consequence: the effect of feedback current on the input diff pair's
-*   operating point — which in real hardware causes fc shift at high
-*   resonance — is absent here, as it is in all digital models.
+*   The gain sign is +resonance_k (not -resonance_k) because E_out is taken
+*   as (s1_r - s1_l); the two sign flips cancel so that the feedback
+*   remains negative as in the digital models.
 *
 * BJT model (generic):
 *   bf=10000  — base current ≈ 0; consistent with digital models having
 *               no equivalent of base current loading
 *   cje=0, cjc=0 — no junction capacitances; digital models do not model
 *               these parasitics either
-*   vaf=100   — finite Early voltage retained for realism
+*   vaf=100   — estimated; retained for realism
 
-.param C_val=1n
+.param C_val=68n
 .param VT=0.026
 .param pi_val=3.141592653589793
 .param Ictl_val={cutoff_hz * 8 * pi_val * VT * C_val}
@@ -38,53 +54,56 @@
 .options method=trap itern=1000 maxord=2 reltol=1e-4 abstol=1e-12 vntol=1e-9
 
 * --- Power ---
-VCC vcc 0 DC 12
-VEE vee 0 DC -12
+VCC vcc 0 DC 10
+VEE vee 0 DC -10
 
 * --- Bias ladder ---
-R1  vcc     node1_b 220
-R16 node1_b node2_b 150
-R32 node2_b node3_b 150
-R41 node3_b node4_b 150
-R52 node4_b node5_b 150
-R67 node5_b 0       200
+R4  vcc   b_s1 220
+R16 b_s1  b_s2 150
+R32 b_s2  b_s3 150
+R41 b_s3  b_s4 150
+R52 b_s4  b_s5 150
+R67 b_s5  0    200
 
-* --- Stage 1 (top, output) ---
-Q2  vcc      node1_b node1_e    generic
-Q3  vcc      node1_b node1_e_r  generic
-C1  node1_e  node1_e_r {C_val}
+* --- Stage 1 (top, output): Q2/Q3 ---
+Q2  vcc   b_s1 s1_l  generic
+Q3  vcc   b_s1 s1_r  generic
+C3  s1_l  s1_r {C_val}
 
-* --- Stage 2 ---
-Q10 node1_e   node2_b node2_e    generic
-Q11 node1_e_r node2_b node2_e_r  generic
-C2  node2_e   node2_e_r {C_val}
+* --- Stage 2: Q10/Q11 ---
+Q10 s1_l  b_s2 s2_l  generic
+Q11 s1_r  b_s2 s2_r  generic
+C7  s2_l  s2_r {C_val}
 
-* --- Stage 3 ---
-Q19 node2_e   node3_b node3_e    generic
-Q20 node2_e_r node3_b node3_e_r  generic
-C3  node3_e   node3_e_r {C_val}
+* --- Stage 3: Q19/Q20 ---
+Q19 s2_l  b_s3 s3_l  generic
+Q20 s2_r  b_s3 s3_r  generic
+C11 s3_l  s3_r {C_val}
 
-* --- Stage 4 (bottom) ---
-Q23 node3_e   node4_b node4_e    generic
-Q24 node3_e_r node4_b node4_e_r  generic
-C4  node4_e   node4_e_r {C_val}
+* --- Stage 4 (bottom): Q23/Q24 ---
+Q23 s3_l  b_s4 s4_l  generic
+Q24 s3_r  b_s4 s4_r  generic
+C16 s4_l  s4_r {C_val}
 
 * --- Output ---
-* Subtract in reverse order (node1_e_r - node1_e) to match positive-input -> positive-output
-* convention; the differential input stage inverts polarity in the physical circuit.
-E_out out 0 value = {V(node1_e_r) - V(node1_e)}
+* The physical output stage (Q5-Q8 single-ended buffer, C9/C10 DC-blocking caps) is not
+* modelled; E_out directly takes the differential of the top ladder stage.
+* The subtraction order (s1_r - s1_l) is chosen so that Efb gain can be
+* written as +resonance_k, keeping the feedback semantics consistent with the digital
+* models (y = filter(x - k*y)).  The net polarity matches the physical signal path.
+E_out out 0 value = {V(s1_r) - V(s1_l)}
 Rout  out 0 1Meg
 
 * --- Feedback ---
-Efb   fb_in fb0 out 0 {-resonance_k}
+Efb   fb_in fb0 out 0 {+resonance_k}
 
 * --- DC ties ---
 RbaseL base_in 0 10Meg
 RbaseR fb_in   0 10Meg
 
-* --- Input diff pair ---
-Q29 node4_e   base_in tail generic
-Q30 node4_e_r fb_in   tail generic
+* --- Input diff pair: Q29/Q30 ---
+Q29 s4_l  base_in tail generic
+Q30 s4_r  fb_in   tail generic
 I_Control tail vee {Ictl_val}
 
 .model generic npn (bf=10000 is=1e-14 vaf=100 cje=0 cjc=0)

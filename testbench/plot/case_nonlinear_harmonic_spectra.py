@@ -209,7 +209,7 @@ def _extract_harmonics(output_sig, fs, duration, f0, f1, n_harmonics, window_siz
 # ── Metrics ───────────────────────────────────────────────────────────────────
 
 def compute_metrics(dfs):
-    """Return per-harmonic RMSE of H2–H5 magnitude vs SPICE (dB).
+    """Return per-harmonic RMSE of H2–H10 magnitude vs SPICE (dB).
 
     Uses Farina (2000) deconvolution on each model's output_v, then compares
     each harmonic at the intersection of its valid (finite) frequency ranges.
@@ -234,7 +234,7 @@ def compute_metrics(dfs):
             continue
         model_spectra = _get_spectra(df)
         row = {}
-        for n in range(2, 6):  # H2..H5
+        for n in range(2, 10):  # H2..H9
             if n not in spice_spectra or n not in model_spectra:
                 continue
             sf, sm = spice_spectra[n]
@@ -377,7 +377,7 @@ def run(args, root_dir, build_dir):
     print(f"wrote: {output_file}")
 
     from testbench.plot import print_metrics
-    print_metrics("nonlinear_harmonic_spectra", "H2–H5 magnitude deviation vs SPICE",
+    print_metrics("nonlinear_harmonic_spectra", "H2–H9 magnitude deviation vs SPICE",
                   compute_metrics(dfs))
 
     if args.show:
