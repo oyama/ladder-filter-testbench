@@ -70,7 +70,9 @@ Q24 node3_e_r node4_b node4_e_r  generic
 C4  node4_e   node4_e_r {C_val}
 
 * --- Output ---
-E_out out 0 value = {V(node1_e) - V(node1_e_r)}
+* Subtract in reverse order (node1_e_r - node1_e) to match positive-input -> positive-output
+* convention; the differential input stage inverts polarity in the physical circuit.
+E_out out 0 value = {V(node1_e_r) - V(node1_e)}
 Rout  out 0 1Meg
 
 * --- Feedback ---

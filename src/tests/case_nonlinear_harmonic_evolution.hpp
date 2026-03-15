@@ -5,7 +5,9 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <sstream>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include "../model_api.hpp"
@@ -32,9 +34,43 @@ struct Config {
     int   record_cycles  = 10;
     float min_settle_s   = 0.10f;
     float min_record_s   = 0.05f;
+    std::string input_csv;
+    float external_input_amp = -1.0f;
 
     void resize_amps(std::size_t n) { amps = make_amps(n); }
 };
+
+struct InputSample {
+    float time_s  = 0.0f;
+    float input_v = 0.0f;
+};
+
+inline std::vector<InputSample> read_input_csv(const std::filesystem::path& path) {
+    std::ifstream ifs(path);
+    if (!ifs)
+        throw std::runtime_error("Failed to open input CSV: " + path.string());
+
+    std::vector<InputSample> rows;
+    std::string line;
+    bool first = true;
+    while (std::getline(ifs, line)) {
+        if (line.empty())
+            continue;
+        if (first) {
+            first = false;
+            continue;
+        }
+        std::stringstream ss(line);
+        std::string t_str;
+        std::string x_str;
+        if (!std::getline(ss, t_str, ',') || !std::getline(ss, x_str, ','))
+            throw std::runtime_error("Malformed input CSV row: " + line);
+        rows.push_back({std::stof(t_str), std::stof(x_str)});
+    }
+    if (rows.empty())
+        throw std::runtime_error("Input CSV is empty: " + path.string());
+    return rows;
+}
 
 template <LadderFilterModel FilterT>
 inline void write_csv(const std::filesystem::path& path, const Config& config) {
@@ -48,8 +84,42 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     ofs << std::setprecision(9);
 
     const float dt = 1.0f / config.sampling_rate;
+    const bool use_external_input = !config.input_csv.empty();
+    const auto external_input = use_external_input
+        ? read_input_csv(config.input_csv)
+        : std::vector<InputSample>{};
 
     for (float k : config.resonance_ks) {
+        if (use_external_input) {
+            FilterT filter(config.sampling_rate);
+            filter.clear();
+            filter.set_cutoff(config.cutoff_hz);
+            filter.set_resonance(k);
+
+            const float input_amp = config.external_input_amp > 0.0f
+                ? config.external_input_amp
+                : [&] {
+                    float max_abs = 0.0f;
+                    for (const auto& sample : external_input)
+                        max_abs = std::max(max_abs, std::abs(sample.input_v));
+                    return max_abs;
+                }();
+            const int record_samples = static_cast<int>(external_input.size());
+
+            for (const auto& sample : external_input) {
+                const float out = filter.process(sample.input_v);
+                ofs << config.cutoff_hz     << ','
+                    << k                    << ','
+                    << config.input_freq    << ','
+                    << input_amp            << ','
+                    << config.sampling_rate << ','
+                    << record_samples       << ','
+                    << sample.time_s        << ','
+                    << out                  << '\n';
+            }
+            continue;
+        }
+
         for (float amp : config.amps) {
             const float period = 1.0f / config.input_freq;
             const int settle_samples = static_cast<int>(

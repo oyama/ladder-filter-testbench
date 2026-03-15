@@ -71,7 +71,7 @@ public:
             s_stage_[stage] = r1s_ * y_in - q0s_ * y_nl;
         }
 
-        const float output = -y_out;
+        const float output = -y_out;  // Negate to match positive-input → positive-output convention; the differential input stage of the physical circuit inverts polarity.
         const float feedback = resonance_k_ * y_out;
 
         for (unsigned stage = 0; stage < FILTER_ORDER - 1; ++stage) {

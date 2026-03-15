@@ -1,6 +1,7 @@
 """Shared helpers for SPICE test case modules."""
 
 import numpy as np
+import pandas as pd
 
 
 DEFAULT_SIM_OVERSAMPLE = 8
@@ -61,3 +62,10 @@ def read_wrdata_rows(wrdata_file, expected_columns):
         raise ValueError(f"No numeric rows found in {wrdata_file}")
 
     return np.asarray(rows, dtype=float)
+
+
+def read_input_signal_csv(input_csv):
+    df = pd.read_csv(input_csv)
+    if "time_s" not in df.columns or "input_v" not in df.columns:
+        raise ValueError(f"Expected time_s,input_v columns in {input_csv}")
+    return df[["time_s", "input_v"]].to_numpy(dtype=float)

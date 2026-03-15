@@ -1,0 +1,37 @@
+Moog Ladder Filter — External PWL Input
+* SPDX-License-Identifier: MIT
+* Copyright (c) 2026 Hiroyuki OYAMA
+
+.param sampling_rate=48000
+.param sim_oversample=8
+.param cutoff_hz=1000
+.param resonance_k=0.0
+.param input_freq=65.41
+.param input_amp=0.001
+.param settle_time=0
+.param record_time=0.5
+.param total_time={settle_time + record_time}
+
+.include "ladder_filter_core.cir"
+
+.control
+  set out_path="output.csv"
+.endc
+
+.include "input_pwl.inc"
+
+BsplitL  base_in 0 V = 0.5 * v(in_src)
+BsplitR  fb0     0 V = -0.5 * v(in_src)
+
+.tran {Ts/sim_oversample} {total_time} {settle_time} {Ts/sim_oversample}
+
+.control
+  set filetype=ascii
+  set wr_singlescale
+  run
+  setplot tran1
+  wrdata $out_path v(out)
+  quit
+.endc
+
+.end

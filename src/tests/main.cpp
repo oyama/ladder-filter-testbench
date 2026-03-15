@@ -23,6 +23,12 @@ concept HasRecordCycles = requires(T c, int n) { c.record_cycles = n; };
 template<typename T>
 concept HasResonanceKs = requires(T c, float f) { c.resonance_ks = std::vector<float>{f}; };
 
+template<typename T>
+concept HasInputCsv = requires(T c, std::string s) { c.input_csv = s; };
+
+template<typename T>
+concept HasExternalInputAmp = requires(T c, float f) { c.external_input_amp = f; };
+
 int main(int argc, char** argv) {
     try {
         std::string_view case_name;
@@ -34,6 +40,8 @@ int main(int argc, char** argv) {
         float resonance_k_override   = -1.0f;
         int   n_amps_override        = 0;
         int   record_cycles_override = 0;
+        std::string input_csv_override;
+        float input_amp_override     = -1.0f;
         bool do_list = false;
 
         for (int i = 1; i < argc; ++i) {
@@ -56,6 +64,10 @@ int main(int argc, char** argv) {
                 n_amps_override = std::stoi(std::string(argv[++i]));
             } else if (arg == "--record-cycles" && i + 1 < argc) {
                 record_cycles_override = std::stoi(std::string(argv[++i]));
+            } else if (arg == "--input-csv" && i + 1 < argc) {
+                input_csv_override = argv[++i];
+            } else if (arg == "--input-amp" && i + 1 < argc) {
+                input_amp_override = std::stof(std::string(argv[++i]));
             } else if (arg == "--list") {
                 do_list = true;
             }
@@ -114,6 +126,12 @@ int main(int argc, char** argv) {
             if constexpr (HasRecordCycles<typename CaseNS::Config>)
                 if (record_cycles_override > 0)
                     config.record_cycles = record_cycles_override;
+            if constexpr (HasInputCsv<typename CaseNS::Config>)
+                if (!input_csv_override.empty())
+                    config.input_csv = input_csv_override;
+            if constexpr (HasExternalInputAmp<typename CaseNS::Config>)
+                if (input_amp_override > 0.0f)
+                    config.external_input_amp = input_amp_override;
             auto output_path = output_path_arg.empty()
                 ? std::filesystem::path("build") / "out" /
                   std::string(case_name) / (std::string(model_name) + ".csv")
