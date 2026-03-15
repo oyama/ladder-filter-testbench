@@ -111,12 +111,13 @@ def normalize_rows(job):
 
     record_time = float(np.max(time_raw) - settle_time)
     num_samples = max(1, int(round(record_time * meta["sampling_rate"])))
-    time_s = uniform_sample_times(num_samples, meta["sampling_rate"], start_time=settle_time)
-    out_v = resample_signal(time_raw, out_raw, time_s)
+    time_s_abs = uniform_sample_times(num_samples, meta["sampling_rate"], start_time=settle_time)
+    out_v = resample_signal(time_raw, out_raw, time_s_abs)
 
     if len(out_v) < 4:
         return []
 
+    dt = 1.0 / meta["sampling_rate"]
     return [
         {
             "cutoff_hz":     meta["cutoff_hz"],
@@ -124,7 +125,7 @@ def normalize_rows(job):
             "freq_hz":       meta["freq_hz"],
             "input_amp":     meta["input_amp"],
             "sampling_rate": meta["sampling_rate"],
-            "time_s":        float(time_s[i]),
+            "time_s":        float(i * dt),
             "output_v":      float(out_v[i]),
         }
         for i in range(num_samples)

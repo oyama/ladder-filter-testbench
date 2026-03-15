@@ -1,7 +1,7 @@
 Moog Ladder Filter — Gated Sine
 * SPDX-License-Identifier: MIT
 * Copyright (c) 2026 Hiroyuki OYAMA
-* Used by: case_self_oscillation
+* Used by: self_oscillation_sustain
 
 .param sampling_rate=48000
 .param sim_oversample=8
