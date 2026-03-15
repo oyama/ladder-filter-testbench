@@ -25,9 +25,8 @@ public:
     static constexpr double TWO_VT          = 2.0 * VT;
     static constexpr double INV_TWO_VT      = 1.0 / TWO_VT;
     static constexpr float  MAX_RESONANCE_K = 4.5f;
-    static constexpr int    MAX_NR_ITER     = 24;
+    static constexpr int    MAX_NR_ITER     = 8;
     static constexpr double NR_TOL          = 1.0e-12;
-    static constexpr double JAC_EPS         = 1.0e-7;
 
     explicit LadderFilter(float sampling_rate)
         : sampling_rate_(sampling_rate) {
@@ -37,8 +36,6 @@ public:
     }
 
     void clear() {
-        f_ = 0.0;
-        r_ = 0.0;
         s_.fill(0.0);
     }
 
@@ -80,27 +77,11 @@ private:
                 break;
             }
 
-            std::array<std::array<double, 6>, 5> aug = numeric_jacobian(v, r, x);
+            const std::array<double, 5> delta = solve_newton_step(v, r);
 
-            solve_linear_5x5(aug);
-
-            std::array<double, 5> delta{};
             for (int i = 0; i < 5; ++i) {
-                delta[i] = aug[i][5];
+                v[i] += delta[i];
             }
-
-            double step_scale = limit_step(aug);
-            std::array<double, 5> v_trial = v;
-            for (int ls = 0; ls < 12; ++ls) {
-                for (int i = 0; i < 5; ++i) {
-                    v_trial[i] = v[i] + step_scale * delta[i];
-                }
-                if (max_abs(residuals(v_trial, x)) < residual_norm) {
-                    break;
-                }
-                step_scale *= 0.5;
-            }
-            v = v_trial;
         }
 
         return v;
@@ -140,30 +121,50 @@ private:
         };
     }
 
-    std::array<std::array<double, 6>, 5> numeric_jacobian(
+    std::array<double, 5> solve_newton_step(
         const std::array<double, 5>& v,
-        const std::array<double, 5>& r,
-        double x) const {
-        std::array<std::array<double, 6>, 5> aug{};
-        for (int row = 0; row < 5; ++row) {
-            aug[row][5] = -r[row];
-        }
+        const std::array<double, 5>& r) const {
+        const double u  = v[0];
+        const double y0 = v[1];
+        const double y1 = v[2];
+        const double y2 = v[3];
+        const double y3 = v[4];
 
-        for (int col = 0; col < 5; ++col) {
-            const double h = JAC_EPS * std::max(1.0, std::abs(v[col]));
-            auto vp = v;
-            auto vm = v;
-            vp[col] += h;
-            vm[col] -= h;
+        const double b1 = 1.0 + f_ * sat_prime(y0);
+        const double b2 = 1.0 + f_ * sat_prime(y1);
+        const double b3 = 1.0 + f_ * sat_prime(y2);
+        const double b4 = 1.0 + f_ * sat_prime(y3);
 
-            const auto rp = residuals(vp, x);
-            const auto rm = residuals(vm, x);
-            for (int row = 0; row < 5; ++row) {
-                aug[row][col] = (rp[row] - rm[row]) / (2.0 * h);
-            }
-        }
+        const double a1 = -f_ * sat_prime(u);
+        const double c2 = -f_ * sat_prime(y0);
+        const double c3 = -f_ * sat_prime(y1);
+        const double c4 = -f_ * sat_prime(y2);
 
-        return aug;
+        const double rhs1 = -r[1];
+        const double rhs2 = -r[2];
+        const double rhs3 = -r[3];
+        const double rhs4 = -r[4];
+
+        // Express each stage correction as delta_yN = pN + qN * delta_u.
+        const double p1 = rhs1 / b1;
+        const double q1 = -a1 / b1;
+
+        const double p2 = (rhs2 - c2 * p1) / b2;
+        const double q2 = (-c2 * q1) / b2;
+
+        const double p3 = (rhs3 - c3 * p2) / b3;
+        const double q3 = (-c3 * q2) / b3;
+
+        const double p4 = (rhs4 - c4 * p3) / b4;
+        const double q4 = (-c4 * q3) / b4;
+
+        const double du = (-r[0] - r_ * p4) / (1.0 + r_ * q4);
+        const double dy0 = p1 + q1 * du;
+        const double dy1 = p2 + q2 * du;
+        const double dy2 = p3 + q3 * du;
+        const double dy3 = p4 + q4 * du;
+
+        return {du, dy0, dy1, dy2, dy3};
     }
 
     static double max_abs(const std::array<double, 5>& v) {
@@ -178,47 +179,9 @@ private:
         return TWO_VT * std::tanh(v * INV_TWO_VT);
     }
 
-    static void solve_linear_5x5(std::array<std::array<double, 6>, 5>& a) {
-        for (int pivot = 0; pivot < 5; ++pivot) {
-            int best = pivot;
-            for (int row = pivot + 1; row < 5; ++row) {
-                if (std::abs(a[row][pivot]) > std::abs(a[best][pivot])) {
-                    best = row;
-                }
-            }
-            if (best != pivot) {
-                std::swap(a[best], a[pivot]);
-            }
-
-            const double inv_pivot = 1.0 / a[pivot][pivot];
-            for (int col = pivot; col < 6; ++col) {
-                a[pivot][col] *= inv_pivot;
-            }
-
-            for (int row = 0; row < 5; ++row) {
-                if (row == pivot) {
-                    continue;
-                }
-                const double factor = a[row][pivot];
-                if (factor == 0.0) {
-                    continue;
-                }
-                for (int col = pivot; col < 6; ++col) {
-                    a[row][col] -= factor * a[pivot][col];
-                }
-            }
-        }
-    }
-
-    static double limit_step(const std::array<std::array<double, 6>, 5>& a) {
-        double max_step = 0.0;
-        for (int row = 0; row < 5; ++row) {
-            max_step = std::max(max_step, std::abs(a[row][5]));
-        }
-        if (max_step <= 1.0) {
-            return 1.0;
-        }
-        return 1.0 / max_step;
+    static double sat_prime(double v) {
+        const double t = std::tanh(v * INV_TWO_VT);
+        return 1.0 - t * t;
     }
 
     float sampling_rate_ = 48000.0f;
