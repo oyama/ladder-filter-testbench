@@ -38,7 +38,7 @@ _CASES = [
     ("nonlinear_cutoff_shift",      case_nonlinear_cutoff_shift,
      "Resonance peak frequency deviation vs SPICE (cents)"),
     ("nonlinear_harmonic_spectra",  case_nonlinear_harmonic_spectra,
-     "H2–H5 per-harmonic RMSE vs SPICE (dB)"),
+     "H2–H9 per-harmonic RMSE vs SPICE (dB)"),
     ("nonlinear_harmonic_evolution", case_nonlinear_harmonic_evolution,
      "H2–H9 per-harmonic RMSE vs SPICE at k=0 (dB)"),
 ]
