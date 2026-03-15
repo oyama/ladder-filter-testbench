@@ -13,7 +13,10 @@ import matplotlib as mpl
 
 from .styles import MODEL_ORDER, MODEL_STYLES, get_model_style
 
-__all__ = ["MODEL_ORDER", "MODEL_STYLES", "get_model_style", "apply_plot_style", "print_metrics"]
+# Half-power point in dB: 10 * log10(2) = 3.010299956639812
+DB_3 = 3.010299956639812
+
+__all__ = ["MODEL_ORDER", "MODEL_STYLES", "get_model_style", "apply_plot_style", "print_metrics", "DB_3"]
 
 
 def print_metrics(case_name, description, metrics):

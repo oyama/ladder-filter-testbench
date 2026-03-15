@@ -33,14 +33,14 @@ in saturation structure.
 
 ## Hypothesis
 
-The hypothesis: the differences between digital ladder-filters are determined less by their linear behaviour than by their nonlinear behaviour and timbre.
+The hypothesis: the differences between digital ladder-filters are determined less by their linear behaviour than by their nonlinear behaviour and the timbral differences it produces.
 
 Many implementations show broadly similar behaviour in the linear domain.
 By contrast, much larger differences appear in cutoff shift under increased input level, resonance compression, self-oscillation sustain, and harmonic structure.
 For that reason, linear frequency response alone is not sufficient when comparing virtual-analog digital ladder-filters.
 Nonlinear behaviour must also be examined together with the timbral differences it produces.
 
-This testbench focuses on linear-domain frequency characteristics, self-oscillation characteristics, and nonlinear behaviour and timbre.
+This testbench focuses on linear-domain frequency characteristics, self-oscillation characteristics, and nonlinear behaviour and the timbral differences it produces.
 CPU cost, UI behaviour, real-time parameter modulation, plugin integration, and product-level readiness are outside its scope.
 
 ## Key Findings
@@ -93,7 +93,7 @@ Each case is designed to examine one aspect of linear-domain frequency behaviour
 | `linear_frequency_response` | Frequency response via ESS deconvolution (8 octaves, k=2) |
 | `linear_cutoff_accuracy` | Measured cutoff frequency accuracy (upper −3 dB crossing) vs nominal cutoff parameter |
 | `linear_resonance_gain` | Q factor of resonance peak (same measurement as `linear_cutoff_accuracy`) |
-| `self_oscillation_sustain` | Self-oscillation suppression and sustain near k=4 |
+| `self_oscillation_sustain` | Self-oscillation behaviour near k=4 — whether models sustain or suppress oscillation |
 | `nonlinear_cutoff_shift` | Cutoff frequency shift under large-signal input |
 | `nonlinear_harmonic_spectra` | Harmonic spectra via Farina (2000) ESS deconvolution |
 | `nonlinear_harmonic_evolution` | Harmonic evolution vs input amplitude and resonance |

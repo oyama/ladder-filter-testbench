@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from testbench.plot import apply_plot_style, get_model_style
+from testbench.plot import apply_plot_style, get_model_style, DB_3
 
 
 apply_plot_style()
@@ -76,7 +76,7 @@ def measure_cutoff_frequency(freqs, mag_db):
     """
     peak_idx = int(np.argmax(mag_db))
     peak_db = mag_db[peak_idx]
-    target_db = peak_db - 3.010299956639812
+    target_db = peak_db - DB_3
 
     for i in range(peak_idx, len(freqs) - 1):
         if mag_db[i] >= target_db and mag_db[i + 1] <= target_db:
