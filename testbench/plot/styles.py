@@ -5,6 +5,7 @@ cmap = plt.cm.tab10
 MODEL_ORDER = [
     "spice",
     "huovilainen2004",
+    "zavalishin2012",
     "dangelo2014",
     "juce",
     "teensy",
@@ -17,15 +18,23 @@ MODEL_ORDER = [
 ]
 
 MODEL_STYLES = {
+    # Reference
     "spice": {
         "label": "SPICE",
         "color": "black",
         "linewidth": 2.0,
         "linestyle": "solid",
     },
+    # Paper / book-based models — solid lines, sequential tab10 colours
     "huovilainen2004": {
         "label": "Huovilainen 2004",
         "color": cmap(0),
+        "linewidth": 0.8,
+        "linestyle": "-",
+    },
+    "zavalishin2012": {
+        "label": "Zavalishin 2012",
+        "color": cmap(1),
         "linewidth": 0.8,
         "linestyle": "-",
     },
@@ -35,51 +44,55 @@ MODEL_STYLES = {
         "linewidth": 0.8,
         "linestyle": "-",
     },
+    # Library implementations — dash-dot lines
     "juce": {
         "label": "JUCE",
-        "color": cmap(8),
+        "color": cmap(3),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
     "teensy": {
         "label": "Teensy",
-        "color": cmap(9),
+        "color": cmap(4),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
     "daisy": {
         "label": "Daisy",
-        "color": cmap(7),
+        "color": cmap(5),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
+    # Forum-post models — dotted lines
     "mystran2012": {
         "label": "Mystran 2012",
         "color": cmap(6),
         "linewidth": 0.8,
         "linestyle": ":",
     },
+    # Scaled variants of library implementations — dash-dot lines
     "juce_io_scaled": {
         "label": "JUCE (I/O scaled)",
-        "color": cmap(3),
+        "color": cmap(7),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
     "teensy_io_scaled": {
         "label": "Teensy (I/O scaled)",
-        "color": cmap(4),
+        "color": cmap(8),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
     "daisy_io_scaled": {
         "label": "Daisy (I/O scaled)",
-        "color": cmap(5),
+        "color": cmap(9),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
+    # Scaled variant of forum-post model — dotted, same colour as base
     "mystran2012_sat_scaled": {
         "label": "Mystran 2012 (sat scaled)",
-        "color": cmap(1),
+        "color": cmap(6),
         "linewidth": 0.8,
         "linestyle": ":",
     },

@@ -69,7 +69,8 @@ The digital ladder-filters compared here include not only implementations with a
 |-------|-----------|-----------------|
 | `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) |
 | `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) |
-| `dangelo2014` | D'Angelo & Valimaki (IEEE/ACM TASLP 2014) | 5 (input + 4 stages) |
+| `zavalishin2012` | Zavalishin TPT/ZDF transistor-cascade (*The Art of VA Filter Design*, 2012) | 5 (input + 4 stages) |
+| `dangelo2014` | D'Angelo & Välimäki (IEEE/ACM TASLP 2014) | 5 (input + 4 stages) |
 | `juce` | JUCE `dsp::LadderFilter` | 2 (input + feedback) |
 | `teensy` | Teensy Audio Library `AudioFilterLadder` (HNM port) | 1 (input only) |
 | `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) |
@@ -110,7 +111,7 @@ input level handling is part of the model behaviour being compared.
 
 In quantitative terms, the linear domain differences are modest: cutoff accuracy
 is within 2 cents RMSE for the lowest-error implementations (`dangelo2014`,
-`mystran2012_sat_scaled`) and below 50 cents for most others.
+`zavalishin2012`, `mystran2012_sat_scaled`) and below 50 cents for most others.
 Nonlinear differences are far larger: resonance peak shift under large-signal
 input ranges from 5 cents RMSE (`huovilainen2004`) to over 400 cents
 (`juce_io_scaled`).
@@ -122,8 +123,9 @@ Representative metrics vs SPICE for the default comparison models:
 
 | Model | Linear cutoff RMSE (cents) | Large-signal cutoff-shift RMSE (cents) | H2–H5 average RMSE (dB) |
 |-------|----------------------------|----------------------------------------|-------------------------|
-| `huovilainen2004` | 18.909 | 4.753 | 1.653 |
-| `dangelo2014` | 1.568 | 26.582 | 2.246 |
+| `huovilainen2004` | 18.965 | 4.727 | 1.653 |
+| `zavalishin2012` | 1.702 | 10.848 | 2.176 |
+| `dangelo2014` | 1.500 | 26.563 | 2.246 |
 | `juce_io_scaled` | 9.767 | 426.779 | 14.686 |
 | `teensy_io_scaled` | 47.186 | 244.054 | 21.470 |
 | `daisy_io_scaled` | 15.216 | 125.201 | 8.862 |
@@ -283,16 +285,18 @@ python -m testbench.report --build-dir build --output build/results/report.md
 
 1. A. Farina, "Simultaneous Measurement of Impulse Response and Distortion with a Swept-Sine Technique", presented at the 108th AES Convention, Paris, France, Feb. 2000, Paper 5093.
 
-2. A. Huovilainen, "Non-Linear Digital Implementation of the Moog Ladder Filter", in *Proceedings of the International Conference on Digital Audio Effects (DAFx-04)*, Naples, Italy, Oct. 2004, pp. 61–64. URL: https://dafx.de/paper-archive/2004/P_061.PDF
+2. A. Huovilainen, "Non-Linear Digital Implementation of the Moog Ladder Filter", in Proceedings of the International Conference on Digital Audio Effects (DAFx-04), Naples, Italy, Oct. 2004, pp. 61–64. URL: https://dafx.de/paper-archive/2004/P_061.PDF
 
-3. S. D'Angelo and V. Välimäki, "Generalized Moog Ladder Filter: Part II — Explicit Nonlinear Model through a Novel Delay-Free Loop Implementation Method", *IEEE/ACM Trans. Audio, Speech, Lang. Process.*, vol. 22, no. 12, pp. 1873–1883, Dec. 2014. DOI: [10.1109/TASLP.2014.2352556](https://doi.org/10.1109/TASLP.2014.2352556)
+3. V. Zavalishin, "The Art of VA Filter Design", rev. 2.1.2, 2020. URL: https://www.native-instruments.com/fileadmin/ni_media/downloads/pdf/VAFilterDesign_2.1.2.pdf
 
-4. T. Voipio (mystran), "Cheap Non-Linear Zero-Delay Filters", KVR Audio Forum, 2012. URL: https://www.kvraudio.com/forum/viewtopic.php?t=350246
+4. S. D'Angelo and V. Välimäki, "Generalized Moog Ladder Filter: Part II — Explicit Nonlinear Model through a Novel Delay-Free Loop Implementation Method", IEEE/ACM Trans. Audio, Speech, Lang. Process., vol. 22, no. 12, pp. 1873–1883, Dec. 2014. DOI: [10.1109/TASLP.2014.2352556](https://doi.org/10.1109/TASLP.2014.2352556)
 
-5. JUCE Framework. URL: https://github.com/juce-framework/JUCE
+5. T. Voipio (mystran), "Cheap Non-Linear Zero-Delay Filters", KVR Audio Forum, 2012. URL: https://www.kvraudio.com/forum/viewtopic.php?t=350246
 
-6. Teensy Audio Library. URL: https://github.com/PaulStoffregen/Audio
+6. JUCE Framework. URL: https://github.com/juce-framework/JUCE
 
-7. DaisySP DSP Library. URL: https://github.com/electro-smith/DaisySP
+7. Teensy Audio Library. URL: https://github.com/PaulStoffregen/Audio
 
-8. ngspice Circuit Simulator. URL: https://ngspice.sourceforge.io/
+8. DaisySP DSP Library. URL: https://github.com/electro-smith/DaisySP
+
+9. ngspice Circuit Simulator. URL: https://ngspice.sourceforge.io/
