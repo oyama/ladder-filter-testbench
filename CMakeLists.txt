@@ -4,65 +4,46 @@ project(ladder_filter_testbench LANGUAGES CXX)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 include(cmake/python_venv.cmake)
-include(cmake/register_test_case.cmake)
+include(cmake/testbench_register_case.cmake)
+include(cmake/testbench_register_model.cmake)
 
 add_subdirectory(lib/JUCE)
-add_subdirectory(models/huovilainen2004)
-add_subdirectory(models/dangelo2014)
-add_subdirectory(models/juce)
-add_subdirectory(models/teensy)
-add_subdirectory(models/daisy)
-add_subdirectory(models/mystran2012)
-add_subdirectory(models/juce_io_scaled)
-add_subdirectory(models/teensy_io_scaled)
-add_subdirectory(models/daisy_io_scaled)
-add_subdirectory(models/mystran2012_sat_scaled)
-add_subdirectory(models/zavalishin2012)
-add_subdirectory(models/faust)
 
-set(TESTBENCH_MODEL_TARGETS
-  huovilainen2004
-  zavalishin2012
-  dangelo2014
-  juce_model
-  teensy_model
-  daisy_model
-  mystran2012
-  juce_io_scaled
-  teensy_io_scaled
-  daisy_io_scaled
-  mystran2012_sat_scaled
-  faust_model
-)
+# spice is not a digital model; it seeds the default list before testbench_register_model() calls.
+set(TESTBENCH_DEFAULT_MODELS spice)
+
+testbench_register_model(NAME huovilainen2004         DEFAULT)
+testbench_register_model(NAME zavalishin2012          DEFAULT)
+testbench_register_model(NAME dangelo2014             DEFAULT)
+testbench_register_model(NAME faust                   DEFAULT  TARGET faust_model)
+testbench_register_model(NAME juce                    NAMESPACE juce_model   TARGET juce_model)
+testbench_register_model(NAME teensy                  NAMESPACE teensy_model TARGET teensy_model)
+testbench_register_model(NAME daisy                                          TARGET daisy_model)
+testbench_register_model(NAME mystran2012)
+testbench_register_model(NAME juce_io_scaled)
+testbench_register_model(NAME teensy_io_scaled        DEFAULT  DEFAULT_SAMPLING_RATE 44100)
+testbench_register_model(NAME daisy_io_scaled         DEFAULT)
+testbench_register_model(NAME mystran2012_sat_scaled  DEFAULT)
+
+# Generate src/model_registry.hpp in the build tree.
+generate_model_registry()
 
 add_executable(testbench src/tests/main.cpp)
 target_include_directories(testbench PRIVATE
+  "${MODEL_REGISTRY_INCLUDE_DIR}"
   "${CMAKE_SOURCE_DIR}/src"
   "${CMAKE_SOURCE_DIR}"
 )
-target_link_libraries(testbench PRIVATE ${TESTBENCH_MODEL_TARGETS})
+target_link_libraries(testbench PRIVATE ${TESTBENCH_MODULE_TARGETS})
 target_compile_features(testbench PRIVATE cxx_std_20)
 
-register_test_case(NAME linear_frequency_response
-  MODELS spice huovilainen2004 zavalishin2012 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled faust)
-
-register_test_case(NAME linear_cutoff_accuracy
-  MODELS spice huovilainen2004 zavalishin2012 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled faust)
-
-register_test_case(NAME linear_resonance_gain
-  MODELS spice huovilainen2004 zavalishin2012 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled faust)
-
-register_test_case(NAME self_oscillation_sustain
-  MODELS spice huovilainen2004 zavalishin2012 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled faust)
-
-register_test_case(NAME nonlinear_cutoff_shift
-  MODELS spice huovilainen2004 zavalishin2012 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled faust)
-
-register_test_case(NAME nonlinear_harmonic_spectra
-  MODELS spice huovilainen2004 zavalishin2012 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled faust)
-
-register_test_case(NAME nonlinear_harmonic_evolution
-  MODELS spice huovilainen2004 zavalishin2012 dangelo2014 juce_io_scaled daisy_io_scaled teensy_io_scaled@44100 mystran2012_sat_scaled faust)
+testbench_register_case(NAME linear_frequency_response)
+testbench_register_case(NAME linear_cutoff_accuracy)
+testbench_register_case(NAME linear_resonance_gain)
+testbench_register_case(NAME self_oscillation_sustain)
+testbench_register_case(NAME nonlinear_cutoff_shift)
+testbench_register_case(NAME nonlinear_harmonic_spectra)
+testbench_register_case(NAME nonlinear_harmonic_evolution)
 
 add_custom_target(plots
   DEPENDS

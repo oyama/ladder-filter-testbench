@@ -1,4 +1,4 @@
-# Adding a Model
+# Models
 
 This directory contains the digital filter models compared by the testbench.
 It also contains comparison variants derived from an existing model, such as
@@ -84,26 +84,37 @@ quietly emitting misleading CSV metadata.
 
 ## CMake Integration
 
-Add the new model subdirectory in the top-level
-[CMakeLists.txt](../CMakeLists.txt):
+### Model within this repository
+
+Add the model to the top-level [CMakeLists.txt](../CMakeLists.txt) with a
+single `testbench_register_model()` call:
 
 ```cmake
-add_subdirectory(models/<name>)
+testbench_register_model(NAME <name> DEFAULT)
 ```
 
-Then add the model target to `TESTBENCH_MODEL_TARGETS`:
+This call:
 
-```cmake
-set(TESTBENCH_MODEL_TARGETS
-  ...
-  <cmake_target>
-)
-```
+- runs `add_subdirectory(models/<name>)` automatically
+- registers the model in the generated `model_registry.hpp`
+- adds it to `TESTBENCH_DEFAULT_MODELS` (because `DEFAULT` is specified)
 
-Use the simplest target shape that fits the implementation:
+Available keyword arguments:
 
-- Header-only implementations can use an `INTERFACE` library.
-- Implementations with compiled sources should use a `STATIC` library.
+| Keyword | Default | Description |
+|---------|---------|-------------|
+| `NAME` | — | Model name string (required). Used in `--model`, CSV filenames, and plots. |
+| `NAMESPACE` | same as `NAME` | C++ namespace containing `LadderFilter`. |
+| `TARGET` | same as `NAME` | CMake library target name. |
+| `DIRECTORY` | `models/<NAME>` | Subdirectory path relative to the source root. |
+| `DEFAULT` | off | Include in `TESTBENCH_DEFAULT_MODELS`. |
+| `DEFAULT_SAMPLING_RATE` | — | Appends `@<hz>` to the default entry (e.g. for fixed-rate models). |
+
+Use the simplest CMake target shape that fits the implementation inside
+`models/<name>/CMakeLists.txt`:
+
+- Header-only implementations use an `INTERFACE` library.
+- Implementations with compiled sources use a `STATIC` library.
 
 Examples:
 
@@ -111,34 +122,58 @@ Examples:
 - [models/juce/CMakeLists.txt](juce/CMakeLists.txt)
 - [models/daisy/CMakeLists.txt](daisy/CMakeLists.txt)
 
-## Registry Integration
+### Model in an external repository
 
-Register the model in
-[src/model_registry.hpp](../src/model_registry.hpp):
+Models that cannot be included in this repository (e.g. GPL-licensed
+implementations) can live in a separate repository and be integrated as a
+submodule or a sibling clone.
 
-1. Add `#include "models/<name>/ladder_filter.hpp"`.
-2. Add the public model name to `model_names()`.
-3. Add a `dispatch_model()` branch that calls the model type.
+1. Clone or add the external model repository:
 
-The string in `model_names()` is the CLI name shown by `python -m testbench.run --list`
-and the CSV filename stem used by the case targets and `testbench.run`.
+   ```bash
+   git submodule add <url> lib/<name>
+   ```
+
+2. In the top-level `CMakeLists.txt`, point `DIRECTORY` at the external path
+   and call `testbench_register_model()` as usual:
+
+   ```cmake
+   testbench_register_model(
+     NAME      <name>
+     DIRECTORY lib/<name>
+     DEFAULT
+   )
+   ```
+
+   The external repository must contain a `CMakeLists.txt` and a
+   `ladder_filter.hpp` that satisfy the interface described above.
 
 ## Case Registration
 
-Adding a model library and registry entry is not enough to make the model run
-in the benchmark targets. Each case opts into its model list explicitly in the
-top-level [CMakeLists.txt](../CMakeLists.txt).
-
-Add the model name to the relevant `register_test_case(... MODELS ...)` and
-`register_plot_case(... MODELS ...)` calls:
+`testbench_register_model()` does not automatically add the model to any test
+case. Models without `DEFAULT` must be added explicitly by passing `MODELS` to
+`testbench_register_case()`:
 
 ```cmake
-register_test_case(NAME linear_frequency_response
-  MODELS spice ... <name>)
+testbench_register_case(NAME linear_frequency_response
+  MODELS spice huovilainen2004 <name>)
 ```
 
-Use `register_plot_case(... MODELS ...)` when a plot reuses CSVs from another
-case and still needs the model listed for legend/input ordering.
+Models with `DEFAULT` are included automatically in every
+`testbench_register_case()` call that omits `MODELS`.
+
+## Plot Style
+
+Add an entry in [testbench/plot/styles.py](../testbench/plot/styles.py) so the
+model appears in plots with a consistent colour and label:
+
+```python
+"<name>": {"label": "<Display Name>", "color": "<color>",
+            "linewidth": 0.8, "linestyle": "-"},
+```
+
+Also add the name to `MODEL_ORDER` in the same file to control its position in
+plot legends.
 
 ## Verification
 

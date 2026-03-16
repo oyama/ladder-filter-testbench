@@ -54,7 +54,7 @@
 
 #include "filter_ladder.h"
 
-namespace teensy_audio {
+namespace teensy_model {
 
 class LadderFilter {
 public:
@@ -132,4 +132,4 @@ private:
     int in_pos_ = 0;
 };
 
-}  // namespace teensy_audio
+}  // namespace teensy_model
