@@ -7,27 +7,58 @@
 //
 // Reference:
 //   V. Zavalishin, "The Art of VA Filter Design", rev. 2.1.2, 2020.
-//   §6.9 Transistor-cascade ladder (Fig. 6.31–6.33).
+//   PDF: https://www.native-instruments.com/fileadmin/ni_media/downloads/pdf/VAFilterDesign_2.1.2.pdf
+//   - Chapter 5, §5.1 "Analog model": Fig. 5.1 introduces the linear
+//     transistor 4-pole ladder.
+//   - Chapter 5, §5.3 "Digital model": equation (5.8) gives the linear TPT/ZDF
+//     solve for the feedback input u of the 4-pole ladder.
+//   - Chapter 6, §6.5 "Iterative methods": discusses iterative solution of
+//     nonlinear ZDF equations and explicitly notes that iteration count should
+//     be bounded in realtime use.
+//   - Chapter 6, §6.9 "Saturation in 1-pole filters", especially:
+//       * equation (6.25): nonlinear transistor-ladder 1-pole
+//       * Figures 6.30-6.33: nonlinear 1-pole, cascaded/optimized cascade,
+//         and the full nonlinear transistor ladder
+//       * the continuous-time nonlinear ladder equations printed immediately
+//         below Figure 6.33
+//   - Chapter 3, §§3.6-3.9: trapezoidal integration / bilinear transform /
+//     zero-delay feedback, used here to derive the implicit per-sample solve.
 //
 // Provenance:
 //   This is an original C++ implementation written from the equations in
-//   the book. Each integrator stage is driven by sat(y_{n-1}) − sat(y_n),
-//   where y_{-1} = u (filter input after feedback subtraction), and
-//   sat(v) = 2·VT·tanh(v / 2·VT) is the BJT saturation function with
-//   thermal voltage VT = 0.026 V, matching the SPICE reference circuit
-//   (.param VT=0.026). The book presents the model with plain tanh(v);
-//   the 2·VT scaling is applied here to match the physical voltage levels
-//   of the SPICE circuit.
+//   the book, not a copy of an upstream codebase. Relative to the book's
+//   presentation, this implementation makes the following integration choices:
+//   - The book writes the transistor nonlinearity as plain tanh(v). Here it is
+//     implemented as sat(v) = 2·VT·tanh(v / 2·VT) with VT = 0.026 V, so the
+//     saturator matches the voltage scale of the repository's SPICE reference
+//     circuit (.param VT=0.026).
+//   - The continuous-time equations printed below Fig. 6.33 are discretized
+//     with TPT / trapezoidal integration, producing an implicit 5-unknown
+//     nonlinear system per sample: feedback input u plus stage outputs y0..y3.
+//   - That nonlinear system is solved by Newton-Raphson with backtracking line
+//     search. This is an implementation choice for robust real-time solving;
+//     the book discusses iterative solution strategies in §6.5 but does not
+//     prescribe this exact solver structure for Fig. 6.33.
+//   - Failure modes are handled explicitly rather than hidden:
+//       * if line search finds no residual-reducing step, that Newton update
+//         is skipped for the current iteration (alpha = 0)
+//       * if Newton reaches MAX_NR_ITER without convergence, the previous
+//         sample's output/state are held for that sample
+//       * if Newton produces a non-finite iterate, all state is cleared and
+//         the current output is forced to 0
 //
 //   The nonlinear ZDF system (5 unknowns: u, y0..y3) is solved per sample
-//   by Newton-Raphson. The Jacobian of the F1..F4 sub-system is lower
-//   bidiagonal, enabling an O(N) forward substitution; δu is then resolved
-//   from F0 which couples u and y3 through the feedback gain r.
+//   by Newton-Raphson with backtracking line search. The Jacobian of the
+//   F1..F4 sub-system is lower bidiagonal, enabling an O(N) forward
+//   substitution; δu is then resolved from F0 which couples u and y3
+//   through the feedback gain r.
 //   The previous sample's solution is reused as the initial guess (warm
 //   start). After the TPT state update s_n = 2·y_n − s_{n-1}, the warm-
 //   start point does NOT generally satisfy F1..F4 for the new sample:
 //   F_k evaluates to −2·f·(sat(y_{k-1,n}) − sat(y_{k,n})), which is
 //   proportional to f and can be large near the Nyquist limit.
+//   The backtracking line search guards against step overshoot in this
+//   regime; it rarely triggers for fc < fs/4 in practice.
 //
 // Residuals (§6.9, bilinear discretisation):
 //   F0: u  − x + r·y3                          = 0
@@ -48,9 +79,9 @@ public:
     static constexpr double VT              = 0.026;        // BJT thermal voltage (matches SPICE .param VT=0.026)
     static constexpr double TWO_VT          = 2.0 * VT;    // saturation amplitude: sat(v) saturates at ±2VT
     static constexpr double INV_TWO_VT      = 1.0 / TWO_VT;// tanh argument scale: tanh(v · INV_TWO_VT) = tanh(v/2VT)
-    static constexpr float  MAX_RESONANCE_K = 4.5f;        // upper clamp; self-oscillation onset near 4.0
-    static constexpr int    MAX_NR_ITER     = 24;           // NR iteration cap; iteration count grows with f = tan(π·fc/fs)
-    static constexpr double NR_TOL          = 1.0e-12;     // per-residual convergence threshold
+    static constexpr float  MAX_RESONANCE_K = 4.5f;        // upper clamp used across the testbench; self-oscillation onset is near 4.0
+    static constexpr int    MAX_NR_ITER     = 24;           // practical cap: enough for the high-f / high-resonance cases exercised here without unbounded per-sample work
+    static constexpr double NR_TOL          = 1.0e-12;     // strict residual target in double precision; chosen to keep NR truncation well below audible/model-comparison error
 
     explicit LadderFilter(float sampling_rate)
         : sampling_rate_(sampling_rate) {
@@ -66,7 +97,7 @@ public:
     }
 
     void set_cutoff(float cutoff_hz) {
-        cutoff_hz_ = std::clamp(cutoff_hz, 1.0f, sampling_rate_ * 0.499f);
+        cutoff_hz_ = std::clamp(cutoff_hz, 0.0f, sampling_rate_ * 0.499f);
         update_coefficients();
     }
 
@@ -86,8 +117,9 @@ public:
         double y2 = y_prev_[2];
         double y3 = y_prev_[3];
 
+        bool converged = false;
         for (int iter = 0; iter < MAX_NR_ITER; ++iter) {
-            // t = tanh(v/2VT);  sat(v) = TWO_VT·t;  sat'(v) = 1 − t²
+            // t = tanh(v/2VT); sat(v) = TWO_VT·t; sat'(v) = 1 − t²
             const double tu = std::tanh(u  * INV_TWO_VT);
             const double t0 = std::tanh(y0 * INV_TWO_VT);
             const double t1 = std::tanh(y1 * INV_TWO_VT);
@@ -100,7 +132,13 @@ public:
             const double sp2 = 1.0 - t2 * t2;
             const double sp3 = 1.0 - t3 * t3;
 
-            // f·sat(v) = fv_·t  (fv_ = f·TWO_VT, precomputed in update_coefficients)
+            // Residual vector F(u, y0..y3) = 0 for the TPT-discretized ladder:
+            //   F0 = u  - x + r·y3
+            //   F1 = y0 - s0 - f·(sat(u)  - sat(y0))
+            //   F2 = y1 - s1 - f·(sat(y0) - sat(y1))
+            //   F3 = y2 - s2 - f·(sat(y1) - sat(y2))
+            //   F4 = y3 - s3 - f·(sat(y2) - sat(y3))
+            // with f·sat(v) = fv_·tanh(v/2VT), where fv_ = f·TWO_VT.
             const double res0 = u  - x + r_ * y3;
             const double res1 = y0 - s_[0] - fv_ * (tu - t0);
             const double res2 = y1 - s_[1] - fv_ * (t0 - t1);
@@ -108,23 +146,43 @@ public:
             const double res4 = y3 - s_[3] - fv_ * (t2 - t3);
 
             if (std::max({std::abs(res0), std::abs(res1), std::abs(res2),
-                          std::abs(res3), std::abs(res4)}) < NR_TOL)
+                          std::abs(res3), std::abs(res4)}) < NR_TOL) {
+                converged = true;
                 break;
+            }
 
-            // F1..F4 sub-system Jacobian: diagonal b_i = 1 + f·sp_{i-1},
-            // sub-diagonal c_{i+1} = −f·sp_{i-1} = 1 − b_i
-            const double b1 = 1.0 + f_ * sp0,  c2 = 1.0 - b1;
-            const double b2 = 1.0 + f_ * sp1,  c3 = 1.0 - b2;
-            const double b3 = 1.0 + f_ * sp2,  c4 = 1.0 - b3;
+            // Jacobian of [F1 F2 F3 F4]^T with respect to [y0 y1 y2 y3]^T:
+            //   b1 = dF1/dy0 = 1 + f·sat'(y0),  c2 = dF2/dy0 = -f·sat'(y0)
+            //   b2 = dF2/dy1 = 1 + f·sat'(y1),  c3 = dF3/dy1 = -f·sat'(y1)
+            //   b3 = dF3/dy2 = 1 + f·sat'(y2),  c4 = dF4/dy2 = -f·sat'(y2)
+            //   b4 = dF4/dy3 = 1 + f·sat'(y3)
+            //   a1 = dF1/du  = -f·sat'(u)
+            const double b1 = 1.0 + f_ * sp0;
+            const double c2 = -f_ * sp0;
+            const double b2 = 1.0 + f_ * sp1;
+            const double c3 = -f_ * sp1;
+            const double b3 = 1.0 + f_ * sp2;
+            const double c4 = -f_ * sp2;
             const double b4 = 1.0 + f_ * sp3;
-            const double a1 = -f_ * spu;  // ∂F1/∂u: coupling from u into stage 1
+            const double a1 = -f_ * spu;
 
-            // Forward substitution: δy_N = p_N + q_N·δu
-            const double ib1=1.0/b1, p1=-res1*ib1,             q1=-a1*ib1;
-            const double ib2=1.0/b2, p2=(-res2-c2*p1)*ib2,     q2=(-c2*q1)*ib2;
-            const double ib3=1.0/b3, p3=(-res3-c3*p2)*ib3,     q3=(-c3*q2)*ib3;
-            const double ib4=1.0/b4, p4=(-res4-c4*p3)*ib4,     q4=(-c4*q3)*ib4;
+            // Forward substitution in affine form:
+            //   δy_i = p_i + q_i·δu
+            const double ib1 = 1.0 / b1;
+            const double p1  = -res1 * ib1;
+            const double q1  = -a1 * ib1;
+            const double ib2 = 1.0 / b2;
+            const double p2  = (-res2 - c2 * p1) * ib2;
+            const double q2  = (-c2 * q1) * ib2;
+            const double ib3 = 1.0 / b3;
+            const double p3  = (-res3 - c3 * p2) * ib3;
+            const double q3  = (-c3 * q2) * ib3;
+            const double ib4 = 1.0 / b4;
+            const double p4  = (-res4 - c4 * p3) * ib4;
+            const double q4  = (-c4 * q3) * ib4;
 
+            // Linearized F0:
+            //   res0 + δu + r·δy3 = res0 + δu + r·(p4 + q4·δu) = 0
             const double du  = (-res0 - r_ * p4) / (1.0 + r_ * q4);
             const double dy0 = p1 + q1 * du;
             const double dy1 = p2 + q2 * du;
@@ -142,6 +200,18 @@ public:
             y3 += alpha * dy3;
         }
 
+        // Safety guards before writing back state.
+        // Non-finite: hard reset plus forced-zero output.
+        if (!std::isfinite(u)  || !std::isfinite(y0) || !std::isfinite(y1) ||
+            !std::isfinite(y2) || !std::isfinite(y3)) {
+            clear();
+            return 0.0f;
+        }
+        // Not converged within MAX_NR_ITER: keep previous state and output
+        // rather than committing an unreliable solution into the integrators.
+        if (!converged)
+            return static_cast<float>(y_prev_[3]);
+
         // TPT integrator state update: s_{n} = 2·y_{n} − s_{n-1}
         s_[0] = 2.0 * y0 - s_[0];
         s_[1] = 2.0 * y1 - s_[1];
@@ -158,8 +228,12 @@ public:
     }
 
 private:
-    // Backtracking line search: halve step until the max residual decreases.
-    // Returns alpha in (0, 1] to scale the Newton step (du, dy0..dy3).
+    // Backtracking line search: halve the Newton step until the max residual
+    // strictly decreases. Needed when the warm-start residuals are large
+    // (f = tan(π·fc/fs) >> 1, i.e. fc > fs/4), where a full Newton step
+    // can overshoot. Returns alpha in (0, 1] if an improving step is found,
+    // or 0.0 if none of the 8 candidates reduces the residual. The caller
+    // treats alpha = 0 as an explicit "skip this Newton update" condition.
     double backtrack(double x,
                      double u,  double y0, double y1, double y2, double y3,
                      double du, double dy0, double dy1, double dy2, double dy3,
@@ -183,10 +257,10 @@ private:
             const double nr4  = y3_t - s_[3] - fv_ * (t2_t - t3_t);
             if (std::max({std::abs(nr0), std::abs(nr1), std::abs(nr2),
                           std::abs(nr3), std::abs(nr4)}) < res_max)
-                break;
+                return alpha;
             alpha *= 0.5;
         }
-        return alpha;
+        return 0.0;  // no improving step found: caller skips this update
     }
 
     void update_coefficients() {
