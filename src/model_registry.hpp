@@ -16,9 +16,10 @@
 #include "models/daisy/ladder_filter.hpp"
 #include "models/daisy_io_scaled/ladder_filter.hpp"
 #include "models/zavalishin2012/ladder_filter.hpp"
+#include "models/faust/ladder_filter.hpp"
 
 inline std::vector<std::string_view> model_names() {
-    return {"huovilainen2004", "zavalishin2012", "dangelo2014", "juce", "teensy", "daisy", "mystran2012", "juce_io_scaled", "teensy_io_scaled", "daisy_io_scaled", "mystran2012_sat_scaled"};
+    return {"huovilainen2004", "zavalishin2012", "dangelo2014", "faust", "juce", "teensy", "daisy", "mystran2012", "juce_io_scaled", "teensy_io_scaled", "daisy_io_scaled", "mystran2012_sat_scaled"};
 }
 
 template <typename Fn>
@@ -65,6 +66,10 @@ void dispatch_model(std::string_view model_name, Fn&& fn) {
     }
     if (model_name == "zavalishin2012") {
         fn.template operator()<zavalishin2012::LadderFilter>("zavalishin2012");
+        return;
+    }
+    if (model_name == "faust") {
+        fn.template operator()<faust::LadderFilter>("faust");
         return;
     }
     throw std::runtime_error("Unknown model: " + std::string(model_name));

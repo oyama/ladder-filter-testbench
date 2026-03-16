@@ -7,6 +7,7 @@ MODEL_ORDER = [
     "huovilainen2004",
     "zavalishin2012",
     "dangelo2014",
+    "faust",
     "juce",
     "teensy",
     "daisy",
@@ -44,7 +45,13 @@ MODEL_STYLES = {
         "linewidth": 0.8,
         "linestyle": "-",
     },
-    # Library implementations — dash-dot lines
+    # Library implementations — dash-dot / dashed lines
+    "faust": {
+        "label": "FAUST ve.moogLadder",
+        "color": "mediumpurple",
+        "linewidth": 0.8,
+        "linestyle": "--",
+    },
     "juce": {
         "label": "JUCE",
         "color": cmap(3),

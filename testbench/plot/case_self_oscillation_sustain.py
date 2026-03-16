@@ -62,6 +62,14 @@ def default_output_path(build_dir):
     return build_dir / "results" / "self_oscillation_sustain" / "Figure_4.png"
 
 
+def find_divergence_time(df):
+    """Return the first time at which output_v is non-finite, or None."""
+    mask = ~np.isfinite(df["output_v"])
+    if mask.any():
+        return float(df.loc[mask, "time_s"].iloc[0])
+    return None
+
+
 def find_input_stop_time(df):
     """Return the last time at which |input_v| > 1% of its peak."""
     peak = df["input_v"].abs().max()
@@ -130,6 +138,18 @@ def run(args, root_dir, build_dir):
         )
         ax.axvline(x=t_stop, color="gray", linewidth=0.8, linestyle="--")
         ax.set_ylim(-0.02, 0.02)
+
+        t_div = find_divergence_time(df)
+        if t_div is not None:
+            ax.text(
+                0.5, 0.5,
+                f"diverged at {t_div:.3f} s",
+                transform=ax.transAxes,
+                ha="center", va="center",
+                fontsize=10, color="red",
+                bbox={"facecolor": "white", "edgecolor": "red",
+                      "alpha": 0.85, "pad": 3},
+            )
 
         ax.text(
             0.01,

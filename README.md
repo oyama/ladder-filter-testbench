@@ -79,6 +79,7 @@ The digital ladder-filters compared here include not only implementations with a
 | `teensy_io_scaled` | Teensy variant with input/output levels corrected to the analog voltage domain | 1 (input only) |
 | `daisy_io_scaled` | DaisySP variant with input/output levels corrected to the analog voltage domain | 1 (input only) |
 | `mystran2012_sat_scaled` | Mystran 2012 variant with saturator input level corrected to the analog operating point | 5 (input + 4 stages) |
+| `faust` | FAUST standard library `ve.moogLadder` — linear 4-pole TPT/ZDF ladder (no saturation) | 0 |
 
 The four variants (`juce_io_scaled`, `teensy_io_scaled`, `daisy_io_scaled`, `mystran2012_sat_scaled`) were created within this testbench.
 Names ending in `*_io_scaled` or `*_sat_scaled` denote these variants.
