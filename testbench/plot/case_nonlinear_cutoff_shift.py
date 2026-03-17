@@ -27,7 +27,8 @@ def add_arguments(parser):
         help="CSV file(s) with columns freq_hz, input_amp, gain_db",
     )
     parser.add_argument(
-        "--model-name",
+        "--model",
+        dest="model",
         nargs="+",
         default=None,
         help="model name(s), e.g. spice dangelo2014 juce",
@@ -160,10 +161,10 @@ def compute_metrics(dfs):
 
 def run(args, root_dir, build_dir):
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
-    model_names = args.model_name if args.model_name is not None else default_model_names()
+    model_names = args.model if args.model is not None else default_model_names()
 
     if len(input_files) != len(model_names):
-        raise ValueError("--input and --model-name must have the same number of entries")
+        raise ValueError("--input and --model must have the same number of entries")
 
     output_file = args.output if args.output is not None else default_output_path(build_dir)
     output_file.parent.mkdir(parents=True, exist_ok=True)

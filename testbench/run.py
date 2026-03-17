@@ -22,6 +22,7 @@ def parse_args():
     parser.add_argument("--case", help="case name")
     parser.add_argument(
         "--model",
+        dest="model",
         nargs="+",
         help="model names; optional @sampling-rate suffix is supported",
     )
@@ -145,7 +146,7 @@ def main():
         args.case,
         "--input",
         *inputs,
-        "--model-name",
+        "--model",
         *model_names,
     ]
     subprocess.run(plot_cmd, cwd=ROOT_DIR, check=True)

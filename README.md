@@ -234,7 +234,7 @@ C2 (65.41 Hz) sawtooth, cutoff 1000 Hz, resonance k = 0, 48 kHz.
 python -m testbench.audio
 
 # Specific models only
-python -m testbench.audio --models huovilainen2004 mystran2012_sat_scaled
+python -m testbench.audio --model huovilainen2004 mystran2012_sat_scaled
 
 # Force regeneration (including CSVs)
 python -m testbench.audio --force

@@ -49,7 +49,7 @@ def add_arguments(parser):
              "sampling_rate,num_samples,time_s,output_v",
     )
     parser.add_argument(
-        "--model-name", nargs="+", default=None,
+        "--model", dest="model", nargs="+", default=None,
         help="model name(s) matching --input order",
     )
     parser.add_argument(
@@ -318,10 +318,10 @@ def plot(input_files, model_names, output_path, args):
 
 def run(args, root_dir, build_dir):
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
-    model_names = args.model_name if args.model_name is not None else default_model_names()
+    model_names = args.model if args.model is not None else default_model_names()
 
     if len(input_files) != len(model_names):
-        raise ValueError("--input and --model-name must have the same number of entries")
+        raise ValueError("--input and --model must have the same number of entries")
 
     output_path = args.output if args.output is not None else default_output_path(build_dir)
 
