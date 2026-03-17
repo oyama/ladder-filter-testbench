@@ -1,5 +1,9 @@
 include(ExternalProject)
 
+# Bundled Csound is pinned to the stable 6.18.1 release, whose host API
+# version remains 6.0 across platforms.
+set(TESTBENCH_CSOUND_API_VERSION "6.0")
+
 # Csound cannot be integrated with a plain add_subdirectory() in this project.
 #
 # The upstream Csound build writes generated files relative to CMAKE_SOURCE_DIR
@@ -8,10 +12,10 @@ include(ExternalProject)
 # generated files leak into this repository's top-level tree.
 #
 # To keep the bundled submodule unmodified while avoiding those side effects,
-# the testbench stages lib/Csound into build/_deps/csound-src and configures it
-# as a separate CMake project via ExternalProject_Add(). This keeps Csound's
-# own generated files inside the build tree, while still exposing a normal
-# imported library target (Csound::Csound) to the rest of the testbench.
+# the testbench configures lib/Csound as a separate CMake project via
+# ExternalProject_Add(). This keeps Csound's own CMAKE_SOURCE_DIR rooted at the
+# submodule instead of the testbench, while still exposing a normal imported
+# library target (Csound::Csound) to the rest of the testbench.
 #
 # The top-level CMakeLists.txt intentionally keeps the integration surface small:
 #
@@ -19,27 +23,6 @@ include(ExternalProject)
 #
 # so the fact that Csound needs special handling remains visible, but the
 # platform-specific details stay confined to this helper.
-
-function(_testbench_csound_get_api_version out_var source_dir)
-  file(STRINGS "${source_dir}/CMakeLists.txt"
-       _api_line
-       REGEX "^set\\(APIVERSION \"[^\"]+\"\\)")
-  string(REGEX REPLACE "^set\\(APIVERSION \"([^\"]+)\"\\)$" "\\1"
-         _api_version
-         "${_api_line}")
-  if(NOT _api_version)
-    message(FATAL_ERROR "Unable to determine Csound APIVERSION from ${source_dir}/CMakeLists.txt")
-  endif()
-  set(${out_var} "${_api_version}" PARENT_SCOPE)
-endfunction()
-
-function(_testbench_csound_stage_source source_dir staged_dir)
-  # Recreate a clean staged source tree so Csound sees itself as the top-level
-  # project during configure/build.
-  file(REMOVE_RECURSE "${staged_dir}")
-  file(MAKE_DIRECTORY "${staged_dir}")
-  file(COPY "${source_dir}/" DESTINATION "${staged_dir}")
-endfunction()
 
 function(_testbench_csound_common_cmake_args out_var)
   # Build only the host API pieces needed by models/csound. This avoids
@@ -78,7 +61,7 @@ function(_testbench_csound_setup_imported_target api_version source_dir)
     add_library(Csound::Csound SHARED IMPORTED GLOBAL)
     set_target_properties(Csound::Csound PROPERTIES
       IMPORTED_LOCATION "${_library_path}"
-      INTERFACE_INCLUDE_DIRECTORIES "${source_dir}/include;${_header_dir}"
+      INTERFACE_INCLUDE_DIRECTORIES "${_header_dir};${source_dir}/include"
     )
   elseif(WIN32)
     set(_library_path "${CMAKE_BINARY_DIR}/lib/csound64.dll")
@@ -114,16 +97,14 @@ endfunction()
 
 function(testbench_csound_add_subdirectory directory)
   get_filename_component(_source_dir "${directory}" ABSOLUTE BASE_DIR "${CMAKE_SOURCE_DIR}")
-  set(_staged_source_dir "${CMAKE_BINARY_DIR}/_deps/csound-src")
   set(_build_dir "${CMAKE_BINARY_DIR}/_deps/csound-build")
+  set(_api_version "${TESTBENCH_CSOUND_API_VERSION}")
 
-  _testbench_csound_stage_source("${_source_dir}" "${_staged_source_dir}")
-  _testbench_csound_get_api_version(_api_version "${_source_dir}")
   _testbench_csound_common_cmake_args(_cmake_args)
   _testbench_csound_build_target_name(_build_target)
 
   ExternalProject_Add(testbench_csound_external
-    SOURCE_DIR "${_staged_source_dir}"
+    SOURCE_DIR "${_source_dir}"
     BINARY_DIR "${_build_dir}"
     UPDATE_COMMAND ""
     PATCH_COMMAND ""

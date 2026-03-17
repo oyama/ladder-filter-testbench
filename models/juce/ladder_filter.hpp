@@ -31,13 +31,13 @@ public:
     void set_cutoff(float cutoff_hz) {
         cutoff_hz_ = cutoff_hz;
         filter_.setCutoffFrequencyHz(cutoff_hz_);
-        flush_smoothing();
+        flush_parameter_smoothing();
     }
 
     void set_resonance(float resonance_k) {
         resonance_k_ = resonance_k / 4.5f;
         filter_.setResonance(resonance_k_);
-        flush_smoothing();
+        flush_parameter_smoothing();
     }
 
     float process(float x) {
@@ -63,11 +63,11 @@ private:
     std::array<float, 1> sample_{};
     juce::dsp::LadderFilter<float> filter_;
 
-    void flush_smoothing() {
-        constexpr int kFlushSamples = 48000;
-        for (int i = 0; i < kFlushSamples; ++i) {
-            process(0.0f);
-        }
+    void flush_parameter_smoothing() {
+        // JUCE's LadderFilter hard-codes a 50 ms parameter ramp internally.
+        // The testbench compares steady-state responses at fixed settings, so
+        // we collapse the smoother to its target instead of spending samples
+        // on a transient that is not part of the comparison target.
         filter_.reset();
     }
 
