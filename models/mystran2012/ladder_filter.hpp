@@ -8,7 +8,9 @@
 // Modifications for this testbench:
 //   - Wrapped in namespace mystran2012
 //   - Added set_cutoff() / set_resonance() / clear() interface
-//   - DSP core (process, tanhXdX) is unchanged from the original
+//   - Applies analog-domain 2*Vt scaling at the wrapper I/O so the saturator
+//     operates at the same level as the SPICE reference
+//   - DSP core (process, tanhXdX) is otherwise unchanged from the original
 //
 //// LICENSE TERMS: Copyright 2012 Teemu Voipio
 //
@@ -27,6 +29,10 @@ namespace mystran2012 {
 
 class LadderFilter {
 public:
+    static constexpr double VT             = 0.026;
+    static constexpr double TWO_VT         = 2.0 * VT;
+    static constexpr double INV_TWO_VT     = 1.0 / TWO_VT;
+
     static constexpr float MAX_RESONANCE_K = 4.5f;
 
     explicit LadderFilter(float sampling_rate)
@@ -52,6 +58,10 @@ public:
     }
 
     float process(float x) {
+        // Normalize the signal into the transistor pair's 2*Vt domain so the
+        // saturator operates at the same level as the SPICE reference.
+        x *= INV_TWO_VT;
+
         // input with half delay, for non-linearities
         double ih = 0.5 * (x + zi);
         zi = x;
@@ -85,7 +95,9 @@ public:
         s[2] += 2*f * (y1 - y2);
         s[3] += 2*f * (y2 - t4*y3);
 
-        return y3;
+        // Restore the output back to the external signal domain after running
+        // the ladder internally at the SPICE-matched saturation level.
+        return static_cast<float>(y3 * TWO_VT);
     }
 
 private:

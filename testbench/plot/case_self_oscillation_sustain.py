@@ -106,9 +106,16 @@ def run(args, root_dir, build_dir):
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
     n = len(model_names)
-    fig, axes = plt.subplots(n, 1, figsize=(10, 2.2 * n), sharex=True, dpi=200)
-    if n == 1:
-        axes = [axes]
+    ncols = 2
+    nrows = int(np.ceil(n / ncols))
+    fig, axes = plt.subplots(
+        nrows,
+        ncols,
+        figsize=(12.5, 2.0 * nrows),
+        sharex=True,
+        dpi=200,
+    )
+    axes = np.atleast_1d(axes).ravel()
 
     t_stop = None
 
@@ -120,7 +127,7 @@ def run(args, root_dir, build_dir):
         df = dfs[model_name]
         style = get_model_style(model_name)
         style["color"] = "black"
-        style["linewidth"] = 0.8
+        style["linewidth"] = 0.5
         style["linestyle"] = "-"
 
         if t_stop is None:
@@ -137,7 +144,7 @@ def run(args, root_dir, build_dir):
             linewidth=style["linewidth"],
             linestyle=style["linestyle"],
         )
-        ax.axvline(x=t_stop, color="gray", linewidth=0.8, linestyle="--")
+        ax.axvline(x=t_stop, color="gray", linewidth=0.5, linestyle="--")
         ax.set_ylim(-0.02, 0.02)
 
         t_div = find_divergence_time(df)
@@ -147,8 +154,8 @@ def run(args, root_dir, build_dir):
                 f"diverged at {t_div:.3f} s",
                 transform=ax.transAxes,
                 ha="center", va="center",
-                fontsize=10, color="red",
-                bbox={"facecolor": "white", "edgecolor": "red",
+                fontsize=10, color="black",
+                bbox={"facecolor": "white", "edgecolor": "black",
                       "alpha": 0.85, "pad": 3},
             )
 
@@ -164,11 +171,12 @@ def run(args, root_dir, build_dir):
         )
         ax.grid(True)
 
-    fig.supylabel("Output Voltage (V)")
-    axes[-1].set_xlabel("Time (s)")
+    for ax in axes[n:]:
+        ax.remove()
 
-    # Shared x-axis label at the top of the figure
-    plt.setp(axes[:-1], xlabel="")
+    fig.supylabel("Output Voltage (V)")
+    for ax in axes[max(0, n - ncols):n]:
+        ax.set_xlabel("Time (s)")
 
     caption = (
         "Fig. 4. Self-oscillation sustain after strong excitation. Measured "
@@ -191,7 +199,7 @@ def run(args, root_dir, build_dir):
         linespacing=1.5,
     )
 
-    plt.subplots_adjust(bottom=0.12, hspace=0.08)
+    plt.subplots_adjust(bottom=0.14, hspace=0.18, wspace=0.16)
     fig.savefig(output_file, dpi=200, bbox_inches="tight")
     print(f'wrote: {output_file}')
 

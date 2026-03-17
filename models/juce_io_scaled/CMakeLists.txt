@@ -1,4 +1,0 @@
-add_library(juce_io_scaled INTERFACE)
-target_include_directories(juce_io_scaled INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(juce_io_scaled INTERFACE juce::juce_dsp)
-target_compile_features(juce_io_scaled INTERFACE cxx_std_20)

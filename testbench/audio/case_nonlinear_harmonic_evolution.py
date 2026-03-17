@@ -30,11 +30,11 @@ MAX_OUTPUT_PEAK = 0.98   # global safety margin against clipping
 _RECORD_CYCLES = math.ceil(SEGMENT_S * FREQ_HZ) + 4   # 70 cycles ≈ 1.071 s
 _SHARED_INPUT_MARGIN_S = 0.25
 
-_TEENSY_MODELS = {"teensy", "teensy_io_scaled"}
+_TEENSY_MODELS = {"teensy"}
 
 
 def default_model_names():
-    return ["spice", "huovilainen2004", "dangelo2014", "juce_io_scaled", "daisy_io_scaled", "mystran2012_sat_scaled"]
+    return ["spice", "huovilainen2004", "dangelo2014", "juce", "daisy", "mystran2012"]
 
 
 # ── Paths ─────────────────────────────────────────────────────────────────────

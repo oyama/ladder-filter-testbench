@@ -59,6 +59,9 @@ namespace teensy_model {
 class LadderFilter {
 public:
     static constexpr float MAX_RESONANCE_K   = 4.5f;
+    static constexpr float VT                = 0.026f;
+    static constexpr float TWO_VT            = 2.0f * VT;
+    static constexpr float INV_TWO_VT        = 1.0f / TWO_VT;
     // Note: int16 transport clamps at ±1/INTERNAL_SCALE normalised units.
     // Scale factor applied before int16 conversion (and inverted on output).
     // Raises the effective resolution for small testbench signals.
@@ -91,12 +94,15 @@ public:
     // behind the input; the first 128 output samples are zero.
     float process(float x) {
         float y      = out_buf_[in_pos_];   // output from previous block
-        in_buf_[in_pos_++] = x;
+        // Normalize into the transistor pair's 2*Vt domain so Teensy's
+        // nonlinearity operates at the same level as the SPICE reference.
+        in_buf_[in_pos_++] = x * INV_TWO_VT;
         if (in_pos_ == AUDIO_BLOCK_SAMPLES) {
             flush_block();
             in_pos_ = 0;
         }
-        return y;
+        // Restore the external signal domain after the internally scaled run.
+        return y * TWO_VT;
     }
 
 private:

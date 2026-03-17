@@ -7,6 +7,9 @@ namespace juce_model {
 
 class LadderFilter {
 public:
+    static constexpr float VT         = 0.026f;
+    static constexpr float TWO_VT     = 2.0f * VT;
+    static constexpr float INV_TWO_VT = 1.0f / TWO_VT;
 
     explicit LadderFilter(float sampling_rate)
         : sampling_rate_(sampling_rate) {
@@ -38,15 +41,18 @@ public:
     }
 
     float process(float x) {
-        sample_[0] = x;
+        // Normalize into the transistor pair's 2*Vt domain so JUCE's saturator
+        // operates at the same level as the SPICE reference.
+        sample_[0] = x * INV_TWO_VT;
 
         float* channels[] = { sample_.data() };
         juce::dsp::AudioBlock<float> block(channels, 1, 0, 1);
         juce::dsp::ProcessContextReplacing<float> context(block);
         filter_.process(context);
 
-         // Cancel the hard-coded outputGain (1.2) in JUCE's LadderFilter
-        return sample_[0] / 1.2f;
+        // Cancel JUCE's hard-coded outputGain (1.2), then restore the external
+        // signal domain after running internally at the SPICE-matched level.
+        return (sample_[0] / 1.2f) * TWO_VT;
     }
 
 private:

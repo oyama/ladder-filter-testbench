@@ -2,7 +2,7 @@
 
 This directory contains the digital filter models compared by the testbench.
 It also contains comparison variants derived from an existing model, such as
-`*_io_scaled` and `*_sat_scaled`, when a specific implementation detail needs
+`*_sat_scaled`, when a specific implementation detail needs
 to be isolated and compared explicitly.
 
 Use a separate variant only when the comparison target is intentionally
@@ -63,6 +63,12 @@ different range or internal mapping, convert it inside `set_resonance()`.
 If the implementation has built-in passband compensation, extra drive, or a
 fixed output gain, neutralize that inside the model integration layer so the
 model is compared against the others on equal terms.
+
+Likewise, if the wrapped implementation expects a different internal signal
+scale than the SPICE reference, apply analog-domain I/O scaling so the
+saturator operates at a consistent level across models. Prefer doing this as
+part of the main wrapper instead of creating a separate variant, unless the
+point of the comparison is to isolate that scaling choice itself.
 
 Examples:
 

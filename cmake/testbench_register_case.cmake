@@ -95,7 +95,7 @@ function(testbench_register_case)
     COMMAND "${VENV_PYTHON}" -m testbench.plot
       --case "${TC_NAME}"
       --input ${all_input_paths}
-      --model-name ${all_model_names}
+      --model ${all_model_names}
     DEPENDS python_venv "case_${TC_NAME}"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     COMMENT "Generating plot for ${TC_NAME}"
@@ -124,7 +124,7 @@ function(testbench_register_plot_case)
     COMMAND "${VENV_PYTHON}" -m testbench.plot
       --case "${TC_NAME}"
       --input ${all_input_paths}
-      --model-name ${all_model_names}
+      --model ${all_model_names}
     DEPENDS python_venv "case_${TC_FROM}"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     COMMENT "Generating plot for ${TC_NAME}"

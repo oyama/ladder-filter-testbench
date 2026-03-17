@@ -22,18 +22,18 @@ MODEL_ORDER = [
     "spice",
     "huovilainen2004",
     "dangelo2014",
-    "juce_io_scaled",
-    "daisy_io_scaled",
-    "mystran2012_sat_scaled",
+    "juce",
+    "daisy",
+    "mystran2012",
 ]
 
 MODEL_LABELS = {
     "spice": "SPICE (reference)",
     "huovilainen2004": "Huovilainen 2004",
     "dangelo2014": "D'Angelo 2014",
-    "juce_io_scaled": "JUCE (I/O scaled)",
-    "daisy_io_scaled": "DaisySP (I/O scaled)",
-    "mystran2012_sat_scaled": "mystran 2012 (sat scaled)",
+    "juce": "JUCE",
+    "daisy": "DaisySP",
+    "mystran2012": "mystran 2012",
 }
 
 FREQ_HZ = 65.41
@@ -83,7 +83,7 @@ def parse_args() -> argparse.Namespace:
         help="output MP4 path",
     )
     parser.add_argument(
-        "--models",
+        "--model",
         nargs="+",
         default=MODEL_ORDER,
         help="model stems to include, in playback order",
@@ -344,7 +344,7 @@ def build_filter(segment_paths: list[Path], model_names: list[str | None], width
 def main() -> int:
     args = parse_args()
 
-    audio_paths = [args.audio_dir / f"{model}.wav" for model in args.models]
+    audio_paths = [args.audio_dir / f"{model}.wav" for model in args.model]
     missing = [path for path in audio_paths if not path.exists()]
     if missing:
         for path in missing:
@@ -384,10 +384,10 @@ def main() -> int:
 
         segment_paths: list[Path] = [lead_silence_path]
         model_names: list[str | None] = [None]
-        for index, (model_name, audio_path) in enumerate(zip(args.models, prepared_audio_paths)):
+        for index, (model_name, audio_path) in enumerate(zip(args.model, prepared_audio_paths)):
             segment_paths.append(audio_path)
             model_names.append(model_name)
-            is_last = index == len(args.models) - 1
+            is_last = index == len(args.model) - 1
             segment_paths.append(trail_silence_path if is_last else silence_path)
             model_names.append(None)
         segment_paths.append(references_path)

@@ -28,8 +28,8 @@ One clip is generated per model; differences between clips reflect differences
 in saturation structure.
 
 <!-- TODO: insert audio player / download links for
-     huovilainen2004.wav, juce_io_scaled.wav,
-     daisy_io_scaled.wav, mystran2012_sat_scaled.wav, spice.wav -->
+     huovilainen2004.wav, juce.wav,
+     daisy.wav, mystran2012.wav, spice.wav -->
 
 ## Hypothesis
 
@@ -53,11 +53,14 @@ CPU cost, UI behaviour, real-time parameter modulation, plugin integration, and 
 
 3. Differences in nonlinear behaviour are strongly influenced by saturation level management and structure.
    To reproduce nonlinear behaviour and timbre close to the analog reference, it matters both at what level the saturators operate and how they are structurally arranged.
-   The `io_scaled` and `sat_scaled` variants apply the signal-level corrections
-   necessary to operate the saturators at the level implied by the analog circuit.
+   The testbench wrappers normalize input/output level where needed so that the
+   saturators operate at a consistent level relative to the analog reference.
+   In practice this means mapping external testbench signals into the analog
+   ladder's `2*Vt`-scale domain before the nonlinear stages, then mapping the
+   output back into the common external voltage domain.
    These are principled corrections to the operating point, not empirical fits to
-   the SPICE output.  A controlled comparison between `mystran2012` and
-   `mystran2012_sat_scaled` shows that the saturator operating point alone can
+   the SPICE output. A controlled comparison against the unscaled Mystran 2012
+   implementation showed that the saturator operating point alone can
    materially change nonlinear behaviour and timbre relative to the SPICE reference
    (see [Models](#models) for the full list of implementations and their variants).
 
@@ -65,29 +68,25 @@ CPU cost, UI behaviour, real-time parameter modulation, plugin integration, and 
 
 The digital ladder-filters compared here include not only implementations with an explicit ladder structure, but also implementations that approximate the behaviour of the Moog ladder filter.
 
+For consistency, wrapper integrations apply analog-domain I/O scaling when the
+underlying implementation expects a different internal signal scale than the
+SPICE reference. This keeps the compared models on a shared saturation-level
+basis without changing their internal DSP structure.
+
 | Model | Algorithm | Saturator stages |
 |-------|-----------|-----------------|
 | `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) |
 | `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) |
 | `zavalishin2012` | Zavalishin TPT/ZDF transistor-cascade (*The Art of VA Filter Design*, 2012) | 5 (input + 4 stages) |
 | `dangelo2014` | D'Angelo & Välimäki (IEEE/ACM TASLP 2014) | 5 (input + 4 stages) |
-| `juce` | JUCE `dsp::LadderFilter` | 2 (input + feedback) |
-| `teensy` | Teensy `AudioFilterLadder` (HNM port) | 1 (input only) |
-| `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) |
-| `csound` | Huovilainen-style nonlinear ladder (`moogladder` opcode) | 5 (input + 4 stages) |
-| `mystran2012` | Mystran "Cheap non-linear zero-delay filters" | 5 (input + 4 stages) |
-| `juce_io_scaled` | JUCE variant with input/output levels corrected to the analog voltage domain | 2 (input + feedback) |
-| `teensy_io_scaled` | Teensy variant with input/output levels corrected to the analog voltage domain | 1 (input only) |
-| `daisy_io_scaled` | DaisySP variant with input/output levels corrected to the analog voltage domain | 1 (input only) |
-| `mystran2012_sat_scaled` | Mystran 2012 variant with saturator input level corrected to the analog operating point | 5 (input + 4 stages) |
+| `juce` | JUCE `dsp::LadderFilter` with analog-domain I/O scaling | 2 (input + feedback) |
+| `teensy` | Teensy `AudioFilterLadder` (HNM port) with analog-domain I/O scaling | 1 (input only) |
+| `daisy` | DaisySP `LadderFilter` (HNM port) with analog-domain I/O scaling | 1 (input only) |
+| `csound` | Huovilainen-style nonlinear ladder (`moogladder` opcode) with analog-domain I/O scaling | 5 (input + 4 stages) |
+| `mystran2012` | Mystran "Cheap non-linear zero-delay filters" with analog-domain I/O scaling | 5 (input + 4 stages) |
 | `faust` | FAUST standard library `ve.moogLadder` — linear 4-pole TPT/ZDF ladder (no saturation) | 0 |
 
 The `csound` model is built from the bundled `lib/Csound` submodule rather than a host-installed Csound package.
-
-The four variants (`juce_io_scaled`, `teensy_io_scaled`, `daisy_io_scaled`, `mystran2012_sat_scaled`) were created within this testbench.
-Names ending in `*_io_scaled` or `*_sat_scaled` denote these variants.
-They apply the signal-level corrections necessary for the saturators to operate at the level implied by the analog circuit.
-The rationale is discussed in [Key Findings](#key-findings).
 
 ## Test Cases
 
@@ -115,13 +114,13 @@ input level handling is part of the model behaviour being compared.
 
 In quantitative terms, the linear domain differences are modest: cutoff accuracy
 is within 2 cents RMSE for the lowest-error implementations (`dangelo2014`,
-`zavalishin2012`, `mystran2012_sat_scaled`) and below 50 cents for most others.
+`zavalishin2012`, `mystran2012`) and below 50 cents for most others.
 Nonlinear differences are far larger: resonance peak shift under large-signal
 input ranges from 5 cents RMSE (`huovilainen2004`) to over 400 cents
-(`juce_io_scaled`).
+(`juce`).
 H2–H5 harmonic spectrum RMSE vs SPICE ranges from under 1 dB
-(`huovilainen2004`, `mystran2012_sat_scaled`) to over 25 dB
-(`teensy_io_scaled`).
+(`huovilainen2004`, `mystran2012`) to over 25 dB
+(`teensy`).
 
 Representative metrics vs SPICE for the default comparison models:
 
@@ -130,10 +129,10 @@ Representative metrics vs SPICE for the default comparison models:
 | `huovilainen2004` | 18.965 | 4.727 | 1.653 |
 | `zavalishin2012` | 1.702 | 10.848 | 2.176 |
 | `dangelo2014` | 1.500 | 26.563 | 2.246 |
-| `juce_io_scaled` | 9.767 | 426.779 | 14.686 |
-| `teensy_io_scaled` | 47.186 | 244.054 | 21.470 |
-| `daisy_io_scaled` | 15.216 | 125.201 | 8.862 |
-| `mystran2012_sat_scaled` | 1.728 | 12.480 | 2.005 |
+| `juce` | 9.767 | 426.779 | 14.686 |
+| `teensy` | 47.186 | 244.054 | 21.470 |
+| `daisy` | 15.216 | 125.201 | 8.862 |
+| `mystran2012` | 1.728 | 12.480 | 2.005 |
 
 These values are representative rather than exhaustive.
 Full per-case results are in the [Metrics Report](#quantitative-metrics-report).
@@ -234,7 +233,7 @@ C2 (65.41 Hz) sawtooth, cutoff 1000 Hz, resonance k = 0, 48 kHz.
 python -m testbench.audio
 
 # Specific models only
-python -m testbench.audio --model huovilainen2004 mystran2012_sat_scaled
+python -m testbench.audio --model huovilainen2004 mystran2012
 
 # Force regeneration (including CSVs)
 python -m testbench.audio --force

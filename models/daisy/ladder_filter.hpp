@@ -34,6 +34,9 @@ namespace daisy {
 class LadderFilter {
 public:
     static constexpr float MAX_RESONANCE_K = 4.5f;
+    static constexpr float VT              = 0.026f;
+    static constexpr float TWO_VT          = 2.0f * VT;
+    static constexpr float INV_TWO_VT      = 1.0f / TWO_VT;
 
     explicit LadderFilter(float sampling_rate) : sampling_rate_(sampling_rate) {
         init();
@@ -53,7 +56,9 @@ public:
     }
 
     float process(float x) {
-        return filter_.Process(x);
+        // Normalize into the transistor pair's 2*Vt domain so DaisySP's
+        // nonlinearity operates at the same level as the SPICE reference.
+        return filter_.Process(x * INV_TWO_VT) * TWO_VT;
     }
 
 private:
