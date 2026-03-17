@@ -80,3 +80,21 @@ THE SOFTWARE.
 
 JUCE is used as a submodule and is subject to its own license terms.
 See `lib/JUCE/LICENSE.md`.
+
+### Csound integration
+
+The Csound wrapper and build integration in this repository are original code
+written for this project and are released under the MIT License. This includes:
+
+- `models/csound/ladder_filter.hpp`
+- `models/csound/CMakeLists.txt`
+- `cmake/testbench_csound.cmake`
+
+These files wrap and link against the bundled `lib/Csound` submodule, but they
+do not copy Csound source code into the repository's model implementation.
+
+Csound itself is a separate third-party dependency and is licensed under the
+GNU Lesser General Public License, version 2.1. See:
+
+- `lib/Csound/COPYING`
+- `lib/Csound/README.md`

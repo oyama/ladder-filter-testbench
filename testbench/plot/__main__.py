@@ -16,6 +16,11 @@ def _configure_matplotlib_backend(argv):
     if "--show" not in argv:
         os.environ.setdefault("MPLBACKEND", "Agg")
 
+        # Force the backend before any case module can import pyplot.
+        import matplotlib
+
+        matplotlib.use("Agg", force=True)
+
 
 def load_case_module(case_name):
     module_name = f"testbench.plot.case_{case_name}"

@@ -1,13 +1,22 @@
 cmake_minimum_required(VERSION 3.22)
-project(ladder_filter_testbench LANGUAGES CXX)
+project(ladder_filter_testbench LANGUAGES C CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 
 include(cmake/python_venv.cmake)
+include(cmake/testbench_csound.cmake)
 include(cmake/testbench_register_case.cmake)
 include(cmake/testbench_register_model.cmake)
 
 add_subdirectory(lib/JUCE)
+
+# Build the bundled Csound host API with only the pieces needed by the
+# testbench, then normalize its platform-dependent target name.
+testbench_csound_configure_options()
+add_subdirectory(lib/Csound EXCLUDE_FROM_ALL)
+testbench_csound_setup_alias()
+testbench_csound_ensure_plugin_dir()
 
 # spice is not a digital model; it seeds the default list before testbench_register_model() calls.
 set(TESTBENCH_DEFAULT_MODELS spice)
@@ -19,6 +28,10 @@ testbench_register_model(NAME faust                   DEFAULT  TARGET faust_mode
 testbench_register_model(NAME juce                    NAMESPACE juce_model   TARGET juce_model)
 testbench_register_model(NAME teensy                  NAMESPACE teensy_model TARGET teensy_model)
 testbench_register_model(NAME daisy                                          TARGET daisy_model)
+testbench_register_model(NAME csound
+                         DEFAULT
+                         NAMESPACE csound_model
+                         TARGET csound_model)
 testbench_register_model(NAME mystran2012)
 testbench_register_model(NAME juce_io_scaled)
 testbench_register_model(NAME teensy_io_scaled        DEFAULT  DEFAULT_SAMPLING_RATE 44100)

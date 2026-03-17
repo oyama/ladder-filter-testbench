@@ -1,6 +1,6 @@
-import matplotlib.pyplot as plt
+import matplotlib as mpl
 
-cmap = plt.cm.tab10
+cmap = mpl.colormaps["tab10"]
 
 MODEL_ORDER = [
     "spice",
@@ -11,6 +11,7 @@ MODEL_ORDER = [
     "juce",
     "teensy",
     "daisy",
+    "csound",
     "mystran2012",
     "juce_io_scaled",
     "teensy_io_scaled",
@@ -70,36 +71,42 @@ MODEL_STYLES = {
         "linewidth": 0.8,
         "linestyle": "-.",
     },
+    "csound": {
+        "label": "Csound (moogladder)",
+        "color": cmap(6),
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
     # Forum-post models — dotted lines
     "mystran2012": {
         "label": "Mystran 2012",
-        "color": cmap(6),
+        "color": cmap(7),
         "linewidth": 0.8,
         "linestyle": ":",
     },
     # Scaled variants of library implementations — dash-dot lines
     "juce_io_scaled": {
         "label": "JUCE (I/O scaled)",
-        "color": cmap(7),
+        "color": cmap(8),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
     "teensy_io_scaled": {
         "label": "Teensy (I/O scaled)",
-        "color": cmap(8),
+        "color": cmap(9),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
     "daisy_io_scaled": {
         "label": "Daisy (I/O scaled)",
-        "color": cmap(9),
+        "color": cmap(0),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
     # Scaled variant of forum-post model — dotted, same colour as base
     "mystran2012_sat_scaled": {
         "label": "Mystran 2012 (sat scaled)",
-        "color": cmap(6),
+        "color": cmap(7),
         "linewidth": 0.8,
         "linestyle": ":",
     },

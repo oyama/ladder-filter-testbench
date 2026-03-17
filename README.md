@@ -72,14 +72,17 @@ The digital ladder-filters compared here include not only implementations with a
 | `zavalishin2012` | Zavalishin TPT/ZDF transistor-cascade (*The Art of VA Filter Design*, 2012) | 5 (input + 4 stages) |
 | `dangelo2014` | D'Angelo & Välimäki (IEEE/ACM TASLP 2014) | 5 (input + 4 stages) |
 | `juce` | JUCE `dsp::LadderFilter` | 2 (input + feedback) |
-| `teensy` | Teensy Audio Library `AudioFilterLadder` (HNM port) | 1 (input only) |
+| `teensy` | Teensy `AudioFilterLadder` (HNM port) | 1 (input only) |
 | `daisy` | DaisySP `LadderFilter` (HNM port) | 1 (input only) |
+| `csound` | Huovilainen-style nonlinear ladder (`moogladder` opcode) | 5 (input + 4 stages) |
 | `mystran2012` | Mystran "Cheap non-linear zero-delay filters" | 5 (input + 4 stages) |
 | `juce_io_scaled` | JUCE variant with input/output levels corrected to the analog voltage domain | 2 (input + feedback) |
 | `teensy_io_scaled` | Teensy variant with input/output levels corrected to the analog voltage domain | 1 (input only) |
 | `daisy_io_scaled` | DaisySP variant with input/output levels corrected to the analog voltage domain | 1 (input only) |
 | `mystran2012_sat_scaled` | Mystran 2012 variant with saturator input level corrected to the analog operating point | 5 (input + 4 stages) |
 | `faust` | FAUST standard library `ve.moogLadder` — linear 4-pole TPT/ZDF ladder (no saturation) | 0 |
+
+The `csound` model is built from the bundled `lib/Csound` submodule rather than a host-installed Csound package.
 
 The four variants (`juce_io_scaled`, `teensy_io_scaled`, `daisy_io_scaled`, `mystran2012_sat_scaled`) were created within this testbench.
 Names ending in `*_io_scaled` or `*_sat_scaled` denote these variants.
