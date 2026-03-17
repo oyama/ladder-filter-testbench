@@ -101,6 +101,7 @@ Each case is designed to examine one aspect of linear-domain frequency behaviour
 | `nonlinear_cutoff_shift` | Cutoff frequency shift under large-signal input |
 | `nonlinear_harmonic_spectra` | Harmonic spectra via Farina (2000) ESS deconvolution |
 | `nonlinear_harmonic_evolution` | Harmonic evolution vs input amplitude and resonance |
+| `nonlinear_cutoff_sweep` | Harmonic evolution during a high-resonance cut-off sweep |
 
 ## Representative Metrics
 
@@ -220,6 +221,10 @@ To add a new digital ladder-filter implementation, see
 `testbench.audio` generates WAV files that let you hear the timbral changes
 that the nonlinear harmonic evolution plots show visually.
 
+Available audio cases:
+- `nonlinear_harmonic_evolution` (default)
+- `nonlinear_cutoff_sweep`
+
 Each WAV contains five amplitude levels of a sawtooth input (0.001–0.390 V,
 linearly spaced in the SPICE voltage domain) passed through the ladder filter.
 The fundamental (H1) is held constant across segments so that harmonic
@@ -229,17 +234,20 @@ Default parameters match the `nonlinear_harmonic_evolution` test case:
 C2 (65.41 Hz) sawtooth, cutoff 1000 Hz, resonance k = 0, 48 kHz.
 
 ```bash
-# Generate audio for the four representative models
+# Generate default audio demos for nonlinear_harmonic_evolution
 python -m testbench.audio
 
 # Specific models only
 python -m testbench.audio --model huovilainen2004 mystran2012
 
+# Generate the resonant cut-off sweep audio demo
+python -m testbench.audio --case nonlinear_cutoff_sweep --model spice csound daisy
+
 # Force regeneration (including CSVs)
 python -m testbench.audio --force
 ```
 
-WAV files are written to `build/audio/`.
+WAV files are written to `build/audio/`, with per-case subdirectories where needed.
 
 ## Limitations
 

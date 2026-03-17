@@ -37,6 +37,10 @@ def ensure_dirs():
     """
     TMP_DIR.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT_DIR / "models" / "spice" / "ladder_filter_core.cir", TMP_DIR / "ladder_filter_core.cir")
+    shutil.copy2(
+        ROOT_DIR / "models" / "spice" / "ladder_filter_core_cutoff_sweep.cir",
+        TMP_DIR / "ladder_filter_core_cutoff_sweep.cir",
+    )
 
 
 def load_case_module(case_name):

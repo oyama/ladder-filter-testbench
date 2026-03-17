@@ -44,6 +44,7 @@ testbench_register_case(NAME linear_cutoff_accuracy)
 testbench_register_case(NAME linear_resonance_gain)
 testbench_register_case(NAME self_oscillation_sustain)
 testbench_register_case(NAME nonlinear_cutoff_shift)
+testbench_register_case(NAME nonlinear_cutoff_sweep)
 testbench_register_case(NAME nonlinear_harmonic_spectra)
 testbench_register_case(NAME nonlinear_harmonic_evolution)
 
@@ -53,6 +54,7 @@ add_custom_target(plots DEPENDS
   case_linear_resonance_gain_plot
   case_self_oscillation_sustain_plot
   case_nonlinear_cutoff_shift_plot
+  case_nonlinear_cutoff_sweep_plot
   case_nonlinear_harmonic_spectra_plot
   case_nonlinear_harmonic_evolution_plot
 )
@@ -68,6 +70,7 @@ add_custom_target(report
     case_linear_resonance_gain
     case_self_oscillation_sustain
     case_nonlinear_cutoff_shift
+    case_nonlinear_cutoff_sweep
     case_nonlinear_harmonic_spectra
     case_nonlinear_harmonic_evolution
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"

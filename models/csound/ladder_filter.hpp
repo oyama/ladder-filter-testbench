@@ -31,11 +31,11 @@ inline constexpr const char* ORCHESTRA_TEMPLATE =
     "nchnls = 1\n"
     "nchnls_i = 1\n"
     "0dbfs = 1\n"
+    "gkcutoff chnexport \"cutoff_hz\", 3\n"
+    "gkres chnexport \"resonance_k\", 3\n"
     "instr 1\n"
     "  ain inch 1\n"
-    "  kcutoff init p4\n"
-    "  kres init p5\n"
-    "  aout moogladder ain, kcutoff, kres\n"
+    "  aout moogladder ain, gkcutoff, gkres\n"
     "  out aout\n"
     "endin\n";
 
@@ -71,13 +71,13 @@ public:
     }
 
     void set_cutoff(float cutoff_hz) {
-        stop_active_instrument();
         cutoff_hz_ = cutoff_hz;
+        update_control_channel("cutoff_hz", cutoff_hz_);
     }
 
     void set_resonance(float resonance_k) {
-        stop_active_instrument();
         resonance_k_ = resonance_k / 4.0f;
+        update_control_channel("resonance_k", resonance_k_);
     }
 
     float process(float x) {
@@ -151,6 +151,8 @@ private:
             throw std::runtime_error("csoundStart failed");
         }
         instrument_started_ = false;
+        update_control_channel("cutoff_hz", cutoff_hz_);
+        update_control_channel("resonance_k", resonance_k_);
     }
 
     void reset_engine() {
@@ -182,15 +184,12 @@ private:
             return;
         }
 
-        // Start a fresh indefinite instance with cutoff/resonance in p4/p5.
-        MYFLT pfields[] = {
-            MYFLT{1.0},
-            MYFLT{0.0},
-            MYFLT{-1.0},
-            static_cast<MYFLT>(cutoff_hz_),
-            static_cast<MYFLT>(resonance_k_),
-        };
-        if (csoundScoreEvent(csound_.get(), 'i', pfields, 5) != 0) {
+        update_control_channel("cutoff_hz", cutoff_hz_);
+        update_control_channel("resonance_k", resonance_k_);
+
+        // Keep one indefinite instrument alive and move parameters via channels.
+        MYFLT pfields[] = {MYFLT{1.0}, MYFLT{0.0}, MYFLT{-1.0}};
+        if (csoundScoreEvent(csound_.get(), 'i', pfields, 3) != 0) {
             throw std::runtime_error("csoundScoreEvent failed while starting instrument");
         }
         instrument_started_ = true;
@@ -209,6 +208,10 @@ private:
         if (csoundSetOption(csound_.get(), option) != 0) {
             throw std::runtime_error(std::string("csoundSetOption failed: ") + option);
         }
+    }
+
+    void update_control_channel(const char* name, float value) {
+        csoundSetControlChannel(csound_.get(), name, static_cast<MYFLT>(value));
     }
 
 };

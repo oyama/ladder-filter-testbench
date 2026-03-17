@@ -10,6 +10,7 @@
 #include "tests/case_linear_cutoff_accuracy.hpp"
 #include "tests/case_self_oscillation_sustain.hpp"
 #include "tests/case_nonlinear_cutoff_shift.hpp"
+#include "tests/case_nonlinear_cutoff_sweep.hpp"
 #include "tests/case_nonlinear_harmonic_spectra.hpp"
 #include "tests/case_nonlinear_harmonic_evolution.hpp"
 
@@ -17,7 +18,8 @@ inline std::vector<std::string_view> case_names() {
     return {"linear_frequency_response", "linear_cutoff_accuracy",
             "linear_resonance_gain",
             "self_oscillation_sustain",
-            "nonlinear_cutoff_shift", "nonlinear_harmonic_spectra",
+            "nonlinear_cutoff_shift", "nonlinear_cutoff_sweep",
+            "nonlinear_harmonic_spectra",
             "nonlinear_harmonic_evolution"};
 }
 
@@ -41,6 +43,10 @@ void dispatch_case(std::string_view case_name, Fn&& fn) {
     }
     if (case_name == "nonlinear_cutoff_shift") {
         fn.template operator()<nonlinear_cutoff_shift::Case>("nonlinear_cutoff_shift");
+        return;
+    }
+    if (case_name == "nonlinear_cutoff_sweep") {
+        fn.template operator()<nonlinear_cutoff_sweep::Case>("nonlinear_cutoff_sweep");
         return;
     }
     if (case_name == "nonlinear_harmonic_spectra") {

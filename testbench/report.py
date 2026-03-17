@@ -22,6 +22,7 @@ from testbench.plot import (
     case_linear_resonance_gain,
     case_self_oscillation_sustain,
     case_nonlinear_cutoff_shift,
+    case_nonlinear_cutoff_sweep,
     case_nonlinear_harmonic_spectra,
     case_nonlinear_harmonic_evolution,
 )
@@ -37,6 +38,8 @@ _CASES = [
      "Self-oscillation RMS amplitude after excitation (final 0.5 s)"),
     ("nonlinear_cutoff_shift",      case_nonlinear_cutoff_shift,
      "Resonance peak frequency deviation vs SPICE (cents)"),
+    ("nonlinear_cutoff_sweep",      case_nonlinear_cutoff_sweep,
+     "H2–H9 per-harmonic RMSE vs SPICE over swept cut-off frequency (dB)"),
     ("nonlinear_harmonic_spectra",  case_nonlinear_harmonic_spectra,
      "H2–H9 per-harmonic RMSE vs SPICE (dB)"),
     ("nonlinear_harmonic_evolution", case_nonlinear_harmonic_evolution,
