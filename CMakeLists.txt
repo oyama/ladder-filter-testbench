@@ -26,6 +26,7 @@ testbench_register_model(NAME juce NAMESPACE juce_model TARGET juce_model)
 testbench_register_model(NAME teensy DEFAULT NAMESPACE teensy_model TARGET teensy_model DEFAULT_SAMPLING_RATE 44100)
 testbench_register_model(NAME daisy DEFAULT TARGET daisy_model)
 testbench_register_model(NAME mystran2012 DEFAULT)
+testbench_register_model(NAME vcvrack DEFAULT TARGET vcvrack_model)
 
 # Generate src/model_registry.hpp in the build tree.
 generate_model_registry()
@@ -39,14 +40,14 @@ target_include_directories(testbench PRIVATE
 target_link_libraries(testbench PRIVATE ${TESTBENCH_MODULE_TARGETS})
 target_compile_features(testbench PRIVATE cxx_std_20)
 
-testbench_register_case(NAME linear_frequency_response)
-testbench_register_case(NAME linear_cutoff_accuracy)
+testbench_register_case(NAME linear_frequency_response  SAMPLING_RATE 192000)
+testbench_register_case(NAME linear_cutoff_accuracy     SAMPLING_RATE 192000)
 testbench_register_case(NAME linear_resonance_gain)
-testbench_register_case(NAME self_oscillation_sustain)
-testbench_register_case(NAME nonlinear_cutoff_shift)
-testbench_register_case(NAME nonlinear_cutoff_sweep)
+testbench_register_case(NAME self_oscillation_sustain   SAMPLING_RATE 192000)
+testbench_register_case(NAME nonlinear_cutoff_shift     SAMPLING_RATE 192000)
+testbench_register_case(NAME nonlinear_cutoff_sweep     SAMPLING_RATE 192000)
 testbench_register_case(NAME nonlinear_harmonic_spectra)
-testbench_register_case(NAME nonlinear_harmonic_evolution)
+testbench_register_case(NAME nonlinear_harmonic_evolution SAMPLING_RATE 192000)
 
 add_custom_target(plots DEPENDS
   case_linear_frequency_response_plot

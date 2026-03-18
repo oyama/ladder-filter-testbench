@@ -224,7 +224,7 @@ def run(args, root_dir, build_dir):
         "parameter. The measured Q factor is estimated as Q = fc / delta f, "
         "where fc is the measured cut-off frequency and delta f is the "
         "half-power bandwidth, with resonance k = 2.0 and sampling rate "
-        "48 kHz."
+        "192 kHz."
     )
 
     plt.figtext(

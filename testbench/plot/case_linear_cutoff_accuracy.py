@@ -222,7 +222,7 @@ def run(args, root_dir, build_dir):
         "Fig. 2. Measured cut-off frequency versus natural cut-off "
         "frequency parameter. The measured cut-off frequency is taken as "
         "the upper half-power crossing relative to the resonance peak, "
-        "with resonance k = 2.0 and sampling rate 48 kHz."
+        "with resonance k = 2.0 and sampling rate 192 kHz."
     )
 
     plt.figtext(

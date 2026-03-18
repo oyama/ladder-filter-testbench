@@ -24,6 +24,9 @@ template<typename T>
 concept HasResonanceKs = requires(T c, float f) { c.resonance_ks = std::vector<float>{f}; };
 
 template<typename T>
+concept HasResonanceK = requires(T c, float f) { c.resonance_k = f; };
+
+template<typename T>
 concept HasInputCsv = requires(T c, std::string s) { c.input_csv = s; };
 
 template<typename T>
@@ -120,6 +123,9 @@ int main(int argc, char** argv) {
             if constexpr (HasResonanceKs<typename CaseNS::Config>)
                 if (resonance_k_override >= 0.0f)
                     config.resonance_ks = {resonance_k_override};
+            if constexpr (HasResonanceK<typename CaseNS::Config>)
+                if (resonance_k_override >= 0.0f)
+                    config.resonance_k = resonance_k_override;
             if constexpr (HasResizeAmps<typename CaseNS::Config>)
                 if (n_amps_override > 0)
                     config.resize_amps(static_cast<std::size_t>(n_amps_override));

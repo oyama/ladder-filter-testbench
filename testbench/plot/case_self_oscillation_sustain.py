@@ -181,7 +181,7 @@ def run(args, root_dir, build_dir):
     caption = (
         "Fig. 4. Self-oscillation sustain after strong excitation. Measured "
         "with a deliberately strong 1-V, 1-s, 1570.8-Hz sine input at cutoff "
-        "1 kHz, resonance k = 4.3, and sampling rate 96 kHz, followed by a "
+        "1 kHz, resonance k = 4.3, and sampling rate 192 kHz, followed by a "
         "1-s observation interval. During the first 1 s, the strong input "
         "suppresses the resonance response; the subsequent interval shows "
         "whether self-oscillation is sustained after the input is removed. "

@@ -238,7 +238,7 @@ def run(args, root_dir, build_dir):
     caption = (
         "Fig. 5. Input-level-dependent shift of resonance frequency and "
         "magnitude. Measured under steady-state sinusoidal excitation at "
-        "cutoff 1 kHz, resonance k = 2.0, and sampling rate 48 kHz."
+        "cutoff 1 kHz, resonance k = 2.0, and sampling rate 192 kHz."
     )
 
     plt.figtext(

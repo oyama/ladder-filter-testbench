@@ -10,3 +10,6 @@
 [submodule "lib/Csound"]
 	path = lib/Csound
 	url = https://github.com/csound/csound.git
+[submodule "lib/VCVRack-Fundamental"]
+	path = lib/VCVRack-Fundamental
+	url = https://github.com/VCVRack/Fundamental.git

@@ -248,7 +248,7 @@ def run(args, root_dir, build_dir):
     caption = (
         "Fig. 1. Linear frequency response over the 88-key grand-piano "
         "range. Measured with a logarithmic sine-sweep input at resonance "
-        "k = 2.0, input amplitude 0.01 V, and sampling rate 48 kHz."
+        "k = 2.0, input amplitude 0.01 V, and sampling rate 192 kHz."
     )
 
     plt.figtext(

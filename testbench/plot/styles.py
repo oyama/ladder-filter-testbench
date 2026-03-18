@@ -13,6 +13,7 @@ MODEL_ORDER = [
     "juce",
     "teensy",
     "daisy",
+    "vcvrack",
 ]
 
 MODEL_STYLES = {
@@ -77,6 +78,12 @@ MODEL_STYLES = {
     "mystran2012": {
         "label": "Mystran 2012",
         "color": cmap(7),
+        "linewidth": 0.8,
+        "linestyle": ":",
+    },
+    "vcvrack": {
+        "label": "VCV Rack (Fundamental VCF)",
+        "color": cmap(9),
         "linewidth": 0.8,
         "linestyle": ":",
     },
