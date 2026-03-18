@@ -13,6 +13,8 @@ set(TESTBENCH_DEFAULT_MODELS spice)
 
 testbench_register_model(huovilainen2004 DEFAULT)
 testbench_register_model(zavalishin2012 DEFAULT)
+testbench_register_model(zavalishin2012_stage1)
+testbench_register_model(zavalishin2012_atan)
 testbench_register_model(dangelo2014 DEFAULT)
 testbench_register_model(csound NAMESPACE csound_model TARGET csound_model)
 testbench_register_model(faust TARGET faust_model)

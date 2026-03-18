@@ -6,6 +6,8 @@ MODEL_ORDER = [
     "spice",
     "huovilainen2004",
     "zavalishin2012",
+    "zavalishin2012_stage1",
+    "zavalishin2012_atan",
     "dangelo2014",
     "mystran2012",
     "csound",
@@ -36,6 +38,18 @@ MODEL_STYLES = {
         "color": cmap(1),
         "linewidth": 0.8,
         "linestyle": "-",
+    },
+    "zavalishin2012_stage1": {
+        "label": "Zavalishin 2012 (stage1 tanh)",
+        "color": "teal",
+        "linewidth": 0.8,
+        "linestyle": "--",
+    },
+    "zavalishin2012_atan": {
+        "label": "Zavalishin 2012 (atan)",
+        "color": "darkorange",
+        "linewidth": 0.8,
+        "linestyle": "--",
     },
     "dangelo2014": {
         "label": "D'Angelo 2014",
