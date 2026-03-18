@@ -1,15 +1,15 @@
-[submodule "lib/JUCE"]
-	path = lib/JUCE
+[submodule "models/juce/lib/JUCE"]
+	path = models/juce/lib/JUCE
 	url = https://github.com/juce-framework/JUCE.git
-[submodule "lib/Teensy"]
-	path = lib/Teensy
+[submodule "models/teensy/lib/Teensy"]
+	path = models/teensy/lib/Teensy
 	url = https://github.com/PaulStoffregen/Audio
-[submodule "lib/DaisySP"]
-	path = lib/DaisySP
+[submodule "models/daisy/lib/DaisySP"]
+	path = models/daisy/lib/DaisySP
 	url = https://github.com/electro-smith/DaisySP.git
-[submodule "lib/Csound"]
-	path = lib/Csound
+[submodule "models/csound/lib/Csound"]
+	path = models/csound/lib/Csound
 	url = https://github.com/csound/csound.git
-[submodule "lib/VCVRack-Fundamental"]
-	path = lib/VCVRack-Fundamental
+[submodule "models/vcvrack/lib/VCVRack-Fundamental"]
+	path = models/vcvrack/lib/VCVRack-Fundamental
 	url = https://github.com/VCVRack/Fundamental.git

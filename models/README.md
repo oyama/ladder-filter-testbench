@@ -11,6 +11,16 @@ different from the original model.
 Each model lives in `models/<name>/` and is exposed to the harness through a
 small C++ type that implements the `LadderFilter` interface.
 
+Design rules:
+
+- Keep each model self-contained under `models/<name>/`.
+- Vendor third-party code under `models/<name>/lib/` when possible.
+- Enable models explicitly in the top-level `CMakeLists.txt`; do not auto-discover them.
+
+This keeps optional third-party dependencies and their license boundaries
+explicit, instead of making them look like an inseparable part of the core
+repository.
+
 ## Directory Layout
 
 Create a new directory:
@@ -23,6 +33,8 @@ models/<name>/
 
 If the implementation needs `.cpp` files or third-party sources, add them in
 that directory or compile them from a vendored submodule in `CMakeLists.txt`.
+When possible, keep third-party code under `models/<name>/lib/` so the model
+owns its dependency layout.
 
 For interface-only variants, copying and modifying `ladder_filter.hpp` is often
 sufficient. If the comparison requires changing the underlying DSP core rather
@@ -96,7 +108,7 @@ Add the model to the top-level [CMakeLists.txt](../CMakeLists.txt) with a
 single `testbench_register_model()` call:
 
 ```cmake
-testbench_register_model(NAME <name> DEFAULT)
+testbench_register_model(<name> DEFAULT)
 ```
 
 This call:
@@ -109,7 +121,7 @@ Available keyword arguments:
 
 | Keyword | Default | Description |
 |---------|---------|-------------|
-| `NAME` | — | Model name string (required). Used in `--model`, CSV filenames, and plots. |
+| first positional argument | — | Model name string (required). Used in `--models`, CSV filenames, and plots. |
 | `NAMESPACE` | same as `NAME` | C++ namespace containing `LadderFilter`. |
 | `TARGET` | same as `NAME` | CMake library target name. |
 | `DIRECTORY` | `models/<NAME>` | Subdirectory path relative to the source root. |
@@ -132,23 +144,20 @@ Examples:
 
 Models that cannot be included in this repository (e.g. GPL-licensed
 implementations) can live in a separate repository and be integrated as a
-submodule or a sibling clone.
+submodule or a sibling clone. Prefer placing them directly at `models/<name>/`
+so the top-level project still sees a normal model directory.
 
 1. Clone or add the external model repository:
 
    ```bash
-   git submodule add <url> lib/<name>
+   git submodule add <url> models/<name>
    ```
 
-2. In the top-level `CMakeLists.txt`, point `DIRECTORY` at the external path
-   and call `testbench_register_model()` as usual:
+2. In the top-level `CMakeLists.txt`, call `testbench_register_model()` as
+   usual:
 
    ```cmake
-   testbench_register_model(
-     NAME      <name>
-     DIRECTORY lib/<name>
-     DEFAULT
-   )
+   testbench_register_model(<name> DEFAULT)
    ```
 
    The external repository must contain a `CMakeLists.txt` and a
@@ -161,7 +170,7 @@ case. Models without `DEFAULT` must be added explicitly by passing `MODELS` to
 `testbench_register_case()`:
 
 ```cmake
-testbench_register_case(NAME linear_frequency_response
+testbench_register_case(linear_frequency_response
   MODELS spice huovilainen2004 <name>)
 ```
 
@@ -188,8 +197,8 @@ Minimum checks after adding a model:
 ```bash
 cmake --build build --target testbench
 ./build/testbench --list
-./build/testbench --case linear_frequency_response --model <name> --output /tmp/<name>.csv
-cmake --build build --target case_linear_frequency_response_plot
+./build/testbench --case linear_frequency_response --models <name> --output /tmp/<name>.csv
+cmake --build build --target case_linear_frequency_response
 ```
 
 If the model has a fixed sample rate, also verify the CLI rejects unsupported

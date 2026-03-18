@@ -67,6 +67,19 @@ endfunction()
 # needs model_registry.hpp (before ${CMAKE_SOURCE_DIR}/src so this generated
 # file takes precedence over any stale hand-written copy).
 
+function(testbench_append_runtime_paths)
+    if(ARGN)
+        set_property(GLOBAL APPEND PROPERTY TESTBENCH_BUILD_RPATHS ${ARGN})
+    endif()
+endfunction()
+
+function(testbench_apply_runtime_paths target_name)
+    get_property(_testbench_build_rpaths GLOBAL PROPERTY TESTBENCH_BUILD_RPATHS)
+    if(_testbench_build_rpaths)
+        set_property(TARGET "${target_name}" APPEND PROPERTY BUILD_RPATH ${_testbench_build_rpaths})
+    endif()
+endfunction()
+
 function(generate_model_registry)
     set(out_dir "${CMAKE_BINARY_DIR}/src")
     set(out     "${out_dir}/model_registry.hpp")

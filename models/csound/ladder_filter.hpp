@@ -10,8 +10,8 @@
 // - Csound manual, `moogladder` opcode:
 //   https://csound.com/docs/manual/moogladder.html
 // - Csound source tree in this repository:
-//   lib/Csound/Opcodes/newfils.c
-//   lib/Csound/Opcodes/newfils.h
+//   models/csound/lib/Csound/Opcodes/newfils.c
+//   models/csound/lib/Csound/Opcodes/newfils.h
 
 #pragma once
 

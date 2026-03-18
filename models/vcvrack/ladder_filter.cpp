@@ -5,7 +5,7 @@
 #include <memory>
 #include <stdexcept>
 
-#include "../../lib/VCVRack-Fundamental/src/VCF.cpp"
+#include "lib/VCVRack-Fundamental/src/VCF.cpp"
 
 Plugin* pluginInstance = nullptr;
 

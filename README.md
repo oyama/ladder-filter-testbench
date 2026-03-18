@@ -86,8 +86,6 @@ basis without changing their internal DSP structure.
 | `mystran2012` | Mystran "Cheap non-linear zero-delay filters" with analog-domain I/O scaling | 5 (input + 4 stages) |
 | `faust` | FAUST standard library `ve.moogLadder` — linear 4-pole TPT/ZDF ladder (no saturation) | 0 |
 
-The `csound` model is built from the bundled `lib/Csound` submodule rather than a host-installed Csound package.
-
 ## Test Cases
 
 Each case is designed to examine one aspect of linear-domain frequency behaviour, self-oscillation behaviour, or nonlinear behaviour and timbre.
@@ -130,10 +128,6 @@ Representative metrics vs SPICE for the default comparison models:
 | `huovilainen2004` | 18.965 | 4.727 | 1.653 |
 | `zavalishin2012` | 1.702 | 10.848 | 2.176 |
 | `dangelo2014` | 1.500 | 26.563 | 2.246 |
-| `juce` | 9.767 | 426.779 | 14.686 |
-| `teensy` | 47.186 | 244.054 | 21.470 |
-| `daisy` | 15.216 | 125.201 | 8.862 |
-| `mystran2012` | 1.728 | 12.480 | 2.005 |
 
 These values are representative rather than exhaustive.
 Full per-case results are in the [Metrics Report](#quantitative-metrics-report).
@@ -189,6 +183,8 @@ source .venv/bin/activate
 
 The primary entry point is `testbench.run`.
 It drives both ngspice-based analog reference measurements and C++ digital ladder-filter implementations through a single Python interface, then generates a plot from the selected outputs.
+CMake's built-in case targets use a standard comparison set by default, but
+`testbench.run --models ...` lets you choose any registered subset explicitly.
 
 To regenerate selected models for one case and plot only those models:
 

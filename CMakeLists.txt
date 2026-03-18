@@ -5,14 +5,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 
 include(cmake/python_venv.cmake)
-include(cmake/testbench_csound.cmake)
 include(cmake/testbench_register_case.cmake)
 include(cmake/testbench_register_model.cmake)
-
-add_subdirectory(lib/JUCE)
-
-# Bundled Csound host API.
-testbench_csound_add_subdirectory(lib/Csound)
 
 # spice is not a digital model; it seeds the default list before testbench_register_model() calls.
 set(TESTBENCH_DEFAULT_MODELS spice)
@@ -39,7 +33,7 @@ target_include_directories(testbench PRIVATE
 )
 target_link_libraries(testbench PRIVATE ${TESTBENCH_MODULE_TARGETS})
 target_compile_features(testbench PRIVATE cxx_std_20)
-testbench_csound_configure_runtime(testbench)
+testbench_apply_runtime_paths(testbench)
 
 testbench_register_case(linear_frequency_response  SAMPLING_RATE 192000)
 testbench_register_case(linear_cutoff_accuracy     SAMPLING_RATE 192000)
