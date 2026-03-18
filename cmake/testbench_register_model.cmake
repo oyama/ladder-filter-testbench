@@ -1,5 +1,5 @@
 # testbench_register_model(
-#   NAME                      <model_name>   # string used in --model, CSV filenames, and model_names()
+#   <model_name>                            # string used in --models, CSV filenames, and model_names()
 #   [NAMESPACE <cpp_namespace>]              # C++ namespace containing LadderFilter (default: <NAME>)
 #   [TARGET    <cmake_target>]               # CMake library target name (default: <NAME>)
 #   [DIRECTORY <path>]                       # subdirectory relative to source root (default: models/<NAME>)
@@ -16,25 +16,25 @@
 # It writes ${CMAKE_BINARY_DIR}/src/model_registry.hpp, which provides
 # model_names() and dispatch_model() for the testbench binary.
 
-function(testbench_register_model)
-    cmake_parse_arguments(ARG "DEFAULT" "NAME;NAMESPACE;TARGET;DIRECTORY;DEFAULT_SAMPLING_RATE" "" ${ARGN})
+function(testbench_register_model MODEL_NAME)
+    cmake_parse_arguments(ARG "DEFAULT" "NAMESPACE;TARGET;DIRECTORY;DEFAULT_SAMPLING_RATE" "" ${ARGN})
 
-    if(NOT ARG_NAME)
-        message(FATAL_ERROR "testbench_register_model: NAME is required")
+    if(NOT MODEL_NAME)
+        message(FATAL_ERROR "testbench_register_model: model name is required as the first argument")
     endif()
     if(NOT ARG_NAMESPACE)
-        set(ARG_NAMESPACE "${ARG_NAME}")
+        set(ARG_NAMESPACE "${MODEL_NAME}")
     endif()
     if(NOT ARG_TARGET)
-        set(ARG_TARGET "${ARG_NAME}")
+        set(ARG_TARGET "${MODEL_NAME}")
     endif()
     if(NOT ARG_DIRECTORY)
-        set(ARG_DIRECTORY "models/${ARG_NAME}")
+        set(ARG_DIRECTORY "models/${MODEL_NAME}")
     endif()
 
     add_subdirectory("${ARG_DIRECTORY}")
 
-    list(APPEND TESTBENCH_MODULE_NAMES      "${ARG_NAME}")
+    list(APPEND TESTBENCH_MODULE_NAMES      "${MODEL_NAME}")
     list(APPEND TESTBENCH_MODULE_TARGETS    "${ARG_TARGET}")
     list(APPEND TESTBENCH_MODULE_NAMESPACES "${ARG_NAMESPACE}")
     list(APPEND TESTBENCH_MODULE_DIRS       "${ARG_DIRECTORY}")
@@ -46,9 +46,9 @@ function(testbench_register_model)
 
     if(ARG_DEFAULT)
         if(ARG_DEFAULT_SAMPLING_RATE)
-            set(entry "${ARG_NAME}@${ARG_DEFAULT_SAMPLING_RATE}")
+            set(entry "${MODEL_NAME}@${ARG_DEFAULT_SAMPLING_RATE}")
         else()
-            set(entry "${ARG_NAME}")
+            set(entry "${MODEL_NAME}")
         endif()
         list(APPEND TESTBENCH_DEFAULT_MODELS "${entry}")
         set(TESTBENCH_DEFAULT_MODELS "${TESTBENCH_DEFAULT_MODELS}" PARENT_SCOPE)

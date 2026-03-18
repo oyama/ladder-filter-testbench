@@ -40,7 +40,7 @@ def _generate_csv_cpp(model_name, csv_path, root_dir, sampling_rate=None):
     cmd = [
         str(binary),
         "--case", "nonlinear_cutoff_sweep",
-        "--model", model_name,
+        "--models", model_name,
         "--sampling-rate", str(fs),
         "--output", str(csv_path),
     ]

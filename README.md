@@ -193,21 +193,36 @@ It drives both ngspice-based analog reference measurements and C++ digital ladde
 To regenerate selected models for one case and plot only those models:
 
 ```bash
-python -m testbench.run --case nonlinear_cutoff_shift \
-                        --model spice dangelo2014 juce
+python -m testbench.run nonlinear_cutoff_shift \
+                        --models spice dangelo2014 juce
 ```
 
 Per-model sampling-rate overrides use the same `model@rate` form as CMake:
 
 ```bash
-python -m testbench.run --case self_oscillation_sustain \
-                        --model spice teensy@44100 mystran2012
+python -m testbench.run self_oscillation_sustain \
+                        --models spice teensy@44100 mystran2012
+```
+
+Case-specific options are exposed directly on the unified CLI:
+
+```bash
+python -m testbench.run self_oscillation_sustain \
+                        --models spice vcvrack \
+                        --cutoff-hz 1200 \
+                        --input-freq 1000
 ```
 
 List available cases and models:
 
 ```bash
 python -m testbench.run --list
+```
+
+Show the available options for one case:
+
+```bash
+python -m testbench.run --describe-case self_oscillation_sustain
 ```
 
 If needed, lower-level execution paths can be inspected in `CMakeLists.txt`

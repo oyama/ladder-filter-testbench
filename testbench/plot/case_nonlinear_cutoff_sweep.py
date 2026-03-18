@@ -30,7 +30,7 @@ _XTICKS = [100, 200, 500, 1000, 2000, 4000]
 
 def add_arguments(parser):
     parser.add_argument("--input", type=Path, nargs="+", default=None)
-    parser.add_argument("--model", dest="model", nargs="+", default=None)
+    parser.add_argument("--models", dest="model", nargs="+", default=None)
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--show", action="store_true")
 
@@ -137,7 +137,7 @@ def run(args, root_dir, build_dir):
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
     model_names = args.model if args.model is not None else default_model_names()
     if len(input_files) != len(model_names):
-        raise ValueError("--input and --model must have the same number of entries")
+        raise ValueError("--input and --models must have the same number of entries")
 
     output_path = args.output if args.output is not None else default_output_path(build_dir)
 

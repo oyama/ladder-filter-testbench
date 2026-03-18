@@ -89,7 +89,7 @@ def _generate_csv_cpp(model_name, csv_path, root_dir, sampling_rate=None, input_
     cmd = [
         str(binary),
         "--case", "nonlinear_harmonic_evolution",
-        "--model", model_name,
+        "--models", model_name,
         "--freq", str(FREQ_HZ),
         "--cutoff", str(CUTOFF_HZ),
         "--resonance-k", str(RESONANCE_K),

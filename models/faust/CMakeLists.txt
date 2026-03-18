@@ -23,6 +23,7 @@ if(FAUST_EXECUTABLE)
     # file is always up-to-date before testbench is compiled.  The actual faust
     # invocation is skipped by CMake when the .dsp has not changed.
     add_custom_target(faust_codegen ALL DEPENDS "${_GEN}")
+    add_dependencies(faust_model faust_codegen)
 else()
     message(STATUS "FAUST not found — using pre-generated models/faust/generated/ladder_filter.cpp")
 endif()

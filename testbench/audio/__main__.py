@@ -1,4 +1,4 @@
-"""Entry point: python -m testbench.audio [--case ...] [--model ...] [--force]"""
+"""Entry point: python -m testbench.audio [--case ...] [--models ...] [--force]"""
 
 import argparse
 from testbench.audio import BUILD_DIR, ROOT_DIR
@@ -14,7 +14,7 @@ _CASES = {
 def parse_args():
     parser = argparse.ArgumentParser(description="Generate WAV audio demos")
     parser.add_argument("--case", choices=sorted(_CASES.keys()), default="nonlinear_harmonic_evolution", help="audio demo case")
-    parser.add_argument("--model", nargs="+", default=None, help="model name(s)")
+    parser.add_argument("--models", nargs="+", default=None, help="model name(s)")
     parser.add_argument("--sampling-rate", type=float, default=None, help="override sampling rate for generated CSV/WAV")
     parser.add_argument("--force", action="store_true", help="regenerate even if outputs exist")
     return parser.parse_args()

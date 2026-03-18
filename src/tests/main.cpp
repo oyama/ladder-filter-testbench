@@ -12,6 +12,9 @@ template<typename T>
 concept HasInputFreq = requires(T c, float f) { c.input_freq = f; };
 
 template<typename T>
+concept HasInputFreqHz = requires(T c, float f) { c.input_freq_hz = f; };
+
+template<typename T>
 concept HasCutoffHz = requires(T c, float f) { c.cutoff_hz = f; };
 
 template<typename T>
@@ -32,6 +35,9 @@ concept HasInputCsv = requires(T c, std::string s) { c.input_csv = s; };
 template<typename T>
 concept HasExternalInputAmp = requires(T c, float f) { c.external_input_amp = f; };
 
+template<typename T>
+concept HasInputAmp = requires(T c, float f) { c.input_amp = f; };
+
 int main(int argc, char** argv) {
     try {
         std::string_view case_name;
@@ -51,7 +57,7 @@ int main(int argc, char** argv) {
             std::string_view arg = argv[i];
             if (arg == "--case" && i + 1 < argc) {
                 case_name = argv[++i];
-            } else if (arg == "--model" && i + 1 < argc) {
+            } else if (arg == "--models" && i + 1 < argc) {
                 model_name = argv[++i];
             } else if (arg == "--output" && i + 1 < argc) {
                 output_path_arg = argv[++i];
@@ -93,7 +99,7 @@ int main(int argc, char** argv) {
             return 1;
         }
         if (model_name.empty()) {
-            std::cerr << "error: --model is required (use --list to see available models)\n";
+            std::cerr << "error: --models is required (use --list to see available models)\n";
             return 1;
         }
         if (n_amps_override > 0 && n_amps_override < 2) {
@@ -117,6 +123,9 @@ int main(int argc, char** argv) {
             if constexpr (HasInputFreq<typename CaseNS::Config>)
                 if (freq_override > 0.0f)
                     config.input_freq = freq_override;
+            if constexpr (HasInputFreqHz<typename CaseNS::Config>)
+                if (freq_override > 0.0f)
+                    config.input_freq_hz = freq_override;
             if constexpr (HasCutoffHz<typename CaseNS::Config>)
                 if (cutoff_override > 0.0f)
                     config.cutoff_hz = cutoff_override;
@@ -138,6 +147,9 @@ int main(int argc, char** argv) {
             if constexpr (HasExternalInputAmp<typename CaseNS::Config>)
                 if (input_amp_override > 0.0f)
                     config.external_input_amp = input_amp_override;
+            if constexpr (HasInputAmp<typename CaseNS::Config>)
+                if (input_amp_override > 0.0f)
+                    config.input_amp = input_amp_override;
             auto output_path = output_path_arg.empty()
                 ? std::filesystem::path("build") / "out" /
                   std::string(case_name) / (std::string(model_name) + ".csv")

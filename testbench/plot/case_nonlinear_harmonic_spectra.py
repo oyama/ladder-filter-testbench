@@ -48,7 +48,7 @@ def add_arguments(parser):
         help="CSV file(s) with columns output_v",
     )
     parser.add_argument(
-        "--model",
+        "--models",
         dest="model",
         nargs="+",
         default=None,
@@ -296,7 +296,7 @@ def run(args, root_dir, build_dir):
     model_names = args.model if args.model is not None else default_model_names()
 
     if len(input_files) != len(model_names):
-        raise ValueError("--input and --model must have the same number of entries")
+        raise ValueError("--input and --models must have the same number of entries")
 
     output_file = args.output if args.output is not None else default_output_path(build_dir)
     output_file.parent.mkdir(parents=True, exist_ok=True)

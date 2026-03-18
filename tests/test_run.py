@@ -37,10 +37,33 @@ def test_run_one_preserves_model_spec_for_plot_label(monkeypatch):
         calls.append((cmd, cwd, check))
 
     monkeypatch.setattr(run.subprocess, "run", fake_run)
-    plot_name, csv_path = run.run_one(
-        "linear_frequency_response", "juce@96000", force=True
+    args = run.parse_args(
+        ["linear_frequency_response", "--models", "juce@96000", "--force"]
     )
+    plot_name, csv_path = run.run_one("linear_frequency_response", "juce@96000", args)
 
     assert plot_name == "juce@96000"
     assert csv_path.name == "juce@96000.csv"
     assert calls[0][0][-2:] == ["--sampling-rate", "96000"]
+
+
+def test_parse_args_uses_positional_case_name():
+    args = run.parse_args(["linear_frequency_response", "--models", "spice", "juce"])
+    assert args.case_name == "linear_frequency_response"
+    assert args.models == ["spice", "juce"]
+
+
+def test_parse_args_adds_case_specific_options():
+    args = run.parse_args(
+        [
+            "self_oscillation_sustain",
+            "--models",
+            "spice",
+            "--cutoff-hz",
+            "1200",
+            "--input-freq",
+            "1000",
+        ]
+    )
+    assert args.cutoff_hz == 1200.0
+    assert args.input_freq == 1000.0
