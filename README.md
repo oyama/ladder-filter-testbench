@@ -9,27 +9,7 @@ The clearest differences emerge in nonlinear behaviour, harmonic structure, and 
 
 ## Demo
 
-Public demo assets will be added after the repository launch.
-
-### Harmonic Evolution Animation
-
-<!-- TODO: insert animated GIF of nonlinear_harmonic_evolution plot
-     showing H2–H9 levels vs input amplitude for all four representative models -->
-
-### Audio Samples
-
-Each clip is a C2 (65 Hz) sawtooth wave passed through a ladder filter at five
-increasing input amplitudes (low → high).
-The fundamental (H1) level is held constant across steps, so amplitude-driven
-saturation is audible as pure timbre change — brightening harmonics at low
-levels give way to a characteristic Moog warmth as the saturators compress at
-higher levels.
-One clip is generated per model; differences between clips reflect differences
-in saturation structure.
-
-<!-- TODO: insert audio player / download links for
-     huovilainen2004.wav, daisy.wav,
-     mystran2012.wav, faust.wav, spice.wav -->
+https://github.com/user-attachments/assets/21a715db-37cb-435d-bdeb-bfac458096b1
 
 ## Hypothesis
 
