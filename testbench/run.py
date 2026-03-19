@@ -90,6 +90,17 @@ def _build_parser(case_name=None):
         metavar="CASE",
         help="show CLI options for a case",
     )
+    parser.add_argument(
+        "--figure-label",
+        default=None,
+        help='override the plot caption prefix, e.g. "Fig. 7."',
+    )
+    parser.add_argument(
+        "--plot-output",
+        type=Path,
+        default=None,
+        help="override the output image path",
+    )
 
     if case_name in CASE_OPTIONS:
         for flag, kwargs in CASE_OPTIONS[case_name]:
@@ -217,7 +228,9 @@ def main():
         [sys.executable, "-m", "testbench.plot",
          "--case", args.case_name,
          "--input", *inputs,
-         "--models", *plot_model_names],
+         "--models", *plot_model_names,
+         *([] if args.figure_label is None else ["--figure-label", args.figure_label]),
+         *([] if args.plot_output is None else ["--output", str(args.plot_output)])],
         cwd=ROOT_DIR,
         check=True,
     )

@@ -67,3 +67,17 @@ def test_parse_args_adds_case_specific_options():
     )
     assert args.cutoff_hz == 1200.0
     assert args.input_freq == 1000.0
+
+
+def test_parse_args_accepts_plot_output():
+    args = run.parse_args(
+        [
+            "nonlinear_harmonic_evolution",
+            "--models",
+            "spice",
+            "zavalishin2012",
+            "--plot-output",
+            "out/custom_figure.png",
+        ]
+    )
+    assert args.plot_output.name == "custom_figure.png"

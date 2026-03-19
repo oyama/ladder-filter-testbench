@@ -11,13 +11,22 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from testbench.plot import apply_plot_style, get_model_style, DB_3
+from testbench.plot import (
+    DB_3,
+    add_figure_label_argument,
+    apply_plot_style,
+    compose_caption,
+    draw_single_panel_caption,
+    format_model_labels,
+    get_ordered_model_styles,
+)
 
 
 apply_plot_style()
 
 
 def add_arguments(parser):
+    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -163,7 +172,7 @@ def run(args, root_dir, build_dir):
     output_file = args.output if args.output is not None else default_output_path(build_dir)
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
-    fig, ax = plt.subplots(figsize=(6, 6), dpi=200)
+    fig, ax = plt.subplots(figsize=(8, 5), dpi=200)
     ax.set_aspect("equal")
     x_values = []
     y_values = []
@@ -172,30 +181,23 @@ def run(args, root_dir, build_dir):
     for input_file, model_name in zip(input_files, model_names):
         dfs[model_name] = pd.read_csv(input_file)
 
-    for model_name, df in dfs.items():
+    ordered_styles = get_ordered_model_styles(model_names)
+
+    for model_name in model_names:
+        df = dfs[model_name]
         nominal_fcs, peak_freqs = compute_peak_data(df)
         x_values.append(nominal_fcs)
         y_values.append(peak_freqs)
 
-        style = get_model_style(model_name)
-        if model_name == "spice":
-            ax.plot(
-                nominal_fcs,
-                peak_freqs,
-                color=style["color"],
-                linewidth=style["linewidth"],
-                linestyle=style["linestyle"],
-                label=style["label"],
-            )
-        else:
-            ax.plot(
-                nominal_fcs,
-                peak_freqs,
-                color=style["color"],
-                linewidth=style["linewidth"],
-                linestyle=style["linestyle"],
-                label=style["label"],
-            )
+        style = ordered_styles[model_name]
+        ax.plot(
+            nominal_fcs,
+            peak_freqs,
+            color=style["color"],
+            linewidth=style["linewidth"],
+            linestyle=style["linestyle"],
+            label=style["label"],
+        )
 
     x_all = np.concatenate(x_values)
     axis_min = min(float(np.min(x_all)), 20.0)
@@ -218,24 +220,21 @@ def run(args, root_dir, build_dir):
     ax.grid(True, which="both")
     ax.legend()
 
-    caption = (
-        "Fig. 2. Measured cut-off frequency versus natural cut-off "
-        "frequency parameter. The measured cut-off frequency is taken as "
-        "the upper half-power crossing relative to the resonance peak, "
-        "with resonance k = 2.0 and sampling rate 192 kHz."
+    first_df = next(iter(dfs.values()))
+    caption = compose_caption(
+        args.figure_label,
+        "Fig. 2.",
+        "Cut-off tuning accuracy relative to the reference ladder filter "
+        "circuit simulated in SPICE, "
+        f"comparing {format_model_labels(model_names)}. This plot shows how "
+        "accurately the realised cut-off follows the natural cut-off "
+        "parameter, with the measured cut-off taken as the upper half-power "
+        f"crossing relative to the resonance peak at resonance k = "
+        f"{float(first_df['resonance_k'].iloc[0]):.4g} and sampling rate "
+        f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
     )
 
-    plt.figtext(
-        0.1,
-        0.02,
-        caption,
-        wrap=True,
-        horizontalalignment="left",
-        fontsize=10,
-        linespacing=1.5,
-    )
-
-    plt.subplots_adjust(bottom=0.22)
+    draw_single_panel_caption(fig, caption)
     fig.savefig(output_file, dpi=200)
     print(f'wrote: {output_file}')
 

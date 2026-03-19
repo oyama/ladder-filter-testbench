@@ -11,7 +11,6 @@ Usage:
 
 from pathlib import Path
 from math import ceil
-import textwrap
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -19,16 +18,26 @@ import numpy as np
 import pandas as pd
 from scipy.signal import get_window
 
-from . import apply_plot_style, get_model_style
+from . import (
+    add_figure_label_argument,
+    apply_plot_style,
+    compose_caption,
+    draw_caption,
+    draw_multi_panel_caption,
+    format_model_labels,
+    get_model_style,
+    harmonic_linestyle,
+    multi_panel_figsize,
+)
 
 apply_plot_style()
 mpl.rcParams.update({
     "font.size":        6,
-    "axes.titlesize":   7,
-    "axes.labelsize":   6,
-    "legend.fontsize":  5,
-    "xtick.labelsize":  5,
-    "ytick.labelsize":  5,
+    "axes.titlesize":   10,
+    "axes.labelsize":   10,
+    "legend.fontsize":  7,
+    "xtick.labelsize":  8,
+    "ytick.labelsize":  8,
     "axes.linewidth":   0.6,
     "lines.linewidth":  0.8,
     "grid.linewidth":   0.3,
@@ -43,6 +52,7 @@ _BIN_WIDTH   = 3     # ± bins around each harmonic peak
 
 
 def add_arguments(parser):
+    add_figure_label_argument(parser)
     parser.add_argument(
         "--input", type=Path, nargs="+", default=None,
         help="CSV file(s) with columns: cutoff_hz,resonance_k,freq_hz,input_amp,"
@@ -75,7 +85,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "nonlinear_harmonic_evolution" / "Figure_7.png"
+    return build_dir / "results" / "nonlinear_harmonic_evolution" / "Figure_8.png"
 
 
 # ── Harmonic analysis ─────────────────────────────────────────────────────────
@@ -243,11 +253,9 @@ def plot(input_files, model_names, output_path, args):
     n_harmonics  = _N_HARMONICS
     n_cols       = 1 if n_models == 1 else 2
     n_rows       = ceil(n_models / n_cols)
-    fig_width    = 6.5 if n_cols == 1 else 12
-
     fig, axes_2d = plt.subplots(
         n_rows, n_cols,
-        figsize=(fig_width, 2.5 * n_rows),
+        figsize=multi_panel_figsize(n_rows, n_cols),
         sharex=True,
         squeeze=False,
     )
@@ -272,10 +280,9 @@ def plot(input_files, model_names, output_path, args):
         for h_idx in range(1, n_harmonics):   # H2..H9
             h_num    = h_idx + 1
             color    = _HARMONIC_COLORS[h_idx - 1]
-            ls       = "-" if h_num % 2 == 0 else "--"
             label    = f"H{h_num}"
             ax.plot(amp_arr, rel_db_mat[:, h_idx],
-                    color=color, linestyle=ls, label=label, alpha=1.0)
+                    color=color, linestyle=harmonic_linestyle(h_num), label=label, alpha=1.0)
 
         ax.set_ylim(-45, 5)
         ax.set_ylabel("Magnitude (dB)")
@@ -296,16 +303,31 @@ def plot(input_files, model_names, output_path, args):
     cutoff_hz  = float(first_df["cutoff_hz"].iloc[0])
     input_freq = float(first_df["freq_hz"].iloc[0])
     fs_hz      = float(first_df["sampling_rate"].iloc[0])
-    caption = (
-        f"Fig. 7. Harmonic evolution versus input level. Measured for a "
-        f"{input_freq:.1f}-Hz sawtooth input at cutoff {cutoff_hz:.0f} Hz, "
-        f"resonance k = {resonance_k:.4g}, and sampling rate {fs_hz/1000:.0f} kHz."
+    caption = compose_caption(
+        args.figure_label,
+        "Fig. 8.",
+        "Nonlinear harmonic structure versus input level relative to the "
+        "reference ladder filter circuit simulated in SPICE, "
+        f"comparing {format_model_labels(model_names)}. Measured for a "
+        f"{input_freq:.1f}-Hz sawtooth input to show how individual harmonics "
+        f"grow with input level at cut-off {cutoff_hz:.0f} Hz, resonance k = "
+        f"{resonance_k:.4g}, and sampling rate {fs_hz/1000:.0f} kHz."
     )
-    wrapped_caption = textwrap.fill(caption, width=78 if n_models == 1 else 130)
-    caption_bottom = 0.18 if n_models == 1 else 0.06
-    caption_y = 0.015 if n_models == 1 else 0.005
+    caption_bottom = 0.20 if n_models == 1 else 0.12
+    caption_y = 0.018 if n_models == 1 else 0.018
     fig.tight_layout(rect=[0, caption_bottom, 1, 1], h_pad=1.5)
-    fig.text(0.01, caption_y, wrapped_caption, ha="left", fontsize=9, linespacing=1.4)
+    if n_models == 1:
+        draw_caption(
+            fig,
+            caption,
+            width=88,
+            fontsize=9,
+            bottom_margin=caption_bottom,
+            y=caption_y,
+            x=0.01,
+        )
+    else:
+        draw_multi_panel_caption(fig, caption, width=120)
 
     if output_path:
         output_path.parent.mkdir(parents=True, exist_ok=True)

@@ -7,20 +7,31 @@ import pandas as pd
 from matplotlib.ticker import FixedLocator, FuncFormatter
 from scipy.signal import get_window
 
-from . import apply_plot_style, get_model_style, print_metrics
+from . import (
+    add_figure_label_argument,
+    apply_plot_style,
+    compose_caption,
+    draw_caption,
+    draw_multi_panel_caption,
+    format_model_labels,
+    harmonic_linestyle,
+    get_model_style,
+    multi_panel_figsize,
+    print_metrics,
+)
 
 apply_plot_style()
 mpl.rcParams.update({
     "font.size": 6,
-    "axes.titlesize": 7,
-    "axes.labelsize": 6,
-    "legend.fontsize": 5,
-    "xtick.labelsize": 5,
-    "ytick.labelsize": 5,
+    "axes.titlesize": 10,
+    "axes.labelsize": 10,
+    "legend.fontsize": 7,
+    "xtick.labelsize": 8,
+    "ytick.labelsize": 8,
 })
 
 _N_HARMONICS = 9
-_FRAME_SIZE = 4096
+_FRAME_SIZE = 16384
 _HOP_SIZE = 512
 _BIN_WIDTH = 3
 _CMAP = plt.cm.tab10
@@ -29,6 +40,7 @@ _XTICKS = [100, 200, 500, 1000, 2000, 4000]
 
 
 def add_arguments(parser):
+    add_figure_label_argument(parser)
     parser.add_argument("--input", type=Path, nargs="+", default=None)
     parser.add_argument("--models", dest="model", nargs="+", default=None)
     parser.add_argument("--output", type=Path, default=None)
@@ -55,7 +67,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "nonlinear_cutoff_sweep" / "Figure_8.png"
+    return build_dir / "results" / "nonlinear_cutoff_sweep" / "Figure_7.png"
 
 
 def _measure_harmonics(signal, fs, fundamental):
@@ -149,7 +161,7 @@ def run(args, root_dir, build_dir):
     fig, axes = plt.subplots(
         nrows,
         ncols,
-        figsize=(10.5, 2.1 * nrows),
+        figsize=multi_panel_figsize(nrows, ncols),
         sharex=True,
         squeeze=False,
     )
@@ -162,8 +174,14 @@ def run(args, root_dir, build_dir):
         for h_idx in range(1, _N_HARMONICS):
             h_num = h_idx + 1
             color = _HARMONIC_COLORS[h_idx - 1]
-            ls = "-" if h_num % 2 == 0 else "--"
-            ax.plot(x, y[:, h_idx], color=color, linestyle=ls, label=f"H{h_num}")
+            ax.plot(
+                x,
+                y[:, h_idx],
+                color=color,
+                linestyle=harmonic_linestyle(h_num),
+                linewidth=0.8,
+                label=f"H{h_num}",
+            )
         ax.set_xscale("log")
         ax.set_xlim(100.0, 4000.0)
         ax.xaxis.set_major_locator(FixedLocator(_XTICKS))
@@ -172,7 +190,7 @@ def run(args, root_dir, build_dir):
         ax.set_ylabel("Magnitude (dB)")
         ax.grid(True, which="both", alpha=0.3)
         if model_name == "spice":
-            ax.legend(loc="upper right", ncol=4, frameon=False)
+            ax.legend(loc="upper right", ncol=4, frameon=False, fontsize=8)
         if model_name == "juce":
             ax.text(
                 0.02,
@@ -196,14 +214,20 @@ def run(args, root_dir, build_dir):
     first_df = next(iter(dfs.values()))
     f0 = float(first_df["freq_hz"].iloc[0])
     k = float(first_df["resonance_k"].iloc[0])
-    fig.text(
-        0.01,
-        0.01,
-        f"Fig. 8. Harmonic evolution versus swept cut-off frequency. Measured for a {f0:.3f}-Hz (C3) sawtooth input with resonance k = {k:.4g}. Each trace shows the level of H2-H9 relative to H1 as the cut-off frequency is swept from 20 Hz to 15 kHz.",
-        ha="left",
-        fontsize=9,
+    draw_multi_panel_caption(
+        fig,
+        compose_caption(
+            args.figure_label,
+            "Fig. 7.",
+            "Nonlinear harmonic structure versus swept cut-off frequency "
+            "relative to the reference ladder filter circuit simulated in "
+            f"SPICE, comparing {format_model_labels(model_names)}. Measured "
+            f"for a {f0:.3f}-Hz sawtooth input to show how harmonic levels "
+            f"relative to H1 change as the cut-off is swept from 20 Hz to "
+            f"15 kHz at resonance k = {k:.4g}."
+        ),
+        width=120,
     )
-    fig.tight_layout(rect=[0, 0.06, 1, 1])
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=200)

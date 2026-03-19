@@ -10,8 +10,10 @@ from testbench.spice import (
 )
 
 
-FS          = 48000.0        # 48 kHz
-NUM_SAMPLES = 32768         # 2^15 — FFT-friendly impulse response length
+FS          = 48000.0
+# 2^16 is enough for stable low-cutoff Q estimation here without making the
+# SPICE sweep unnecessarily expensive.
+NUM_SAMPLES = 65536
 INPUT_AMP   = 0.01
 
 

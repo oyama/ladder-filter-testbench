@@ -1,6 +1,7 @@
 import matplotlib as mpl
 
 cmap = mpl.colormaps["tab10"]
+line_cycle = ["-", "--", "-.", ":"]
 
 MODEL_ORDER = [
     "spice",
@@ -123,3 +124,23 @@ def get_model_style(model_name):
         "linewidth": 0.8,
         "linestyle": ":",
     }
+
+
+def get_ordered_model_styles(model_names):
+    """Return overlay styles assigned by display order instead of model id."""
+    styles = {}
+    non_reference_index = 0
+    for model_name in model_names:
+        style = dict(get_model_style(model_name))
+        base_name = model_name.partition("@")[0].lower()
+        if base_name == "spice":
+            style["color"] = "black"
+            style["linewidth"] = 1.2
+            style["linestyle"] = "-"
+        else:
+            style["color"] = cmap(non_reference_index % 10)
+            style["linewidth"] = 1.0
+            style["linestyle"] = line_cycle[non_reference_index % len(line_cycle)]
+            non_reference_index += 1
+        styles[model_name] = style
+    return styles

@@ -12,13 +12,21 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from testbench.plot import apply_plot_style, get_model_style
+from testbench.plot import (
+    add_figure_label_argument,
+    apply_plot_style,
+    compose_caption,
+    draw_caption,
+    format_model_labels,
+    get_ordered_model_styles,
+)
 
 
 apply_plot_style()
 
 
 def add_arguments(parser):
+    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -175,9 +183,12 @@ def run(args, root_dir, build_dir):
     for input_file, model_name in zip(input_files, model_names):
         dfs[model_name] = pd.read_csv(input_file)
 
-    for model_name, df in dfs.items():
+    ordered_styles = get_ordered_model_styles(model_names)
+
+    for model_name in model_names:
+        df = dfs[model_name]
         amps, peak_freqs, peak_dbs = _compute_peaks(df)
-        style = get_model_style(model_name)
+        style = ordered_styles[model_name]
 
         amp_plot = amps
         invalid = np.isnan(peak_freqs)
@@ -235,23 +246,23 @@ def run(args, root_dir, build_dir):
     ax_pd.xaxis.set_major_formatter(x_formatter)
     ax_pd.grid(True, which="both")
 
-    caption = (
-        "Fig. 5. Input-level-dependent shift of resonance frequency and "
-        "magnitude. Measured under steady-state sinusoidal excitation at "
-        "cutoff 1 kHz, resonance k = 2.0, and sampling rate 192 kHz."
+    first_df = next(iter(dfs.values()))
+    caption = compose_caption(
+        args.figure_label,
+        "Fig. 5.",
+        "Large-signal downward shift of the cut-off and resonance peak "
+        "relative to the reference ladder filter circuit simulated in SPICE, "
+        f"comparing {format_model_labels(model_names)}. This plot shows how "
+        "strong input drive moves the apparent cut-off downward and "
+        "compresses the resonance peak under steady-state sinusoidal "
+        "excitation at cut-off "
+        f"{float(first_df['cutoff_hz'].iloc[0]):.0f} Hz, resonance k = "
+        f"{float(first_df['resonance_k'].iloc[0]):.4g}, and sampling rate "
+        f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
     )
 
-    plt.figtext(
-        0.08,
-        0.02,
-        caption,
-        wrap=True,
-        horizontalalignment="left",
-        fontsize=9,
-        linespacing=1.4,
-    )
-
-    plt.subplots_adjust(bottom=0.22, hspace=0.35)
+    fig.subplots_adjust(bottom=0.26, hspace=0.35)
+    draw_caption(fig, caption, width=126, fontsize=9, bottom_margin=0.22, y=0.018, x=0.04)
     fig.savefig(output_file, dpi=200, bbox_inches="tight")
     print(f"wrote: {output_file}")
 

@@ -14,13 +14,21 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from testbench.plot import apply_plot_style, get_model_style
+from testbench.plot import (
+    add_figure_label_argument,
+    apply_plot_style,
+    compose_caption,
+    draw_single_panel_caption,
+    format_model_labels,
+    get_ordered_model_styles,
+)
 
 
 apply_plot_style()
 
 
 def add_arguments(parser):
+    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -186,8 +194,7 @@ def compute_metrics(dfs):
     return results
 
 
-def plot_one_model(ax, df, model_name):
-    style = get_model_style(model_name)
+def plot_one_model(ax, df, style):
     cutoff_values = sorted(df["cutoff_hz"].unique())
 
     first = True
@@ -231,8 +238,9 @@ def run(args, root_dir, build_dir):
     for input_file, model_name in zip(input_files, model_names):
         dfs[model_name] = pd.read_csv(input_file)
 
-    for model_name, df in dfs.items():
-        plot_one_model(ax, df, model_name)
+    ordered_styles = get_ordered_model_styles(model_names)
+    for model_name in model_names:
+        plot_one_model(ax, dfs[model_name], ordered_styles[model_name])
 
     xticks = [30, 100, 300, 1000, 3000, 10000]
     ax.set_xticks(xticks)
@@ -245,23 +253,21 @@ def run(args, root_dir, build_dir):
     ax.grid(True, which="both")
     ax.legend()
 
-    caption = (
-        "Fig. 1. Linear frequency response over the 88-key grand-piano "
-        "range. Measured with a logarithmic sine-sweep input at resonance "
-        "k = 2.0, input amplitude 0.01 V, and sampling rate 192 kHz."
+    first_df = next(iter(dfs.values()))
+    caption = compose_caption(
+        args.figure_label,
+        "Fig. 1.",
+        "Linear-region frequency response relative to the reference ladder "
+        "filter circuit simulated in SPICE, "
+        f"comparing {format_model_labels(model_names)}. This plot shows "
+        "passband shape, resonance emphasis, and high-frequency roll-off "
+        "over the 88-key grand-piano range at resonance k = "
+        f"{float(first_df['resonance_k'].iloc[0]):.4g}, input amplitude "
+        f"{float(first_df['input_amp'].iloc[0]):.4g} V, and sampling rate "
+        f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
     )
 
-    plt.figtext(
-        0.1,
-        0.02,
-        caption,
-        wrap=True,
-        horizontalalignment="left",
-        fontsize=10,
-        linespacing=1.5,
-    )
-
-    plt.subplots_adjust(bottom=0.22)
+    draw_single_panel_caption(fig, caption)
     fig.savefig(output_file, dpi=200)
     print(f"wrote: {output_file}")
 

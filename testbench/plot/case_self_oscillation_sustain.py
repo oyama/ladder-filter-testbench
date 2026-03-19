@@ -11,13 +11,21 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from testbench.plot import apply_plot_style, get_model_style
+from testbench.plot import (
+    add_figure_label_argument,
+    apply_plot_style,
+    compose_caption,
+    draw_multi_panel_caption,
+    format_model_labels,
+    get_model_style,
+)
 
 
 apply_plot_style()
 
 
 def add_arguments(parser):
+    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -80,6 +88,31 @@ def find_input_stop_time(df):
     return float(active.max()) if not active.empty else float(df["time_s"].max()) / 2.0
 
 
+def estimate_input_frequency_hz(df):
+    """Estimate the gated sine frequency from the active input segment."""
+    input_v = df["input_v"].to_numpy(dtype=np.float64)
+    if len(input_v) < 8:
+        return None
+
+    peak = float(np.max(np.abs(input_v)))
+    if peak <= 0:
+        return None
+
+    active = np.abs(input_v) > peak * 0.1
+    if np.count_nonzero(active) < 16:
+        return None
+
+    segment = input_v[active]
+    fs = float(df["sampling_rate"].iloc[0])
+    spectrum = np.fft.rfft(segment * np.hanning(len(segment)))
+    freqs = np.fft.rfftfreq(len(segment), 1.0 / fs)
+    if len(freqs) < 2:
+        return None
+
+    peak_idx = 1 + int(np.argmax(np.abs(spectrum[1:])))
+    return float(freqs[peak_idx])
+
+
 def compute_metrics(dfs):
     """Return per-model self-oscillation RMS amplitude (mV) in the final 0.5 s.
 
@@ -126,6 +159,7 @@ def run(args, root_dir, build_dir):
     for ax, model_name in zip(axes, model_names):
         df = dfs[model_name]
         style = get_model_style(model_name)
+        ax.set_title(style["label"])
         style["color"] = "black"
         style["linewidth"] = 0.5
         style["linestyle"] = "-"
@@ -159,16 +193,6 @@ def run(args, root_dir, build_dir):
                       "alpha": 0.85, "pad": 3},
             )
 
-        ax.text(
-            0.01,
-            0.92,
-            style["label"],
-            transform=ax.transAxes,
-            ha="left",
-            va="top",
-            fontsize=10,
-            bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 1.5},
-        )
         ax.grid(True)
 
     for ax in axes[n:]:
@@ -178,28 +202,24 @@ def run(args, root_dir, build_dir):
     for ax in axes[max(0, n - ncols):n]:
         ax.set_xlabel("Time (s)")
 
-    caption = (
-        "Fig. 4. Self-oscillation sustain after strong excitation. Measured "
-        "with a deliberately strong 1-V, 1-s, 1570.8-Hz sine input at cutoff "
-        "1 kHz, resonance k = 4.3, and sampling rate 192 kHz, followed by a "
-        "1-s observation interval. During the first 1 s, the strong input "
-        "suppresses the resonance response; the subsequent interval shows "
-        "whether self-oscillation is sustained after the input is removed. "
-        "The Teensy implementation includes an additional one-block delay due "
-        "to block-based processing."
+    first_df = next(iter(dfs.values()))
+    input_freq_hz = estimate_input_frequency_hz(first_df)
+    caption = compose_caption(
+        args.figure_label,
+        "Fig. 4.",
+        "Self-oscillation sustain relative to the reference ladder filter "
+        "circuit simulated in SPICE, "
+        f"comparing {format_model_labels(model_names)}. A strong sine input "
+        f"of {float(first_df['input_amp'].iloc[0]):.4g} V"
+        f"{'' if input_freq_hz is None else f' at {input_freq_hz:.1f} Hz'} "
+        f"is applied for 1 s at cutoff {float(first_df['cutoff_hz'].iloc[0]):.0f} Hz, "
+        f"resonance k = {float(first_df['resonance_k'].iloc[0]):.4g}, and "
+        f"sampling rate {float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz, then "
+        "removed to reveal whether self-oscillation is sustained."
     )
 
-    plt.figtext(
-        0.1,
-        0.03,
-        caption,
-        wrap=True,
-        horizontalalignment="left",
-        fontsize=10,
-        linespacing=1.5,
-    )
-
-    plt.subplots_adjust(bottom=0.14, hspace=0.18, wspace=0.16)
+    fig.subplots_adjust(bottom=0.18, hspace=0.18, wspace=0.16)
+    draw_multi_panel_caption(fig, caption, width=132)
     fig.savefig(output_file, dpi=200, bbox_inches="tight")
     print(f'wrote: {output_file}')
 

@@ -13,15 +13,28 @@ import numpy as np
 import pandas as pd
 import scipy.signal as sig_mod
 
-from testbench.plot import apply_plot_style, get_model_style
+from testbench.plot import (
+    add_figure_label_argument,
+    apply_plot_style,
+    compose_caption,
+    draw_caption,
+    draw_multi_panel_caption,
+    format_model_labels,
+    get_model_style,
+    harmonic_linestyle,
+    multi_panel_figsize,
+)
 
 
 apply_plot_style()
 mpl.rcParams.update(
     {
-        "axes.titlesize": 11,
-        "legend.fontsize": 9,
-        "lines.linewidth": 1.2,
+        "axes.titlesize": 10,
+        "axes.labelsize": 10,
+        "xtick.labelsize": 8,
+        "ytick.labelsize": 8,
+        "legend.fontsize": 7,
+        "lines.linewidth": 0.8,
     }
 )
 
@@ -34,12 +47,12 @@ _N_HARM     = 10
 _WINDOW_SZ  = 32768
 _DB_FLOOR   = -90.0
 
-# Harmonic colors: odd=blue family, even=orange family
-_COLORS_ODD  = ["#1f77b4", "#2ca02c", "#9467bd", "#8c564b", "#e377c2"]
-_COLORS_EVEN = ["#ff7f0e", "#d62728", "#bcbd22", "#17becf", "#7f7f7f"]
+_CMAP = plt.cm.tab10
+_HARMONIC_COLORS = [_CMAP(i // 2) for i in range(10)]   # H2..H10 → paired colours
 
 
 def add_arguments(parser):
+    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -270,16 +283,15 @@ def _plot_spectra(ax, spectra, n_harmonics):
         if not np.any(valid):
             continue
 
-        is_odd = (n % 2 != 0)
-        if is_odd:
-            color = _COLORS_ODD[((n - 1) // 2) % len(_COLORS_ODD)]
-            ls    = "-"
+        if n == 1:
+            color = "0.35"
+            ls = "solid"
         else:
-            color = _COLORS_EVEN[((n - 2) // 2) % len(_COLORS_EVEN)]
-            ls    = "--"
+            color = _HARMONIC_COLORS[n - 2]
+            ls = harmonic_linestyle(n)
 
-        lw    = 1.8 if n == 1 else (1.3 if n <= 4 else 0.9)
-        alpha = 1.0 if n <= 4 else 0.6
+        lw    = 0.8
+        alpha = 1.0 if n == 1 else 0.9
 
         ax.semilogx(
             freqs[valid], mag_db[valid],
@@ -307,7 +319,7 @@ def run(args, root_dir, build_dir):
 
     fig, axes_2d = plt.subplots(
         n_rows, n_cols,
-        figsize=(14, 3.5 * n_rows),
+        figsize=multi_panel_figsize(n_rows, n_cols),
         dpi=200,
         squeeze=False,
     )
@@ -356,24 +368,23 @@ def run(args, root_dir, build_dir):
                 axes_2d[row][col].set_xlabel("Frequency (Hz)")
                 break
 
-    caption = (
-        "Fig. 6. Harmonic-spectrum accuracy across harmonic order and "
-        "frequency. Measured with a logarithmic sine-sweep input at cutoff "
-        "1 kHz, resonance k = 4.0, input amplitude 0.1 V, and sampling "
-        "rate 384 kHz."
+    first_df = next(iter(dfs.values()))
+    caption = compose_caption(
+        args.figure_label,
+        "Fig. 6.",
+        "Nonlinear harmonic structure versus output frequency relative to the "
+        "reference ladder filter circuit simulated in SPICE, "
+        f"comparing {format_model_labels(model_names)}. Measured with a "
+        "logarithmic sine-sweep input to show how the distribution of H2-H9 "
+        "changes across harmonic order and output frequency at cut-off "
+        f"{float(first_df['cutoff_hz'].iloc[0]):.0f} Hz, resonance k = "
+        f"{float(first_df['resonance_k'].iloc[0]):.4g}, input amplitude "
+        f"{float(first_df['input_amp'].iloc[0]):.4g} V, and sampling rate "
+        f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
     )
 
-    plt.figtext(
-        0.08,
-        0.01,
-        caption,
-        wrap=True,
-        horizontalalignment="left",
-        fontsize=9,
-        linespacing=1.4,
-    )
-
-    plt.subplots_adjust(bottom=0.10 / n_rows + 0.04, hspace=0.28, wspace=0.18)
+    draw_multi_panel_caption(fig, caption, width=120)
+    fig.subplots_adjust(hspace=0.32, wspace=0.20)
     fig.savefig(output_file, dpi=200, bbox_inches="tight")
     print(f"wrote: {output_file}")
 

@@ -11,13 +11,22 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from testbench.plot import apply_plot_style, get_model_style, DB_3
+from testbench.plot import (
+    DB_3,
+    add_figure_label_argument,
+    apply_plot_style,
+    compose_caption,
+    draw_single_panel_caption,
+    format_model_labels,
+    get_ordered_model_styles,
+)
 
 
 apply_plot_style()
 
 
 def add_arguments(parser):
+    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -188,13 +197,16 @@ def run(args, root_dir, build_dir):
     for input_file, model_name in zip(input_files, model_names):
         dfs[model_name] = pd.read_csv(input_file)
 
-    for model_name, df in dfs.items():
+    ordered_styles = get_ordered_model_styles(model_names)
+
+    for model_name in model_names:
+        df = dfs[model_name]
         nominal_fcs, q_values = compute_q_data(df)
         if len(nominal_fcs) == 0:
             continue
         x_values.append(nominal_fcs)
         y_values.append(q_values)
-        style = get_model_style(model_name)
+        style = ordered_styles[model_name]
         ax.plot(
             nominal_fcs,
             q_values,
@@ -219,25 +231,21 @@ def run(args, root_dir, build_dir):
     ax.grid(True)
     ax.legend(loc="upper left")
 
-    caption = (
-        "Fig. 3. Measured Q factor versus natural cut-off frequency "
-        "parameter. The measured Q factor is estimated as Q = fc / delta f, "
-        "where fc is the measured cut-off frequency and delta f is the "
-        "half-power bandwidth, with resonance k = 2.0 and sampling rate "
-        "192 kHz."
+    first_df = next(iter(dfs.values()))
+    caption = compose_caption(
+        args.figure_label,
+        "Fig. 3.",
+        "Resonance-Q accuracy relative to the reference ladder filter circuit "
+        "simulated in SPICE, "
+        f"comparing {format_model_labels(model_names)}. This plot shows the "
+        "measured Q factor as a function of the natural cut-off parameter, "
+        "revealing how accurately each model reproduces the resonance "
+        f"strength at the cut-off position for resonance k = "
+        f"{float(first_df['resonance_k'].iloc[0]):.4g} and sampling rate "
+        f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
     )
 
-    plt.figtext(
-        0.1,
-        0.02,
-        caption,
-        wrap=True,
-        horizontalalignment="left",
-        fontsize=10,
-        linespacing=1.5,
-    )
-
-    plt.subplots_adjust(bottom=0.22)
+    draw_single_panel_caption(fig, caption)
     fig.savefig(output_file, dpi=200)
     print(f'wrote: {output_file}')
 
