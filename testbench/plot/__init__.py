@@ -94,6 +94,11 @@ def add_figure_label_argument(parser):
         default=None,
         help='override the caption prefix, e.g. "Fig. 7." or "Supplementary Fig. 3."',
     )
+    parser.add_argument(
+        "--no-caption",
+        action="store_true",
+        help="suppress the in-image caption entirely",
+    )
 
 
 def compose_caption(figure_label, default_label, body):
@@ -115,6 +120,8 @@ def format_model_labels(model_names):
 
 
 def draw_caption(fig, caption, *, width, fontsize, bottom_margin, y, x=0.08, linespacing=1.4):
+    if not caption:
+        return
     wrapped = textwrap.fill(caption, width=width)
     fig.tight_layout(rect=[0, bottom_margin, 1, 1])
     fig.text(x, y, wrapped, ha="left", fontsize=fontsize, linespacing=linespacing)

@@ -247,7 +247,7 @@ def run(args, root_dir, build_dir):
     ax_pd.grid(True, which="both")
 
     first_df = next(iter(dfs.values()))
-    caption = compose_caption(
+    caption = "" if args.no_caption else compose_caption(
         args.figure_label,
         "Fig. 5.",
         "Large-signal downward shift of the cut-off and resonance peak "

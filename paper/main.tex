@@ -1,0 +1,457 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{placeins}
+
+\captionsetup{font=small,labelfont=bf}
+\setstretch{1.05}
+
+\title{Quantitatively Evaluating Digital Ladder Filters:\\Nonlinear Structure Matters More Than Linear Matching}
+\author{
+  Hiroyuki Oyama \\
+  Independent Researcher \\
+  \texttt{oyama@module.jp}
+}
+\date{March 2026}
+
+\hypersetup{
+  pdftitle={Quantitatively Evaluating Digital Ladder Filters: Nonlinear Structure Matters More Than Linear Matching},
+  pdfauthor={Hiroyuki Oyama},
+  pdfsubject={Digital ladder filter evaluation against a SPICE reference},
+  pdfkeywords={digital ladder filter, Moog ladder filter, virtual analog, SPICE, nonlinear audio DSP}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Digital ladder filters are often compared through linear frequency response,
+even though their audible differences usually emerge more strongly in the
+nonlinear domain. This paper presents a unified quantitative evaluation method
+for digital ladder filters using a common SPICE-simulated ladder circuit as
+reference. The method combines linear frequency response, cutoff tuning,
+resonance-$Q$, self-oscillation sustain, large-signal cutoff shift, and three
+views of nonlinear harmonic structure, and expresses each test as a deviation
+from the same reference so that directly comparable RMSE-style summary metrics
+can be reported across otherwise dissimilar observables. Applied to
+representative literature models and open-source implementations, the
+benchmark shows that linear agreement with the SPICE reference is necessary
+but not sufficient: models with similar linear behaviour can still diverge
+substantially in self-oscillation, harmonic evolution, and large-signal
+resonance behaviour. Focused variants built on a common ladder core further
+show that nonlinear behaviour depends more strongly on saturator operating
+level and structural placement than on the precise saturator function alone.
+Taken together, the results suggest that many implementations described as
+ladder filters preserve the broad linear topology of the ladder while not
+necessarily preserving the nonlinear structure that matters most for
+ladder-like behaviour.
+\end{abstract}
+
+\section{Introduction}
+
+The Moog ladder filter remains one of the canonical targets of virtual-analog
+audio DSP. Its combination of resonant low-pass behaviour, self-oscillation,
+and input-dependent nonlinear coloration makes it musically important and
+technically difficult to emulate well. As a result, a large number of digital
+filters in open-source libraries, audio toolkits, and modular synthesis
+ecosystems are described as ladder filters or Moog-style filters. However,
+these implementations differ substantially in internal structure: some
+approximate a transistor ladder directly, some use topology-preserving
+transforms with distributed nonlinearities, and others implement only a
+four-pole resonant low-pass structure with limited relation to nonlinear
+ladder behaviour.
+
+In practice, digital ladder filters are often judged first through linear
+frequency-response plots. Linear response is easy to measure and easy to
+compare, but linear agreement alone does not guarantee similar sound. Two
+filters can exhibit similar passband shape, resonance position, and nominal
+cutoff tuning while diverging markedly in large-signal cutoff shift,
+self-oscillation sustain, or harmonic growth under drive. For virtual-analog
+filter design, these nonlinear effects are not minor details; they are central
+to the audible identity of the instrument.
+
+This paper studies that gap between linear agreement and nonlinear behaviour.
+Rather than proposing a new ladder-filter algorithm, it introduces a common
+quantitative evaluation method for comparing existing open-source implementations
+against a reference ladder filter circuit simulated in SPICE. The framework
+combines linear-domain measurements with self-oscillation and nonlinear
+harmonic analyses, and adapts each wrapped implementation only as needed to
+place it on a comparable operating-point basis. This makes it possible to ask
+not only which implementations match the reference most closely, but also
+which internal design choices matter most. A key design choice of the
+benchmark is that every test is phrased as a deviation from the same SPICE
+reference, so that linear and nonlinear measurements can all be reduced to
+directly comparable RMSE-style summary metrics rather than remaining only as
+qualitative plots.
+
+The present work is built around two findings. First, the largest differences
+between implementations do not appear in the linear domain but in nonlinear
+behaviour and timbre. Second, among the nonlinear design choices, saturator
+operating level and structural placement appear to matter more than the exact
+instantaneous saturator function. This is shown by variant comparisons built on
+the same digital ladder core: under the conditions studied here, changing the
+saturator function produces a smaller deviation from SPICE than concentrating
+the nonlinearity into a single stage.
+
+\section{Related Work}
+
+Digital models of the Moog ladder filter have been studied for decades, with
+most prior work focusing on improved algorithm design rather than on
+cross-implementation benchmarking. Stilson and Smith framed the Moog VCF as a
+digital implementation problem in its own right \cite{stilson1996moog}. A
+classical nonlinear digital ladder formulation was later given by Huovilainen
+\cite{huovilainen2004nonlinear}. Zavalishin's treatment of topology-preserving
+transforms and zero-delay feedback provided a widely adopted practical
+framework for virtual-analog filter design \cite{zavalishin2012art}. D'Angelo
+and V\"alim\"aki further refined nonlinear ladder modelling and compared an
+improved model against a SPICE reference \cite{dangelo2013improved}.
+
+Other work has examined nonlinear analog audio models through more formal
+system-theoretic tools. For example, H\'elie applied Volterra-series analysis
+to the Moog ladder filter to derive efficient discrete-time approximations of
+the nonlinear analog system \cite{helie2006volterra}. In parallel with the
+academic literature, open-source code collections such as \emph{MoogLadders}
+make multiple implementations easily available for inspection and reuse
+\cite{ddiakopoulos_moogladders}.
+
+The present work differs from prior studies in two ways. First, it does not
+propose a new ladder-filter algorithm. Instead, it treats representative
+open-source implementations as the research object and compares them in a
+single reproducible harness. Second, it emphasizes nonlinear comparison
+criteria directly connected to timbral behaviour, including harmonic evolution
+under drive and cutoff-dependent nonlinear spectra. In other words, earlier
+work has mostly asked how to design a better ladder model, whereas the present
+work asks how existing ladder implementations can be evaluated consistently and
+compared on common nonlinear grounds.
+
+\section{Method}
+
+\subsection{Reference Circuit}
+
+The comparison reference is a ladder filter circuit simulated in SPICE. This
+reference is treated as a simulation-based analog baseline rather than as a
+ground-truth hardware measurement. The transistor and circuit parameters are
+sufficient for controlled cross-model comparison, but they do not claim to
+reproduce a specific measured instrument.
+
+\subsection{Compared Digital Models}
+
+The compared digital filters include representative open-source ladder-filter
+implementations drawn from papers, DSP libraries, and audio frameworks. The
+baseline comparison set in the present draft consists of the SPICE reference,
+Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. To study nonlinear
+design choices more directly, the benchmark also includes selected variants
+derived from the same ladder core. This first comparison group is deliberately
+restricted to canonical literature models so that relatively subtle
+algorithmic differences can be examined without conflating them with the
+broader engineering diversity of library and framework implementations.
+Representative open-source implementations are then introduced separately in
+the Discussion as a wider ecosystem-level comparison.
+
+\subsection{Wrapper Fairness}
+
+All digital models are adapted to a common per-sample interface with cutoff in
+Hz, resonance parameter $k$, and scalar sample-by-sample processing. When a
+wrapped implementation assumes a different internal signal scale from the
+analog reference, the wrapper corrects the input and output voltage scale so
+that the nonlinear stages operate at a comparable operating point. When an implementation uses a
+different resonance range, the wrapper maps it to a shared convention in which
+self-oscillation begins near $k \approx 4$. These wrapper adjustments are not
+empirical fits to match the SPICE output; they are operating-point corrections
+that align units and control ranges while leaving internal DSP structure
+unchanged.
+
+\subsection{Test Cases and Metrics}
+
+The benchmark uses eight plot-producing test cases spanning linear response,
+cutoff tuning, resonance-Q, self-oscillation sustain, large-signal cutoff
+shift, and three complementary views of nonlinear harmonic structure. Each
+figure is accompanied by a compact quantitative metric reported relative to
+SPICE. This common-reference design is central to the benchmark: it makes it
+possible to compare qualitatively different tests through the same notion of
+error, using RMSE, standard deviation, or closely related SPICE-referenced
+summary statistics depending on the observable. Several aspects of this
+analytical direction, especially the use of SPICE as a reference and the focus
+on harmonic distortion and nonlinear behaviour, follow the line established by
+D'Angelo and V\"alim\"aki \cite{dangelo2013improved}, while extending it to a
+broader cross-implementation benchmark.
+
+\section{Results}
+
+\subsection{Linear Matching Is Broadly Achievable}
+
+The first three figures show that several digital ladder-filter
+implementations can approximate the SPICE reference reasonably well in the
+linear domain. Figures~\ref{fig:linear-response}--\ref{fig:linear-q} support a
+limited but important conclusion: matching the linear domain is not especially
+rare among competent digital implementations. Linear agreement is therefore
+better understood as a baseline requirement than as a sufficient explanation of
+ladder-like behaviour. In Fig.~\ref{fig:linear-response}, for example, the
+literature models remain within about \SI{0.12}{dB} standard deviation from
+SPICE over the measured audio band. Table~\ref{tab:literature-summary}
+summarises this point quantitatively: the literature models remain relatively
+close to SPICE in linear response, cutoff tuning, and resonance-$Q$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_1_paper.png}
+  \caption{Linear-region frequency response relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. This plot shows passband shape, resonance emphasis, and high-frequency roll-off over the 88-key grand-piano range at resonance $k = 2$, input amplitude \SI{0.01}{V}, and sampling rate \SI{192}{kHz}.}
+  \label{fig:linear-response}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\linewidth]{figures/Figure_2_paper.png}
+  \caption{Cutoff tuning accuracy relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. This plot shows how accurately the realised cutoff follows the natural cutoff parameter, with the measured cutoff taken as the upper half-power crossing relative to the resonance peak at resonance $k = 2$ and sampling rate \SI{192}{kHz}.}
+  \label{fig:linear-cutoff}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\linewidth]{figures/Figure_3_paper.png}
+  \caption{Resonance-$Q$ accuracy relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. This plot shows the measured $Q$ factor as a function of the natural cutoff parameter, revealing how accurately each model reproduces the resonance strength at the cutoff position for resonance $k = 2$ and sampling rate \SI{48}{kHz}.}
+  \label{fig:linear-q}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Linear-domain quantitative metrics for the controlled literature-model comparison. Lower is better in every column.}
+  \label{tab:literature-summary}
+  \begin{tabular}{lrrr}
+    \toprule
+    Model & Fig.~1 std (dB) & Fig.~2 RMSE (cents) & Fig.~3 RMSE ($Q$) \\
+    \midrule
+    Huovilainen 2004 & 0.074 & 5.61 & 0.123 \\
+    Zavalishin 2012  & 0.113 & 0.69 & 0.028 \\
+    D'Angelo 2014    & 0.119 & 0.62 & 0.028 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\FloatBarrier
+
+\subsection{Nonlinear Behaviour Separates Models More Clearly}
+
+The separation between implementations becomes much more pronounced once the
+benchmark moves into the nonlinear regime. Figure~\ref{fig:self-osc} compares
+self-oscillation sustain after strong excitation, while
+Figure~\ref{fig:cutoff-shift} examines large-signal cutoff shift and resonance
+compression. In both cases, the spread between models is visibly larger than
+in the linear-domain plots.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_4_paper.png}
+  \caption{Self-oscillation sustain relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. A strong sine input of \SI{10}{V} at \SI{1570.8}{Hz} is applied for \SI{1}{s} at cutoff \SI{7040}{Hz}, resonance $k = 4$, and sampling rate \SI{192}{kHz}, then removed to reveal whether self-oscillation is sustained.}
+  \label{fig:self-osc}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_5_paper.png}
+  \caption{Large-signal downward shift of the cutoff and resonance peak relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. This plot shows how strong input drive moves the apparent cutoff downward and compresses the resonance peak under steady-state sinusoidal excitation at cutoff \SI{1000}{Hz}, resonance $k = 4$, and sampling rate \SI{192}{kHz}.}
+  \label{fig:cutoff-shift}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{Harmonic Structure Reveals the Main Differences}
+
+Figures~\ref{fig:harmonic-spectra}--\ref{fig:harmonic-evolution} focus on
+harmonic structure in three complementary ways: versus output frequency,
+versus swept cutoff, and versus input level. These views expose a level of
+divergence that is largely absent from the linear-domain measurements. Because
+the initial comparison group is intentionally restricted to strong literature
+baselines, the differences in this section should be read as controlled
+algorithmic differences rather than as the full spread of open-source ladder
+filters in practice. Even within this restricted set, the nonlinear metrics
+separate models more clearly than the linear ones.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_6_paper.png}
+  \caption{Nonlinear harmonic structure versus output frequency relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. Measured with a logarithmic sine-sweep input to show how the distribution of harmonics changes across harmonic order and output frequency at cutoff \SI{1000}{Hz}, resonance $k = 4$, input amplitude \SI{0.01}{V}, and sampling rate \SI{48}{kHz}.}
+  \label{fig:harmonic-spectra}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_7_paper.png}
+  \caption{Nonlinear harmonic structure versus swept cutoff frequency relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. Measured for a \SI{130.813}{Hz} sawtooth input to show how harmonic levels relative to the fundamental change as the cutoff is swept from \SI{20}{Hz} to \SI{15}{kHz} at resonance $k = 2$ and sampling rate \SI{192}{kHz}.}
+  \label{fig:harmonic-sweep}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_8_paper.png}
+  \caption{Nonlinear harmonic structure versus input level relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. Measured for a \SI{130.8}{Hz} sawtooth input to show how individual harmonics grow with input level at cutoff \SI{1000}{Hz}, resonance $k = 0$, and sampling rate \SI{192}{kHz}.}
+  \label{fig:harmonic-evolution}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Nonlinear harmonic-evolution metrics for the controlled literature-model comparison. Lower is better. Metrics are computed from the same H2--H9 data shown in Fig.~\ref{fig:harmonic-evolution}.}
+  \label{tab:literature-nonlinear-summary}
+  \begin{tabular}{lrr}
+    \toprule
+    Model & Avg. H2--H9 RMSE (dB) & Max H2--H9 RMSE (dB) \\
+    \midrule
+    Huovilainen 2004 & 0.046 & 0.103 \\
+    Zavalishin 2012  & 0.050 & 0.106 \\
+    D'Angelo 2014    & 0.106 & 0.158 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\FloatBarrier
+
+\subsection{Saturator Placement Matters More Than Saturator Function}
+
+Variant comparisons built on the same Zavalishin 2012 ladder core suggest that
+both the saturator function and its structural placement matter, but not
+equally. Replacing a distributed \texttt{tanh}-based nonlinearity with an
+\texttt{atan}-based one changes the result, but concentrating the nonlinearity
+into a single stage changes it more strongly across the nonlinear harmonic
+plots. Figures~\ref{fig:structure-vs-function-spectra}--
+\ref{fig:structure-vs-function-evolution} isolate this comparison using the
+SPICE reference, the distributed \texttt{tanh} baseline, the \texttt{atan}
+variant, and the single-stage \texttt{tanh} variant. Across all three views,
+the single-stage variant departs more strongly from SPICE than the
+\texttt{atan} variant. This supports the claim that nonlinear structural
+placement is more important than the exact saturator function, at least within
+the family of bounded soft-saturation functions considered here. In
+Fig.~\ref{fig:structure-vs-function-evolution}, the baseline Zavalishin 2012
+implementation stays below about \SI{0.11}{dB} even at H9, whereas the
+\texttt{atan} variant reaches \SI{2.59}{dB} at H9 and the single-stage variant
+reaches \SI{3.65}{dB} at H8. Table~\ref{tab:structure-summary} condenses this
+comparison into average and worst-case harmonic RMSE values for the same
+input-level sweep.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_9_structure.png}
+  \caption{Focused variant comparison for nonlinear harmonic structure versus output frequency relative to the reference ladder filter circuit simulated in SPICE. The distributed \texttt{tanh} baseline, the \texttt{atan} variant, and the single-stage \texttt{tanh} variant are compared at the same cutoff, resonance, input level, and sampling rate as the full-spectrum comparison. The single-stage variant departs more strongly from SPICE than the \texttt{atan} variant.}
+  \label{fig:structure-vs-function-spectra}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_10_structure.png}
+  \caption{Focused variant comparison for nonlinear harmonic structure versus swept cutoff frequency relative to the reference ladder filter circuit simulated in SPICE. For the same sawtooth-driven cutoff sweep used in the full comparison, the degradation caused by concentrating the nonlinearity into one stage remains larger than the degradation caused by changing the saturator from \texttt{tanh} to \texttt{atan}.}
+  \label{fig:structure-vs-function-sweep}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_11_structure.png}
+  \caption{Focused variant comparison for nonlinear harmonic structure versus input level relative to the reference ladder filter circuit simulated in SPICE. For the same sawtooth excitation used in the full comparison, the single-stage variant departs more strongly from SPICE than the \texttt{atan} variant as input level increases, reinforcing the importance of nonlinear placement.}
+  \label{fig:structure-vs-function-evolution}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Quantitative metrics for the saturator-function and saturator-placement variants derived from the Zavalishin 2012 core. Lower is better. The metrics are computed from the same nonlinear harmonic-evolution data shown in Fig.~\ref{fig:structure-vs-function-evolution}.}
+  \label{tab:structure-summary}
+  \begin{tabular}{lrr}
+    \toprule
+    Variant & Avg. H2--H9 RMSE (dB) & Max H2--H9 RMSE (dB) \\
+    \midrule
+    Distributed \texttt{tanh} baseline & 0.050 & 0.106 \\
+    Distributed \texttt{atan} variant  & 1.380 & 2.588 \\
+    Single-stage \texttt{tanh} variant & 2.676 & 3.653 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\FloatBarrier
+
+\section{Discussion}
+
+One of the clearest outcomes of the benchmark is that linear success does not
+predict nonlinear success, and that signal scale should not be treated as a
+minor implementation detail: in nonlinear ladder filters, the operating point
+is part of the model. More broadly, the term \emph{ladder filter} appears too
+broad to be fully informative when applied to modern open-source DSP
+implementations. A filter may match the broad four-pole resonant low-pass
+character of the ladder while failing to reproduce the nonlinear structure
+that governs self-oscillation, resonance compression, and harmonic behaviour
+under drive.
+
+The open-source implementation examples in
+Figs.~\ref{fig:opensource-linear}--\ref{fig:opensource-evolution} are intended
+as representative ecosystem snapshots rather than as an exhaustive survey.
+Their role is to show the practical spread of behaviour once the comparison is
+extended beyond the controlled literature baselines used earlier in the paper.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_14_opensource_linear.png}
+  \caption{Representative open-source ladder-filter implementations compared against the reference ladder filter circuit simulated in SPICE in the linear frequency-response test. SPICE, Csound, FAUST, JUCE, and VCV Rack remain broadly similar in this linear view, which makes the larger nonlinear divergence in Figs.~\ref{fig:opensource-spectra} and \ref{fig:opensource-evolution} more significant.}
+  \label{fig:opensource-linear}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_13_opensource.png}
+  \caption{Representative open-source ladder-filter implementations compared against the reference ladder filter circuit simulated in SPICE through nonlinear harmonic structure versus output frequency. This view corresponds to Fig.~\ref{fig:harmonic-spectra} and uses SPICE, Csound, FAUST, JUCE, and VCV Rack. In contrast to the relatively similar linear comparison in Fig.~\ref{fig:opensource-linear}, the nonlinear spectra already show a much broader spread.}
+  \label{fig:opensource-spectra}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/Figure_12_opensource.png}
+  \caption{Representative open-source ladder-filter implementations compared against the reference ladder filter circuit simulated in SPICE through nonlinear harmonic structure versus input level. This view corresponds to Fig.~\ref{fig:harmonic-evolution} and uses SPICE, Csound, FAUST, JUCE, and VCV Rack. Again, the open-source implementations diverge much more strongly here than they do in the linear response plot.}
+  \label{fig:opensource-evolution}
+\end{figure}
+
+\section{Limitations}
+
+The benchmark uses a SPICE-simulated ladder circuit as a reference, not a
+hardware-validated ground truth. Wrapper policies are necessary for fair
+comparison, but they remain part of the experimental method. The present study
+also focuses on static and quasi-static operating conditions; it does not
+attempt to evaluate audio-rate parameter modulation, host update artefacts, or
+product-specific smoothing behaviour. Finally, although the chosen metrics are
+motivated by musically salient behaviours, the study does not include a formal
+listening test, so the quantitative results should be read as a structured
+proxy for audible similarity rather than as a replacement for listening.
+
+\section{Conclusion}
+
+This work introduced a quantitative evaluation method for digital ladder
+filters based on a common SPICE reference and directly comparable
+SPICE-referenced error metrics across linear and nonlinear tests. The results
+show that linear matching is necessary but not sufficient for ladder-like
+behaviour, that the largest differences between implementations appear in the
+nonlinear domain, and that saturator operating point and structural placement
+matter more than the precise saturator function alone. Digital ladder-filter
+evaluation should therefore extend beyond linear frequency response and treat
+nonlinear structure as a primary comparison axis.
+
+More cautiously, the present results suggest that implementations described as
+ladder filters often share the broad linear topology of the ladder while
+differing substantially in the nonlinear structure that matters most
+musically.
+
+The benchmark implementation, plotting pipeline, and paper figures are
+available at \url{https://github.com/oyama/ladder-filter-testbench}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

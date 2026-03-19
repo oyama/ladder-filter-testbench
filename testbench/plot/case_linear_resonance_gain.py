@@ -232,7 +232,7 @@ def run(args, root_dir, build_dir):
     ax.legend(loc="upper left")
 
     first_df = next(iter(dfs.values()))
-    caption = compose_caption(
+    caption = "" if args.no_caption else compose_caption(
         args.figure_label,
         "Fig. 3.",
         "Resonance-Q accuracy relative to the reference ladder filter circuit "

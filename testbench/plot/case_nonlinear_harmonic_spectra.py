@@ -369,7 +369,7 @@ def run(args, root_dir, build_dir):
                 break
 
     first_df = next(iter(dfs.values()))
-    caption = compose_caption(
+    caption = "" if args.no_caption else compose_caption(
         args.figure_label,
         "Fig. 6.",
         "Nonlinear harmonic structure versus output frequency relative to the "

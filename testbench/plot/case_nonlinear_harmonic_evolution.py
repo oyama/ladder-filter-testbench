@@ -303,7 +303,7 @@ def plot(input_files, model_names, output_path, args):
     cutoff_hz  = float(first_df["cutoff_hz"].iloc[0])
     input_freq = float(first_df["freq_hz"].iloc[0])
     fs_hz      = float(first_df["sampling_rate"].iloc[0])
-    caption = compose_caption(
+    caption = "" if args.no_caption else compose_caption(
         args.figure_label,
         "Fig. 8.",
         "Nonlinear harmonic structure versus input level relative to the "

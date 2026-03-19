@@ -47,6 +47,28 @@ def test_run_one_preserves_model_spec_for_plot_label(monkeypatch):
     assert calls[0][0][-2:] == ["--sampling-rate", "96000"]
 
 
+def test_run_one_stringifies_cli_sampling_rate(monkeypatch):
+    calls = []
+
+    def fake_run(cmd, cwd, check):
+        calls.append((cmd, cwd, check))
+
+    monkeypatch.setattr(run.subprocess, "run", fake_run)
+    args = run.parse_args(
+        [
+            "linear_frequency_response",
+            "--models",
+            "juce",
+            "--sampling-rate",
+            "192000",
+            "--force",
+        ]
+    )
+    run.run_one("linear_frequency_response", "juce", args)
+
+    assert calls[0][0][-2:] == ["--sampling-rate", "192000.0"]
+
+
 def test_parse_args_uses_positional_case_name():
     args = run.parse_args(["linear_frequency_response", "--models", "spice", "juce"])
     assert args.case_name == "linear_frequency_response"
@@ -81,3 +103,16 @@ def test_parse_args_accepts_plot_output():
         ]
     )
     assert args.plot_output.name == "custom_figure.png"
+
+
+def test_parse_args_accepts_no_caption():
+    args = run.parse_args(
+        [
+            "nonlinear_harmonic_evolution",
+            "--models",
+            "spice",
+            "zavalishin2012",
+            "--no-caption",
+        ]
+    )
+    assert args.no_caption is True

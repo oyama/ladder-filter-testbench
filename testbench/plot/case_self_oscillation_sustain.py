@@ -204,7 +204,7 @@ def run(args, root_dir, build_dir):
 
     first_df = next(iter(dfs.values()))
     input_freq_hz = estimate_input_frequency_hz(first_df)
-    caption = compose_caption(
+    caption = "" if args.no_caption else compose_caption(
         args.figure_label,
         "Fig. 4.",
         "Self-oscillation sustain relative to the reference ladder filter "

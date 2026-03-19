@@ -96,6 +96,11 @@ def _build_parser(case_name=None):
         help='override the plot caption prefix, e.g. "Fig. 7."',
     )
     parser.add_argument(
+        "--no-caption",
+        action="store_true",
+        help="suppress the in-image caption entirely",
+    )
+    parser.add_argument(
         "--plot-output",
         type=Path,
         default=None,
@@ -194,7 +199,7 @@ def run_one(case_name, model_spec, args):
         _append_case_args(cmd, args, backend="cpp")
 
     if effective_rate is not None:
-        cmd.extend(["--sampling-rate", effective_rate])
+        cmd.extend(["--sampling-rate", str(effective_rate)])
 
     subprocess.run(cmd, cwd=ROOT_DIR, check=True)
     return model_spec, csv_out
@@ -230,6 +235,7 @@ def main():
          "--input", *inputs,
          "--models", *plot_model_names,
          *([] if args.figure_label is None else ["--figure-label", args.figure_label]),
+         *(["--no-caption"] if args.no_caption else []),
          *([] if args.plot_output is None else ["--output", str(args.plot_output)])],
         cwd=ROOT_DIR,
         check=True,

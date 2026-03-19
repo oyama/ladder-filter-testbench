@@ -216,7 +216,7 @@ def run(args, root_dir, build_dir):
     k = float(first_df["resonance_k"].iloc[0])
     draw_multi_panel_caption(
         fig,
-        compose_caption(
+        "" if args.no_caption else compose_caption(
             args.figure_label,
             "Fig. 7.",
             "Nonlinear harmonic structure versus swept cut-off frequency "
