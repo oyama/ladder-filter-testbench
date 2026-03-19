@@ -79,7 +79,7 @@ fixed output gain, neutralize that inside the model integration layer so the
 model is compared against the others on equal terms.
 
 Likewise, if the wrapped implementation expects a different internal signal
-scale than the SPICE reference, apply analog-domain I/O scaling so the
+scale than the SPICE reference, correct the input/output voltage scale so the
 saturator operates at a consistent level across models. Prefer doing this as
 part of the main wrapper instead of creating a separate variant, unless the
 point of the comparison is to isolate that scaling choice itself.
@@ -87,7 +87,7 @@ point of the comparison is to isolate that scaling choice itself.
 Examples:
 
 - [models/daisy/ladder_filter.hpp](daisy/ladder_filter.hpp)
-- [models/juce/ladder_filter.hpp](juce/ladder_filter.hpp)
+- [models/dangelo2014/ladder_filter.hpp](dangelo2014/ladder_filter.hpp)
 - [models/teensy/ladder_filter.hpp](teensy/ladder_filter.hpp)
 
 ## Sample Rate Constraints
@@ -139,8 +139,8 @@ Use the simplest CMake target shape that fits the implementation inside
 Examples:
 
 - [models/dangelo2014/CMakeLists.txt](dangelo2014/CMakeLists.txt)
-- [models/juce/CMakeLists.txt](juce/CMakeLists.txt)
 - [models/daisy/CMakeLists.txt](daisy/CMakeLists.txt)
+- [models/teensy/CMakeLists.txt](teensy/CMakeLists.txt)
 
 ### Model in an external repository
 
@@ -160,7 +160,7 @@ so the top-level project still sees a normal model directory.
    usual:
 
    ```cmake
-   testbench_register_model(<name> DEFAULT)
+   testbench_register_model(<name>)
    ```
 
    The external repository must contain a `CMakeLists.txt` and a

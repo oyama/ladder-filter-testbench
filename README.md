@@ -28,8 +28,8 @@ One clip is generated per model; differences between clips reflect differences
 in saturation structure.
 
 <!-- TODO: insert audio player / download links for
-     huovilainen2004.wav, juce.wav,
-     daisy.wav, mystran2012.wav, spice.wav -->
+     huovilainen2004.wav, daisy.wav,
+     mystran2012.wav, faust.wav, spice.wav -->
 
 ## Hypothesis
 
@@ -73,16 +73,20 @@ underlying implementation expects a different internal signal scale than the
 SPICE reference. This keeps the compared models on a shared saturation-level
 basis without changing their internal DSP structure.
 
+Models that rely on external dependencies not bundled in this public repository
+are marked as optional below. These can be enabled later by placing the
+required upstream code under `models/<name>/lib/`.
+
 | Model | Algorithm | Saturator stages |
 |-------|-----------|-----------------|
 | `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) |
 | `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) |
 | `zavalishin2012` | Zavalishin TPT/ZDF transistor-cascade (*The Art of VA Filter Design*, 2012) | 5 (input + 4 stages) |
 | `dangelo2014` | D'Angelo & Välimäki (IEEE/ACM TASLP 2014) | 5 (input + 4 stages) |
-| `juce` | JUCE `dsp::LadderFilter` with analog-domain I/O scaling | 2 (input + feedback) |
+| `juce` *(optional)* | JUCE `dsp::LadderFilter` with analog-domain I/O scaling | 2 (input + feedback) |
 | `teensy` | Teensy `AudioFilterLadder` (HNM port) with analog-domain I/O scaling | 1 (input only) |
 | `daisy` | DaisySP `LadderFilter` (HNM port) with analog-domain I/O scaling | 1 (input only) |
-| `csound` | Huovilainen-style nonlinear ladder (`moogladder` opcode) with analog-domain I/O scaling | 5 (input + 4 stages) |
+| `csound` *(optional)* | Huovilainen-style nonlinear ladder (`moogladder` opcode) with analog-domain I/O scaling | 5 (input + 4 stages) |
 | `mystran2012` | Mystran "Cheap non-linear zero-delay filters" with analog-domain I/O scaling | 5 (input + 4 stages) |
 | `faust` | FAUST standard library `ve.moogLadder` — linear 4-pole TPT/ZDF ladder (no saturation) | 0 |
 
@@ -200,7 +204,7 @@ To regenerate selected models for one case and plot only those models:
 
 ```bash
 python -m testbench.run nonlinear_cutoff_shift \
-                        --models spice dangelo2014 juce
+                        --models spice dangelo2014 mystran2012
 ```
 
 Per-model sampling-rate overrides use the same `model@rate` form as CMake:
@@ -263,7 +267,7 @@ python -m testbench.audio
 python -m testbench.audio --model huovilainen2004 mystran2012
 
 # Generate the resonant cut-off sweep audio demo
-python -m testbench.audio --case nonlinear_cutoff_sweep --model spice csound daisy
+python -m testbench.audio --case nonlinear_cutoff_sweep --model spice daisy mystran2012
 
 # Force regeneration (including CSVs)
 python -m testbench.audio --force
