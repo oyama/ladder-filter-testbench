@@ -39,6 +39,18 @@ This generates:
 - `digital-ladder-filter-evaluation.pdf`: the shareable manuscript filename for preprint use
 - `figures/*.png`: the local figure copies used by `main.tex`
 
+Create an arXiv-style source bundle:
+
+```bash
+cd paper
+make arxiv-bundle
+```
+
+This generates:
+
+- `digital-ladder-filter-evaluation-arxiv.tar.gz`: source bundle containing
+  `main.tex`, `references.bib`, `main.bbl`, and `figures/*.png`
+
 Clean auxiliary files:
 
 ```bash

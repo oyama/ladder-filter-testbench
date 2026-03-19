@@ -119,13 +119,9 @@ classical nonlinear digital ladder formulation was later given by Huovilainen
 transforms and zero-delay feedback provided a widely adopted practical
 framework for virtual-analog filter design \cite{zavalishin2012art}. D'Angelo
 and V\"alim\"aki further refined nonlinear ladder modelling and compared an
-improved model against a SPICE reference \cite{dangelo2013improved}.
+improved model against a SPICE reference \cite{dangelo2014generalized}.
 
-Other work has examined nonlinear analog audio models through more formal
-system-theoretic tools. For example, H\'elie applied Volterra-series analysis
-to the Moog ladder filter to derive efficient discrete-time approximations of
-the nonlinear analog system \cite{helie2006volterra}. In parallel with the
-academic literature, open-source code collections such as \emph{MoogLadders}
+In parallel with the academic literature, open-source code collections such as \emph{MoogLadders}
 make multiple implementations easily available for inspection and reuse
 \cite{ddiakopoulos_moogladders}.
 
@@ -160,6 +156,11 @@ derived from the same ladder core. This first comparison group is deliberately
 restricted to canonical literature models so that relatively subtle
 algorithmic differences can be examined without conflating them with the
 broader engineering diversity of library and framework implementations.
+The SPICE reference is a transistor-ladder circuit simulation used as the
+common analog baseline throughout the study. The broader open-source
+comparison introduced later in the paper uses representative implementations
+from widely used audio environments and libraries, namely Csound, FAUST,
+JUCE, and VCV Rack.
 Representative open-source implementations are then introduced separately in
 the Discussion as a wider ecosystem-level comparison.
 
@@ -188,7 +189,7 @@ error, using RMSE, standard deviation, or closely related SPICE-referenced
 summary statistics depending on the observable. Several aspects of this
 analytical direction, especially the use of SPICE as a reference and the focus
 on harmonic distortion and nonlinear behaviour, follow the line established by
-D'Angelo and V\"alim\"aki \cite{dangelo2013improved}, while extending it to a
+D'Angelo and V\"alim\"aki \cite{dangelo2014generalized}, while extending it to a
 broader cross-implementation benchmark.
 
 \section{Results}
@@ -197,15 +198,18 @@ broader cross-implementation benchmark.
 
 The first three figures show that several digital ladder-filter
 implementations can approximate the SPICE reference reasonably well in the
-linear domain. Figures~\ref{fig:linear-response}--\ref{fig:linear-q} support a
-limited but important conclusion: matching the linear domain is not especially
-rare among competent digital implementations. Linear agreement is therefore
-better understood as a baseline requirement than as a sufficient explanation of
-ladder-like behaviour. In Fig.~\ref{fig:linear-response}, for example, the
-literature models remain within about \SI{0.12}{dB} standard deviation from
-SPICE over the measured audio band. Table~\ref{tab:literature-summary}
-summarises this point quantitatively: the literature models remain relatively
-close to SPICE in linear response, cutoff tuning, and resonance-$Q$.
+linear domain. Figure~\ref{fig:linear-response} provides the main linear-domain
+overview, while Figs.~\ref{fig:linear-cutoff} and~\ref{fig:linear-q} provide
+supporting detail on cutoff tuning and resonance-$Q$ accuracy. Taken together,
+they support a limited but important conclusion: matching the linear domain is
+not especially rare among competent digital implementations. Linear agreement
+is therefore better understood as a baseline requirement than as a sufficient
+explanation of ladder-like behaviour. In
+Fig.~\ref{fig:linear-response}, for example, the literature models remain
+within about \SI{0.12}{dB} standard deviation from SPICE over the measured
+audio band. Table~\ref{tab:literature-summary} summarises this point
+quantitatively: the literature models remain relatively close to SPICE in
+linear response, cutoff tuning, and resonance-$Q$.
 
 \begin{figure}[H]
   \centering
@@ -224,7 +228,7 @@ close to SPICE in linear response, cutoff tuning, and resonance-$Q$.
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.88\linewidth]{figures/Figure_3_paper.png}
-  \caption{Resonance-$Q$ accuracy relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. This plot shows the measured $Q$ factor as a function of the natural cutoff parameter, revealing how accurately each model reproduces the resonance strength at the cutoff position for resonance $k = 2$ and sampling rate \SI{48}{kHz}.}
+  \caption{Resonance-$Q$ accuracy relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. This plot shows the measured $Q$ factor as a function of the natural cutoff parameter, revealing how accurately each model reproduces the resonance strength at the cutoff position for resonance $k = 2$ and sampling rate \SI{192}{kHz}.}
   \label{fig:linear-q}
 \end{figure}
 
@@ -236,9 +240,9 @@ close to SPICE in linear response, cutoff tuning, and resonance-$Q$.
     \toprule
     Model & Fig.~1 std (dB) & Fig.~2 RMSE (cents) & Fig.~3 RMSE ($Q$) \\
     \midrule
-    Huovilainen 2004 & 0.074 & 5.61 & 0.123 \\
-    Zavalishin 2012  & 0.113 & 0.69 & 0.028 \\
-    D'Angelo 2014    & 0.119 & 0.62 & 0.028 \\
+    Huovilainen 2004 & 0.074 & 5.61 & 0.033 \\
+    Zavalishin 2012  & 0.113 & 0.69 & 0.013 \\
+    D'Angelo 2014    & 0.119 & 0.62 & 0.014 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -257,14 +261,14 @@ in the linear-domain plots.
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.94\linewidth]{figures/Figure_4_paper.png}
-  \caption{Self-oscillation sustain relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. A strong sine input of \SI{10}{V} at \SI{1570.8}{Hz} is applied for \SI{1}{s} at cutoff \SI{7040}{Hz}, resonance $k = 4$, and sampling rate \SI{192}{kHz}, then removed to reveal whether self-oscillation is sustained.}
+  \caption{Self-oscillation sustain relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. A strong sine input of \SI{1}{V} at \SI{1570.8}{Hz} is applied for \SI{1}{s} at cutoff \SI{1000}{Hz}, resonance $k = 4.3$, and sampling rate \SI{192}{kHz}, then removed to reveal whether self-oscillation is sustained.}
   \label{fig:self-osc}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.94\linewidth]{figures/Figure_5_paper.png}
-  \caption{Large-signal downward shift of the cutoff and resonance peak relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. This plot shows how strong input drive moves the apparent cutoff downward and compresses the resonance peak under steady-state sinusoidal excitation at cutoff \SI{1000}{Hz}, resonance $k = 4$, and sampling rate \SI{192}{kHz}.}
+  \caption{Large-signal downward shift of the cutoff and resonance peak relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. This plot shows how strong input drive moves the apparent cutoff downward and compresses the resonance peak under steady-state sinusoidal excitation at cutoff \SI{1000}{Hz}, resonance $k = 2$, input amplitude \SI{0.001}{V}, input frequency \SI{200}{Hz}, and sampling rate \SI{192}{kHz}.}
   \label{fig:cutoff-shift}
 \end{figure}
 
@@ -285,21 +289,21 @@ separate models more clearly than the linear ones.
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.94\linewidth]{figures/Figure_6_paper.png}
-  \caption{Nonlinear harmonic structure versus output frequency relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. Measured with a logarithmic sine-sweep input to show how the distribution of harmonics changes across harmonic order and output frequency at cutoff \SI{1000}{Hz}, resonance $k = 4$, input amplitude \SI{0.01}{V}, and sampling rate \SI{48}{kHz}.}
+  \caption{Nonlinear harmonic structure versus output frequency relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. Measured with a logarithmic sine-sweep input to show how the distribution of harmonics changes across harmonic order and output frequency at cutoff \SI{1000}{Hz}, resonance $k = 4$, input amplitude \SI{0.1}{V}, and sampling rate \SI{384}{kHz}.}
   \label{fig:harmonic-spectra}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.94\linewidth]{figures/Figure_7_paper.png}
-  \caption{Nonlinear harmonic structure versus swept cutoff frequency relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. Measured for a \SI{130.813}{Hz} sawtooth input to show how harmonic levels relative to the fundamental change as the cutoff is swept from \SI{20}{Hz} to \SI{15}{kHz} at resonance $k = 2$ and sampling rate \SI{192}{kHz}.}
+  \caption{Nonlinear harmonic structure versus swept cutoff frequency relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. Measured for a \SI{130.813}{Hz} sawtooth input to show how harmonic levels relative to the fundamental change as the cutoff is swept from \SI{20}{Hz} to \SI{15}{kHz} at resonance $k = 3.5$ and sampling rate \SI{192}{kHz}.}
   \label{fig:harmonic-sweep}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.94\linewidth]{figures/Figure_8_paper.png}
-  \caption{Nonlinear harmonic structure versus input level relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. Measured for a \SI{130.8}{Hz} sawtooth input to show how individual harmonics grow with input level at cutoff \SI{1000}{Hz}, resonance $k = 0$, and sampling rate \SI{192}{kHz}.}
+  \caption{Nonlinear harmonic structure versus input level relative to the reference ladder filter circuit simulated in SPICE, comparing SPICE, Huovilainen 2004, Zavalishin 2012, and D'Angelo 2014. Measured for a \SI{65.41}{Hz} sawtooth input to show how individual harmonics grow with input level at cutoff \SI{1000}{Hz}, resonance $k = 0$, and sampling rate \SI{192}{kHz}.}
   \label{fig:harmonic-evolution}
 \end{figure}
 
@@ -397,6 +401,8 @@ Figs.~\ref{fig:opensource-linear}--\ref{fig:opensource-evolution} are intended
 as representative ecosystem snapshots rather than as an exhaustive survey.
 Their role is to show the practical spread of behaviour once the comparison is
 extended beyond the controlled literature baselines used earlier in the paper.
+Table~\ref{tab:opensource-summary} complements these plots with a compact
+numerical summary of the same three views.
 
 \begin{figure}[H]
   \centering
@@ -418,6 +424,22 @@ extended beyond the controlled literature baselines used earlier in the paper.
   \caption{Representative open-source ladder-filter implementations compared against the reference ladder filter circuit simulated in SPICE through nonlinear harmonic structure versus input level. This view corresponds to Fig.~\ref{fig:harmonic-evolution} and uses SPICE, Csound, FAUST, JUCE, and VCV Rack. Again, the open-source implementations diverge much more strongly here than they do in the linear response plot.}
   \label{fig:opensource-evolution}
 \end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Quantitative summary of the representative open-source implementation comparison in Figs.~\ref{fig:opensource-linear}--\ref{fig:opensource-evolution}. Lower is better in every column.}
+  \label{tab:opensource-summary}
+  \begin{tabular}{lrrr}
+    \toprule
+    Model & Fig.~\ref{fig:opensource-linear} std (dB) & Fig.~\ref{fig:opensource-spectra} avg. H2--H9 RMSE (dB) & Fig.~\ref{fig:opensource-evolution} avg. H2--H9 RMSE (dB) \\
+    \midrule
+    Csound   & 0.170 & 4.513  & 0.068 \\
+    FAUST    & 0.219 & 47.400 & 8.083 \\
+    JUCE     & 0.194 & 13.772 & 2.348 \\
+    VCV Rack & 0.718 & 35.541 & 7.944 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \section{Limitations}
 

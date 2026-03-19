@@ -8,5 +8,7 @@
 *.out
 *.synctex.gz
 
-# Built PDFs
 main.pdf
+
+arxiv/
+*.tar.gz

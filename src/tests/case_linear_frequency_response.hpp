@@ -36,7 +36,7 @@
 namespace linear_frequency_response {
 
 struct Config {
-    float sampling_rate = 48000.0f;   // 48 kHz — matches D'Angelo (2013) Part II
+    float sampling_rate = 48000.0f;   // 48 kHz — matches D'Angelo (2014)
     float f_low         = 10.0f;      // sweep start frequency (Hz)
     float f_high        = 20000.0f;   // sweep end frequency (Hz)
     float duration_s    = 1.0f;       // sweep length (seconds)
