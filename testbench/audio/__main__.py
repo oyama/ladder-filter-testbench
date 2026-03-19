@@ -23,7 +23,7 @@ def parse_args():
 def main():
     args = parse_args()
     case_mod = _CASES[args.case]
-    models = args.model or case_mod.default_model_names()
+    models = args.models or case_mod.default_model_names()
     case_mod.generate_many(models, BUILD_DIR, ROOT_DIR, force=args.force, sampling_rate=args.sampling_rate)
 
 

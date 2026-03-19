@@ -77,6 +77,12 @@ Models that rely on external dependencies not bundled in this public repository
 are marked as optional below. These can be enabled later by placing the
 required upstream code under `models/<name>/lib/`.
 
+Optional model repositories:
+
+- `csound`: <https://github.com/oyama/ladder-filter-testbench-model-csound>
+- `juce`: <https://github.com/oyama/ladder-filter-testbench-model-juce>
+- `vcvrack`: <https://github.com/oyama/ladder-filter-testbench-model-vcvrack>
+
 | Model | Algorithm | Saturator stages |
 |-------|-----------|-----------------|
 | `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) |
@@ -165,12 +171,12 @@ cd ladder-filter-testbench
 The bundled submodules are limited to permissively licensed dependencies used by
 the default build. Some optional models depend on third-party code with separate
 license boundaries and are therefore not vendored in this public repository.
-Those optional dependencies can be added manually under `models/<name>/lib/`
-when needed:
+Those optional model packages can be installed from their dedicated repositories,
+then initialized under `models/<name>/lib/` when needed:
 
-- `models/csound/lib/Csound/`
-- `models/juce/lib/JUCE/`
-- `models/vcvrack/lib/VCVRack-Fundamental/`
+- `csound`: <https://github.com/oyama/ladder-filter-testbench-model-csound>
+- `juce`: <https://github.com/oyama/ladder-filter-testbench-model-juce>
+- `vcvrack`: <https://github.com/oyama/ladder-filter-testbench-model-vcvrack>
 
 Configure, build, and run all cases (Python venv is created automatically in `.venv`):
 
@@ -200,12 +206,18 @@ It drives both ngspice-based analog reference measurements and C++ digital ladde
 CMake's built-in case targets use a standard comparison set by default, but
 `testbench.run --models ...` lets you choose any registered subset explicitly.
 
+![Nonlinear harmonic spectra sample](paper/figures/Figure_6_paper.png)
+
+The nonlinear harmonic spectra shown above plots `spice`, `huovilainen2004`, `dangelo2014`, and `zavalishin2012` RF compared to the SPICE reference so you can immediately see the kinds of deviations the benchmark surfaces.
+
 To regenerate selected models for one case and plot only those models:
 
 ```bash
 python -m testbench.run nonlinear_cutoff_shift \
                         --models spice dangelo2014 mystran2012
 ```
+
+See `paper/figures/Figure_6_paper.png` for an example of the nonlinear harmonic spectra plot that compares `spice`, `huovilainen2004`, `dangelo2014`, and `zavalishin2012` in the frequency domain.
 
 Per-model sampling-rate overrides use the same `model@rate` form as CMake:
 
@@ -240,12 +252,16 @@ and the underlying `testbench.spice`, `testbench.plot`, and `build/testbench` en
 
 To add a new digital ladder-filter implementation, or to enable an optional
 externally provided model such as `csound`, `juce`, or `vcvrack`, see
-[`models/README.md`](models/README.md).
+[`models/README.md`](models/README.md) and the model-specific repositories
+listed above.
 
 ### Audio
 
 `testbench.audio` generates WAV files that let you hear the timbral changes
 that the nonlinear harmonic evolution plots show visually.
+Listen to `build/audio/nonlinear_harmonic_evolution/huovilainen2004.wav` or
+`build/audio/nonlinear_harmonic_evolution/mystran2012.wav` to hear how the same
+C2 sawtooth morphs as each model's saturation structure activates.
 
 Available audio cases:
 - `nonlinear_harmonic_evolution` (default)
@@ -274,6 +290,8 @@ python -m testbench.audio --force
 ```
 
 WAV files are written to `build/audio/`, with per-case subdirectories where needed.
+For a quick preview, listen to `build/audio/nonlinear_harmonic_evolution/huovilainen2004.wav`
+and `build/audio/nonlinear_harmonic_evolution/mystran2012.wav` to hear how the same C2 sawtooth morphs as each model's saturation structures kick in.
 
 ## Limitations
 
