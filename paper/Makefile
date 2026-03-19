@@ -4,7 +4,7 @@ LATEXMK := latexmk
 OUTPUT_PDF := digital-ladder-filter-evaluation.pdf
 ARXIV_TARBALL := digital-ladder-filter-evaluation-arxiv.tar.gz
 FIGURES_DIR := figures
-FIGURES_TARGET := paper-figures
+FIGURES_TARGET := refresh-figures
 ARXIV_DIR := arxiv
 
 LINEAR_MODELS := spice csound faust juce vcvrack
@@ -44,15 +44,17 @@ PAPER_FIGURES := \
 	$(FIGURES_DIR)/Figure_13_opensource.png \
 	$(FIGURES_DIR)/Figure_14_opensource_linear.png
 
+EXISTING_PAPER_FIGURES := $(wildcard $(FIGURES_DIR)/*.png)
+
 .PHONY: all $(FIGURES_TARGET) arxiv-bundle clean
 
 all: $(OUTPUT_PDF)
 
-$(FIGURES_TARGET): $(PAPER_FIGURES)
+$(FIGURES_TARGET): $(SOURCE_FIGURES) $(PAPER_FIGURES)
 
 arxiv-bundle: $(ARXIV_TARBALL)
 
-main.pdf: main.tex references.bib $(PAPER_FIGURES)
+main.pdf: main.tex references.bib $(EXISTING_PAPER_FIGURES)
 	$(LATEXMK) -pdf main.tex
 
 $(OUTPUT_PDF): main.pdf
@@ -76,7 +78,7 @@ $(ARXIV_DIR)/README.txt: README.md | $(ARXIV_DIR)
 $(ARXIV_DIR)/figures/%.png: $(FIGURES_DIR)/%.png | $(ARXIV_DIR)
 	cp $< $@
 
-ARXIV_FIGURES := $(patsubst $(FIGURES_DIR)/%,$(ARXIV_DIR)/figures/%,$(PAPER_FIGURES))
+ARXIV_FIGURES := $(patsubst $(FIGURES_DIR)/%,$(ARXIV_DIR)/figures/%,$(EXISTING_PAPER_FIGURES))
 
 $(ARXIV_TARBALL): main.pdf $(ARXIV_DIR)/main.tex $(ARXIV_DIR)/references.bib $(ARXIV_DIR)/main.bbl $(ARXIV_DIR)/README.txt $(ARXIV_FIGURES)
 	rm -f $(ARXIV_TARBALL)
@@ -126,6 +128,8 @@ $(FIGURES_DIR)/Figure_13_opensource.png: $(ROOT)/build/results/nonlinear_harmoni
 
 $(FIGURES_DIR)/Figure_14_opensource_linear.png: $(ROOT)/build/results/linear_frequency_response/Figure_14_opensource_linear.png | $(FIGURES_DIR)
 	cp $< $@
+
+paper-figures: $(PAPER_FIGURES)
 
 $(ROOT)/build/results/linear_frequency_response/Figure_1_paper.png:
 	$(PYTHON) -m testbench.run linear_frequency_response --models $(CORE_MODELS) --sampling-rate 192000 --force --no-caption --plot-output $@

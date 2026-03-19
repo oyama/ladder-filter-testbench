@@ -19,7 +19,9 @@ Design rules:
 
 This keeps optional third-party dependencies and their license boundaries
 explicit, instead of making them look like an inseparable part of the core
-repository.
+repository. In this public repository, dependencies such as Csound, JUCE, and
+VCV Rack Fundamental are expected to be added manually under `models/<name>/lib/`
+when those models are needed.
 
 ## Directory Layout
 
@@ -142,9 +144,10 @@ Examples:
 
 ### Model in an external repository
 
-Models that cannot be included in this repository (e.g. GPL-licensed
-implementations) can live in a separate repository and be integrated as a
-submodule or a sibling clone. Prefer placing them directly at `models/<name>/`
+Models whose upstream dependencies are not bundled in this public repository
+(for example because of GPL, LGPL, AGPL, or commercial-license boundaries) can
+still be integrated by cloning or adding those dependencies manually under
+`models/<name>/lib/`. Prefer placing the model itself directly at `models/<name>/`
 so the top-level project still sees a normal model directory.
 
 1. Clone or add the external model repository:

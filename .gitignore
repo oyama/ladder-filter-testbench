@@ -4,3 +4,8 @@ build/
 *.egg-info/
 *.swp
 .DS_Store
+
+# Optional external model dependencies kept outside the public repo.
+models/csound/lib/Csound/
+models/juce/lib/JUCE/
+models/vcvrack/lib/VCVRack-Fundamental/

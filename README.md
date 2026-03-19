@@ -151,12 +151,22 @@ sudo apt install ngspice
 
 ## Setup and Build
 
-Clone with submodules:
+Clone the repository:
 
 ```bash
 git clone --recurse-submodules https://github.com/oyama/ladder-filter-testbench.git
 cd ladder-filter-testbench
 ```
+
+The bundled submodules are limited to permissively licensed dependencies used by
+the default build. Some optional models depend on third-party code with separate
+license boundaries and are therefore not vendored in this public repository.
+Those optional dependencies can be added manually under `models/<name>/lib/`
+when needed:
+
+- `models/csound/lib/Csound/`
+- `models/juce/lib/JUCE/`
+- `models/vcvrack/lib/VCVRack-Fundamental/`
 
 Configure, build, and run all cases (Python venv is created automatically in `.venv`):
 
@@ -204,7 +214,7 @@ Case-specific options are exposed directly on the unified CLI:
 
 ```bash
 python -m testbench.run self_oscillation_sustain \
-                        --models spice vcvrack \
+                        --models spice mystran2012 \
                         --cutoff-hz 1200 \
                         --input-freq 1000
 ```
@@ -224,7 +234,8 @@ python -m testbench.run --describe-case self_oscillation_sustain
 If needed, lower-level execution paths can be inspected in `CMakeLists.txt`
 and the underlying `testbench.spice`, `testbench.plot`, and `build/testbench` entry points.
 
-To add a new digital ladder-filter implementation, see
+To add a new digital ladder-filter implementation, or to enable an optional
+externally provided model such as `csound`, `juce`, or `vcvrack`, see
 [`models/README.md`](models/README.md).
 
 ### Audio
