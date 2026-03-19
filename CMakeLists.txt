@@ -21,10 +21,6 @@ testbench_register_model(teensy NAMESPACE teensy_model TARGET teensy_model)
 testbench_register_model(daisy TARGET daisy_model)
 testbench_register_model(mystran2012)
 
-testbench_register_model(csound NAMESPACE csound_model TARGET csound_model)
-testbench_register_model(juce NAMESPACE juce_model TARGET juce_model)
-testbench_register_model(vcvrack TARGET vcvrack_model)
-
 # Optional external models with separate license boundaries.
 # Enable these explicitly after vendoring their upstream dependencies under
 # models/<name>/lib/.

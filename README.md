@@ -9,6 +9,10 @@ The clearest differences emerge in nonlinear behaviour, harmonic structure, and 
 
 ## Demo
 
+This demo compares the analog SPICE Moog ladder reference with several digital ladder-filter implementations during a high-resonance cutoff sweep.
+It is intended to show, at a glance, what this repository is comparing: how each model tracks the sweep, reshapes the spectrum, and departs from the analog reference under nonlinear conditions.
+The point is to make the comparison target clear before getting into the detailed plots and metrics.
+
 https://github.com/user-attachments/assets/21a715db-37cb-435d-bdeb-bfac458096b1
 
 ## Hypothesis
