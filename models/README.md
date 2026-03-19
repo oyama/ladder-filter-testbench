@@ -180,15 +180,20 @@ Models with `DEFAULT` are included automatically in every
 ## Plot Style
 
 Add an entry in [testbench/plot/styles.py](../testbench/plot/styles.py) so the
-model appears in plots with a consistent colour and label:
+model appears in plots with a consistent label and a default visual style:
 
 ```python
 "<name>": {"label": "<Display Name>", "color": "<color>",
             "linewidth": 0.8, "linestyle": "-"},
 ```
 
+The label is used everywhere. The default colour and line style are used by
+multi-panel plots and as the base style for model-specific displays. Single-plot
+comparison overlays may override the colour assignment based on the user-specified
+model order so a small selected subset remains easy to read.
+
 Also add the name to `MODEL_ORDER` in the same file to control its position in
-plot legends.
+plot legends and metric tables.
 
 ## Verification
 
