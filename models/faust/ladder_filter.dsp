@@ -9,9 +9,10 @@
 //                       normFreq 0..1 maps logarithmically to 20..20000 Hz
 //                       via the internal formula cf = 2 × 10^(3·normFreq + 1)
 //
-//   k (0..4.5)    →  Q = k × (25 − 1/√2) / 4 + 1/√2
-//                       inverts k_internal = 4·(Q − 1/√2) / (25 − 1/√2)
-//                       self-oscillation threshold: k = 4 ↔ Q = 25
+//   k (0..4.5)    →  fed into ve.moogLadder's resonance parameterization.
+//                       In the generated C++ this simplifies to a direct
+//                       feedback coefficient, so the wrapper forwards the
+//                       benchmark resonance parameter without extra scaling.
 //
 // To regenerate the C++ output:
 //   faust -lang cpp -cn FaustLadder -scn faust_interface \

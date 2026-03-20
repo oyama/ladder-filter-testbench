@@ -23,8 +23,10 @@
 // Parameter mapping:
 //   set_cutoff(hz)   → "cutoff" hslider, 20..20000 Hz
 //                      converted in DSP to normFreq = (log10(hz/2) − 1) / 3
-//   set_resonance(k) → "k" hslider, 0..4.5 (stability threshold = 4)
-//                      converted in DSP to Q = k × (25 − 1/√2) / 4 + 1/√2
+//   set_resonance(k) → "k" hslider, 0..4.5
+//                      The generated code reduces ve.moogLadder's parameter
+//                      transformation to a direct feedback coefficient, so the
+//                      benchmark uses unity resonance mapping here.
 
 #include <algorithm>
 #include <cmath>
@@ -80,7 +82,6 @@ namespace faust {
 class LadderFilter {
 public:
     static constexpr float MAX_RESONANCE_K = 4.5f;
-    static constexpr float RESONANCE_SCALE = 0.94f;
 
     explicit LadderFilter(float sampling_rate) {
         dsp_.init(static_cast<int>(sampling_rate));
@@ -106,7 +107,7 @@ public:
 
     void set_resonance(float resonance_k) {
         if (k_ptr_)
-            *k_ptr_ = std::clamp(resonance_k * RESONANCE_SCALE, 0.0f, MAX_RESONANCE_K);
+            *k_ptr_ = std::clamp(resonance_k, 0.0f, MAX_RESONANCE_K);
     }
 
     float process(float x) {
