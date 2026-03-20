@@ -21,17 +21,6 @@ testbench_register_model(teensy NAMESPACE teensy_model TARGET teensy_model)
 testbench_register_model(daisy TARGET daisy_model)
 testbench_register_model(mystran2012)
 
-# Optional external models with separate license boundaries.
-# Register them only when their model directories have been added locally.
-if(EXISTS "${CMAKE_SOURCE_DIR}/models/csound/CMakeLists.txt")
-  testbench_register_model(csound NAMESPACE csound_model TARGET csound_model)
-endif()
-if(EXISTS "${CMAKE_SOURCE_DIR}/models/juce/CMakeLists.txt")
-  testbench_register_model(juce NAMESPACE juce_model TARGET juce_model)
-endif()
-if(EXISTS "${CMAKE_SOURCE_DIR}/models/vcvrack/CMakeLists.txt")
-  testbench_register_model(vcvrack TARGET vcvrack_model)
-endif()
 
 # Generate src/model_registry.hpp in the build tree.
 generate_model_registry()

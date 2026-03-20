@@ -1,0 +1,46 @@
+name: ubuntu-build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ubuntu dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            ninja-build \
+            pkg-config \
+            git \
+            python3-venv \
+            python3-pip \
+            ngspice
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build testbench
+        run: cmake --build build --target testbench --parallel
+
+      - name: List registered models
+        run: ./build/testbench --list
+
+      - name: Smoke test core reference path
+        run: ./.venv/bin/python -m testbench.run linear_frequency_response --models spice huovilainen2004 --force
