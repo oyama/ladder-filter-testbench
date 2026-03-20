@@ -36,8 +36,8 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
-      - name: Build testbench
-        run: cmake --build build --target testbench --parallel
+      - name: Build testbench and Python environment
+        run: cmake --build build --target python_venv testbench --parallel
 
       - name: List registered models
         run: ./build/testbench --list
