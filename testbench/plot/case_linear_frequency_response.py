@@ -112,6 +112,8 @@ def _fractional_octave_smooth(freqs, magnitude_linear, fraction=6, n_points=4000
 
 def compute_frequency_response_ess(input_v, output_v, sampling_rate, smooth_fraction=6):
     """Deconvolve ESS output: H(f) = Y·conj(X) / (|X|² + ε), then 1/6-oct smooth."""
+    input_v = np.asarray(input_v, dtype=float) - float(np.mean(input_v))
+    output_v = np.asarray(output_v, dtype=float) - float(np.mean(output_v))
     n_fft = _n_fft(len(input_v))
     X = np.fft.rfft(input_v, n=n_fft)
     Y = np.fft.rfft(output_v, n=n_fft)

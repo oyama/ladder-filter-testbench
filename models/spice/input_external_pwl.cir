@@ -20,7 +20,7 @@ Moog Ladder Filter — External PWL Input
 
 .include "input_pwl.inc"
 
-BsplitL  base_in 0 V = 0.5 * v(in_src)
+BsplitL  input_ref 0 V = 0.5 * v(in_src)
 BsplitR  fb0     0 V = -0.5 * v(in_src)
 
 .tran {Ts/sim_oversample} {total_time} {settle_time} {Ts/sim_oversample}

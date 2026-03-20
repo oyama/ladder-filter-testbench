@@ -1,13 +1,14 @@
 * SPDX-License-Identifier: MIT
 * Copyright (c) 2026 Hiroyuki OYAMA
 *
-* Moog Ladder Filter — shared circuit core for cutoff sweeps
+* Moog Ladder Filter — shared hybrid core for cutoff sweeps
 * Include after case-specific .param declarations.
 
 .param C_val=68n
 .param VT=0.026
 .param pi_val=3.141592653589793
 .param Ts={1 / sampling_rate}
+.param emph_gain=1
 
 .options method=trap maxord=2 abstol=1e-12 vntol=1e-9
 
@@ -16,47 +17,48 @@ VCC vcc 0 DC 10
 VEE vee 0 DC -10
 
 * --- Bias ladder ---
-R4  vcc   b_s1 220
-R16 b_s1  b_s2 150
-R32 b_s2  b_s3 150
-R41 b_s3  b_s4 150
-R52 b_s4  b_s5 150
-R67 b_s5  0    200
+R4  vcc       b_s1      220
+R16 b_s1      b_s2      150
+R32 b_s2      b_s3      150
+R41 b_s3      b_s4      150
+R52 b_s4      input_ref 150
+R67 input_ref 0         200
 
-* --- Stage 1 (top, output): Q2/Q3 ---
-Q2  vcc   b_s1 s1_l  generic
-Q3  vcc   b_s1 s1_r  generic
-C3  s1_l  s1_r {C_val}
+* --- Stage 1 (bottom): Q23/Q24 ---
+Q23 stage2_l  b_s4 stage1_l  generic
+Q24 stage2_r  b_s4 stage1_r  generic
+C16 stage1_l  stage1_r {C_val}
 
-* --- Stage 2: Q10/Q11 ---
-Q10 s1_l  b_s2 s2_l  generic
-Q11 s1_r  b_s2 s2_r  generic
-C7  s2_l  s2_r {C_val}
+* --- Stage 2 ---
+Q19 stage3_l  b_s3 stage2_l  generic
+Q20 stage3_r  b_s3 stage2_r  generic
+C11 stage2_l  stage2_r {C_val}
 
-* --- Stage 3: Q19/Q20 ---
-Q19 s2_l  b_s3 s3_l  generic
-Q20 s2_r  b_s3 s3_r  generic
-C11 s3_l  s3_r {C_val}
+* --- Stage 3 ---
+Q10 stage4_l  b_s2 stage3_l  generic
+Q11 stage4_r  b_s2 stage3_r  generic
+C7  stage3_l  stage3_r {C_val}
 
-* --- Stage 4 (bottom): Q23/Q24 ---
-Q23 s3_l  b_s4 s4_l  generic
-Q24 s3_r  b_s4 s4_r  generic
-C16 s4_l  s4_r {C_val}
+* --- Stage 4 (top) ---
+Q2  vcc       b_s1 stage4_l  generic
+Q3  vcc       b_s1 stage4_r  generic
+C3  stage4_l  stage4_r {C_val}
 
-* --- Output ---
-E_out out 0 value = {V(s1_r) - V(s1_l)}
-Rout  out 0 1Meg
+* --- Internal emphasis and observed output ---
+E_emph emph 0 value = {emph_gain * (V(stage4_r) - V(stage4_l))}
+E_out  out  0 value = {V(stage4_r) - V(stage4_l)}
+Rout   out  0 1Meg
 
-* --- Feedback ---
-Efb   fb_in fb0 out 0 {+resonance_k}
+* --- Ideal resonance feedback via internal emphasis ---
+Efb   feedback_ref fb0 emph 0 {+resonance_k}
 
 * --- DC ties ---
-RbaseL base_in 0 10Meg
-RbaseR fb_in   0 10Meg
+RinRef  input_ref    0 10Meg
+RfbRef  feedback_ref 0 10Meg
 
-* --- Input diff pair: Q29/Q30 ---
-Q29 s4_l  base_in tail generic
-Q30 s4_r  fb_in   tail generic
+* --- Input diff pair ---
+Q29 stage1_l  input_ref    tail generic
+Q30 stage1_r  feedback_ref tail generic
 BI_Control tail vee I = {
 +  cutoff_start_hz
 +  * exp(log(cutoff_end_hz / cutoff_start_hz) * (time / duration_s))

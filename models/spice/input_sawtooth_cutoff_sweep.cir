@@ -15,7 +15,7 @@ Moog Ladder Filter — Sawtooth with cutoff sweep
 .include "ladder_filter_core_cutoff_sweep.cir"
 
 * --- Input: rising sawtooth wave ---
-BinL  base_in 0 V = 0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
+BinL  input_ref 0 V = 0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
 BinR0 fb0     0 V = -0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
 
 .tran {Ts/sim_oversample} {duration_s} 0 {Ts/sim_oversample}

@@ -17,7 +17,7 @@ Moog Ladder Filter — Sawtooth
 
 * --- Input: rising sawtooth wave ---
 * 2*(f*t - floor(f*t + 0.5)) produces a sawtooth in [-1, +1] with period 1/f.
-BinL  base_in 0 V = 0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
+BinL  input_ref 0 V = 0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
 BinR0 fb0     0 V = -0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
 
 * tstart=settle_time: ngspice records output only from settle_time onwards.
