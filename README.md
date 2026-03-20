@@ -195,7 +195,8 @@ It drives both ngspice-based analog reference measurements and C++ digital ladde
 CMake's built-in case targets use a standard comparison set by default, but
 `testbench.run --models ...` lets you choose any registered subset explicitly.
 
-![Nonlinear harmonic spectra sample](paper/figures/Figure_6_paper.png)
+<img width="1885" height="1575" alt="Figure_main_mixed_spectra" src="https://github.com/user-attachments/assets/224b369e-512d-46bb-b5c7-43acbc9dbf6e" />
+
 
 The nonlinear harmonic spectra figure above compares `spice`,
 `huovilainen2004`, `dangelo2014`, and `zavalishin2012` so the kinds of
