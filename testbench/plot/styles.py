@@ -9,6 +9,7 @@ MODEL_ORDER = [
     "zavalishin2012",
     "zavalishin2012_stage1",
     "zavalishin2012_atan",
+    "zavalishin2012_softclip",
     "dangelo2014",
     "mystran2012",
     "csound",
@@ -49,6 +50,12 @@ MODEL_STYLES = {
     "zavalishin2012_atan": {
         "label": "Zavalishin 2012 (atan)",
         "color": "darkorange",
+        "linewidth": 0.8,
+        "linestyle": "--",
+    },
+    "zavalishin2012_softclip": {
+        "label": "Zavalishin 2012 (soft clip)",
+        "color": "firebrick",
         "linewidth": 0.8,
         "linestyle": "--",
     },

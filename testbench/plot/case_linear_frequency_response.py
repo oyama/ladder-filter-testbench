@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Hiroyuki OYAMA
-"""Plot the linear frequency response using ESS deconvolution or impulse FFT.
+"""Plot the linear frequency response from an impulse response FFT.
 
-H(f) = Y(f)·conj(X(f)) / (|X(f)|² + ε), where X = FFT of ESS input and
-Y = FFT of filter output.  For impulse inputs the direct FFT is used instead.
 The magnitude |H(f)| is plotted in dB with 1/6-octave smoothing.
 """
 
@@ -34,7 +32,7 @@ def add_arguments(parser):
         type=Path,
         nargs="+",
         default=None,
-        help="ESS CSV file(s)",
+        help="impulse-response CSV file(s)",
     )
     parser.add_argument(
         "--models",
@@ -110,23 +108,6 @@ def _fractional_octave_smooth(freqs, magnitude_linear, fraction=6, n_points=4000
     return f_log, m_smoothed
 
 
-def compute_frequency_response_ess(input_v, output_v, sampling_rate, smooth_fraction=6):
-    """Deconvolve ESS output: H(f) = Y·conj(X) / (|X|² + ε), then 1/6-oct smooth."""
-    input_v = np.asarray(input_v, dtype=float) - float(np.mean(input_v))
-    output_v = np.asarray(output_v, dtype=float) - float(np.mean(output_v))
-    n_fft = _n_fft(len(input_v))
-    X = np.fft.rfft(input_v, n=n_fft)
-    Y = np.fft.rfft(output_v, n=n_fft)
-    eps = 1e-6 * np.max(np.abs(X) ** 2)
-    H = Y * np.conj(X) / (np.abs(X) ** 2 + eps)
-    magnitude = np.abs(H)
-    freqs = np.fft.rfftfreq(n_fft, 1.0 / sampling_rate)
-
-    f_smooth, m_smooth = _fractional_octave_smooth(freqs, magnitude, fraction=smooth_fraction)
-    magnitude_db = 20.0 * np.log10(m_smooth + 1e-10)
-    return f_smooth, magnitude_db
-
-
 def compute_frequency_response_impulse(input_v, output_v, sampling_rate):
     """Direct FFT of impulse response; normalised to input amplitude."""
     input_amp = float(np.max(np.abs(input_v)))
@@ -138,9 +119,7 @@ def compute_frequency_response_impulse(input_v, output_v, sampling_rate):
 
 
 def compute_frequency_response(input_v, output_v, sampling_rate):
-    """Auto-detect ESS vs impulse and compute |H(f)| in dB."""
-    if np.count_nonzero(input_v) > 10:
-        return compute_frequency_response_ess(input_v, output_v, sampling_rate)
+    """Compute |H(f)| in dB from an impulse response."""
     return compute_frequency_response_impulse(input_v, output_v, sampling_rate)
 
 

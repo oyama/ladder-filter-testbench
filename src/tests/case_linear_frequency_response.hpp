@@ -2,22 +2,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Hiroyuki OYAMA
 //
-// linear_frequency_response: frequency response via Exponential Sine Sweep (ESS).
+// linear_frequency_response: small-signal frequency response via impulse FFT.
 //
 // Motivation:
-//   Impulse-response measurement suffers severe int16 quantisation noise for
-//   models with int16 audio transport (e.g. teensy_audio) at low cutoff
-//   frequencies: at fc = 27.5 Hz / fs = 44100 Hz the impulse response peak is
-//   only ~2 int16 LSBs. ESS distributes energy over time, keeping per-sample
-//   amplitude high at every frequency and yielding adequate SNR even at 27 Hz.
+//   For strongly nonlinear variants, ESS deconvolution at nominal drive can
+//   leak nonlinear products into the "linear" estimate. A small impulse keeps
+//   the test aligned with the intended small-signal transfer-function view.
 //
 // Signal:
-//   x[n] = A · sin(2π · f1 · L · (exp(n/(fs·L)) − 1))
-//   where L = T / ln(f2/f1)   (Farina 2000, exponential chirp)
-//
-// Deconvolution:
-//   Performed in the Python plot tool via frequency-domain regularised division
-//   H(f) = Y(f)·conj(X(f)) / (|X(f)|² + ε).
+//   Single-sample impulse of amplitude A.
 //
 // CSV format:
 //   Same columns as other test cases (time_s, input_v, output_v, …) so the
@@ -37,10 +30,8 @@ namespace linear_frequency_response {
 
 struct Config {
     float sampling_rate = 48000.0f;   // 48 kHz — matches D'Angelo (2014)
-    float f_low         = 10.0f;      // sweep start frequency (Hz)
-    float f_high        = 20000.0f;   // sweep end frequency (Hz)
-    float duration_s    = 1.0f;       // sweep length (seconds)
-    float input_amp     = 0.01f;      // amplitude (V)
+    int   num_samples   = 262144;     // 2^18 for FFT convenience
+    float input_amp     = 0.01f;      // impulse amplitude (V)
     float resonance_k   = 2.0f;
     // 88-key grand piano range: A0..A8 in 1-octave steps
     std::vector<float> cutoff_hz_list = {
@@ -49,17 +40,10 @@ struct Config {
     };
 };
 
-inline std::vector<float> make_ess_input(float f_low, float f_high,
-                                         float duration_s, float fs,
-                                         float amp, std::size_t num_samples) {
-    // Farina (2000) exponential sine sweep.
-    const float L = duration_s / std::log(f_high / f_low);
-    std::vector<float> x(num_samples);
-    for (std::size_t n = 0; n < num_samples; ++n) {
-        const float t     = static_cast<float>(n) / fs;
-        const float phase = 2.0f * std::numbers::pi_v<float>
-                            * f_low * L * (std::exp(t / L) - 1.0f);
-        x[n] = amp * std::sin(phase);
+inline std::vector<float> make_impulse_input(float amp, std::size_t num_samples) {
+    std::vector<float> x(num_samples, 0.0f);
+    if (!x.empty()) {
+        x[0] = amp;
     }
     return x;
 }
@@ -80,8 +64,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     write_csv_header(ofs);
     ofs << std::setprecision(9);
 
-    const std::size_t num_samples = static_cast<std::size_t>(
-        std::lround(config.sampling_rate * config.duration_s));
+    const std::size_t num_samples = static_cast<std::size_t>(config.num_samples);
     const float dt = 1.0f / config.sampling_rate;
 
     for (float cutoff_hz : config.cutoff_hz_list) {
@@ -91,9 +74,8 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
         filter.set_cutoff(cutoff_hz);
         filter.set_resonance(config.resonance_k);
 
-        const std::vector<float> input_v = make_ess_input(
-            config.f_low, config.f_high, config.duration_s,
-            config.sampling_rate, config.input_amp, num_samples);
+        const std::vector<float> input_v =
+            make_impulse_input(config.input_amp, num_samples);
 
         for (std::size_t n = 0; n < num_samples; ++n) {
             const float out_v = filter.process(input_v[n]);

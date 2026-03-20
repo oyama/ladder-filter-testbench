@@ -88,7 +88,7 @@ Each case is designed to examine one aspect of linear-domain frequency behaviour
 
 | Case | What it measures |
 |------|-----------------|
-| `linear_frequency_response` | Frequency response via ESS deconvolution (8 octaves, k=2) |
+| `linear_frequency_response` | Frequency response via small-signal impulse-response FFT (k=2) |
 | `linear_cutoff_accuracy` | Measured cutoff frequency accuracy (upper −3 dB crossing) vs nominal cutoff parameter |
 | `linear_resonance_gain` | Q factor of resonance peak (same measurement as `linear_cutoff_accuracy`) |
 | `self_oscillation_sustain` | Self-oscillation behaviour near k=4 — whether models sustain or suppress oscillation |

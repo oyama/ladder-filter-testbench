@@ -1,7 +1,8 @@
 """Plot measured Q factor versus the natural cut-off frequency parameter.
 
-Q is estimated as Q = fc / Δf, where Δf is the half-power bandwidth of the
-resonance peak in the impulse response.
+Following D'Angelo and Vaalimaki (2014), Q is estimated as Q = f_peak / Δf,
+where f_peak is the frequency corresponding to the maximum in the magnitude
+response and Δf is its half-power bandwidth.
 """
 
 from pathlib import Path
@@ -67,32 +68,27 @@ def default_output_path(build_dir):
 
 
 def impulse_to_mag_db(output_v, sampling_rate):
-    """Compute |H(f)| in dB from an impulse response, normalised to the DC (0 Hz) bin."""
+    """Compute |H(f)| in dB from an impulse response."""
     n = len(output_v)
     nfft = 8 * n
     spectrum = np.fft.rfft(output_v, n=nfft)
     mag = np.abs(spectrum)
-    dc = mag[0]
-    if dc <= 0:
+    if np.max(mag) <= 0:
         return None, None
-    mag_db = 20.0 * np.log10(np.maximum(mag / dc, 1e-15))
+    mag_db = 20.0 * np.log10(np.maximum(mag, 1e-15))
     freqs = np.fft.rfftfreq(nfft, 1.0 / sampling_rate)
     return freqs, mag_db
 
 
 def measure_q_factor(freqs, mag_db):
-    """Estimate Q = fc / Δf from the resonance peak and its half-power bandwidth.
+    """Estimate Q = f_peak / Δf from the resonance peak and its half-power bandwidth.
 
     Searches for both the upper and lower −3 dB crossings by linear
-    interpolation.  Returns NaN if the peak is too shallow (< 0.5 dB above
-    the −3 dB target) or if either crossing cannot be found.
+    interpolation. Returns NaN if either crossing cannot be found.
     """
     peak_idx = int(np.argmax(mag_db))
     peak_freq = freqs[peak_idx]
     peak_db = mag_db[peak_idx]
-
-    if peak_db < 0.5:  # peak too shallow to measure
-        return np.nan
 
     target_db = peak_db - DB_3
 
@@ -104,10 +100,7 @@ def measure_q_factor(freqs, mag_db):
             break
 
     f_lower = np.nan
-    lower_limit = peak_freq / 10.0
     for i in range(peak_idx, 0, -1):
-        if freqs[i] < lower_limit:
-            break
         if mag_db[i] >= target_db and mag_db[i - 1] <= target_db:
             t = (target_db - mag_db[i]) / (mag_db[i - 1] - mag_db[i])
             f_lower = freqs[i] + t * (freqs[i - 1] - freqs[i])
@@ -239,8 +232,8 @@ def run(args, root_dir, build_dir):
         "simulated in SPICE, "
         f"comparing {format_model_labels(model_names)}. This plot shows the "
         "measured Q factor as a function of the natural cut-off parameter, "
-        "revealing how accurately each model reproduces the resonance "
-        f"strength at the cut-off position for resonance k = "
+        "with Q estimated as the measured peak frequency divided by the "
+        f"half-power bandwidth, for resonance k = "
         f"{float(first_df['resonance_k'].iloc[0]):.4g} and sampling rate "
         f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
     )
