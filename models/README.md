@@ -71,17 +71,17 @@ Semantics:
 ## Resonance and Gain Conventions
 
 The testbench compares models using a common resonance convention where
-self-oscillation begins near `k ~= 4`. If the wrapped implementation uses a
+self-oscillation begins near `k ~= 4`. If the integrated implementation uses a
 different range or internal mapping, convert it inside `set_resonance()`.
 
 If the implementation has built-in passband compensation, extra drive, or a
 fixed output gain, neutralize that inside the model integration layer so the
 model is compared against the others on equal terms.
 
-Likewise, if the wrapped implementation expects a different internal signal
+Likewise, if the integrated implementation expects a different internal signal
 scale than the SPICE reference, correct the input/output voltage scale so the
 saturator operates at a consistent level across models. Prefer doing this as
-part of the main wrapper instead of creating a separate variant, unless the
+part of the main integration layer instead of creating a separate variant, unless the
 point of the comparison is to isolate that scaling choice itself.
 
 Examples:
@@ -93,7 +93,7 @@ Examples:
 ## Sample Rate Constraints
 
 If a model does not truly support arbitrary sample rates, document that clearly
-in the wrapper and enforce it at the integration boundary.
+in the integration layer and enforce it at the integration boundary.
 
 The current example is `teensy`, which always runs at 44.1 kHz regardless of
 the constructor argument. The CLI compensates for that in
@@ -212,12 +212,12 @@ cmake --build build --target case_linear_frequency_response
 If the model has a fixed sample rate, also verify the CLI rejects unsupported
 rates or otherwise forces the correct effective rate.
 
-## Recommended Documentation in the Wrapper
+## Recommended Documentation in the Integration Layer
 
 At the top of `ladder_filter.hpp`, document:
 
 - provenance of the algorithm or upstream implementation
-- what was changed in the wrapper
+- what was changed in the integration layer
 - resonance mapping
 - gain normalization or compensation disabled
 - sample rate limitations

@@ -1,11 +1,12 @@
 # Moog Ladder Filter Testbench
 
-This repository is a testbench for comparing an analog SPICE reference of the Moog ladder filter with digital ladder-filter implementations.
+This repository benchmarks digital ladder-filter implementations against a
+common SPICE reference of the Moog ladder filter.
 
-The central question: how close does a virtual-analog digital ladder-filter need to be to the analog reference to be sufficient?
-
-This testbench finds that linear accuracy is necessary but not sufficient.
-The clearest differences emerge in nonlinear behaviour, harmonic structure, and how saturation is managed.
+The core claim is simple: linear agreement is useful, but it is not enough.
+The strongest differences between ladder-filter implementations usually appear
+under nonlinear operation: harmonic structure, large-signal cutoff shift,
+self-oscillation behaviour, and saturation placement.
 
 ## Demo
 
@@ -15,17 +16,21 @@ The point is to make the comparison target clear before getting into the detaile
 
 https://github.com/user-attachments/assets/21a715db-37cb-435d-bdeb-bfac458096b1
 
-## Hypothesis
+## What This Repository Is For
 
-The hypothesis: the differences between digital ladder-filters are determined less by their linear behaviour than by their nonlinear behaviour and the timbral differences it produces.
+Many ladder-filter implementations look broadly similar in a linear frequency
+response plot. That does not mean they behave similarly once resonance and
+drive are high enough for the nonlinear structure to matter.
 
-Many implementations show broadly similar behaviour in the linear domain.
-By contrast, much larger differences appear in cutoff shift under increased input level, resonance compression, self-oscillation sustain, and harmonic structure.
-For that reason, linear frequency response alone is not sufficient when comparing virtual-analog digital ladder-filters.
-Nonlinear behaviour must also be examined together with the timbral differences it produces.
+This testbench is designed to make that difference explicit. It compares
+multiple ladder-style implementations under a shared reference and a shared set
+of operating conditions, so that linear and nonlinear agreement can be read in
+one quantitative frame before any listening-based interpretation.
 
-This testbench focuses on linear-domain frequency characteristics, self-oscillation characteristics, and nonlinear behaviour and the timbral differences it produces.
-CPU cost, UI behaviour, real-time parameter modulation, plugin integration, and product-level readiness are outside its scope.
+The scope is deliberately narrow. This repository focuses on ladder behaviour:
+linear frequency characteristics, self-oscillation, large-signal cutoff shift,
+and harmonic structure. CPU cost, UI behaviour, host automation, audio-rate
+parameter smoothing, and product-level readiness are outside scope.
 
 ## Key Findings
 
@@ -36,26 +41,23 @@ CPU cost, UI behaviour, real-time parameter modulation, plugin integration, and 
    Clear differences emerge in large-signal cutoff shift, resonance compression, self-oscillation sustain, and harmonic structure.
 
 3. Differences in nonlinear behaviour are strongly influenced by saturation level management and structure.
-   To reproduce nonlinear behaviour and timbre close to the analog reference, it matters both at what level the saturators operate and how they are structurally arranged.
-   The testbench wrappers normalize input/output level where needed so that the
-   saturators operate at a consistent level relative to the analog reference.
-   In practice this means mapping external testbench signals into the analog
-   ladder's `2*Vt`-scale domain before the nonlinear stages, then mapping the
-   output back into the common external voltage domain.
-   These are principled corrections to the operating point, not empirical fits to
-   the SPICE output. A controlled comparison against the unscaled Mystran 2012
-   implementation showed that the saturator operating point alone can
-   materially change nonlinear behaviour and timbre relative to the SPICE reference
-   (see [Models](#models) for the full list of implementations and their variants).
+   To reproduce nonlinear behaviour and timbre close to the analog reference,
+   it matters both at what level the saturators operate and how they are
+   structurally arranged. Where needed, the benchmark applies boundary-level
+   I/O scaling so that compared models operate in a shared signal domain
+   without changing their internal DSP structure. A controlled comparison
+   against the unscaled Mystran 2012 implementation showed that the saturator
+   operating point alone can materially change nonlinear behaviour and timbre
+   relative to the SPICE reference (see [Models](#models)).
 
 ## Models
 
 The digital ladder-filters compared here include not only implementations with an explicit ladder structure, but also implementations that approximate the behaviour of the Moog ladder filter.
 
-For consistency, wrapper integrations apply analog-domain I/O scaling when the
-underlying implementation expects a different internal signal scale than the
-SPICE reference. This keeps the compared models on a shared saturation-level
-basis without changing their internal DSP structure.
+For consistency, some integrations apply analog-domain I/O scaling at the
+boundary when the underlying implementation expects a different internal signal
+scale than the SPICE reference. This keeps the compared models in a shared
+operating domain without changing their internal DSP structure.
 
 Models that rely on external dependencies not bundled in this public repository
 are marked as optional below. These can be enabled later by placing the
@@ -97,7 +99,10 @@ Each case is designed to examine one aspect of linear-domain frequency behaviour
 
 ## Representative Metrics
 
-The metrics below summarize the patterns described above.
+The metrics below summarize the patterns described above. They are intended as
+comparative error measures against the SPICE reference, not as universal
+perceptual thresholds.
+
 These nonlinear differences are influenced not only by the algorithm itself,
 but also by the signal scale assumed by each implementation. Some models are
 designed around normalized floating-point DSP signals, while others inherit
@@ -192,7 +197,9 @@ CMake's built-in case targets use a standard comparison set by default, but
 
 ![Nonlinear harmonic spectra sample](paper/figures/Figure_6_paper.png)
 
-The nonlinear harmonic spectra shown above plots `spice`, `huovilainen2004`, `dangelo2014`, and `zavalishin2012` RF compared to the SPICE reference so you can immediately see the kinds of deviations the benchmark surfaces.
+The nonlinear harmonic spectra figure above compares `spice`,
+`huovilainen2004`, `dangelo2014`, and `zavalishin2012` so the kinds of
+deviations surfaced by the benchmark are visible at a glance.
 
 To regenerate selected models for one case and plot only those models:
 
@@ -200,8 +207,6 @@ To regenerate selected models for one case and plot only those models:
 python -m testbench.run nonlinear_cutoff_shift \
                         --models spice dangelo2014 mystran2012
 ```
-
-See `paper/figures/Figure_6_paper.png` for an example of the nonlinear harmonic spectra plot that compares `spice`, `huovilainen2004`, `dangelo2014`, and `zavalishin2012` in the frequency domain.
 
 Per-model sampling-rate overrides use the same `model@rate` form as CMake:
 
