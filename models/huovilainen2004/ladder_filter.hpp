@@ -59,6 +59,11 @@ public:
     }
 
     void set_resonance(float resonance_k) {
+        // The compensation polynomials used in many production Huovilainen-derived
+        // implementations are intentionally omitted in this benchmark variant.
+        // The benchmark therefore keeps the native resonance parameterization
+        // and treats self-oscillation sustain as a separate high-resonance
+        // evaluation point rather than a strict onset-aligned condition.
         resonance_k_ = std::clamp(resonance_k, 0.0f, MAX_RESONANCE_K);
         update_coefficients();
     }

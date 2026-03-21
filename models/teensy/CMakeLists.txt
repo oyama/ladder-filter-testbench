@@ -2,7 +2,7 @@ add_library(teensy_model STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/lib/Teensy/filter_ladder.cpp
 )
 
-set(TESTBENCH_TEENSY_AUDIO_BLOCK_SAMPLES 128 CACHE STRING
+set(TESTBENCH_TEENSY_AUDIO_BLOCK_SAMPLES 1 CACHE STRING
     "Audio block size used by the Teensy AudioStream stub")
 
 target_include_directories(teensy_model PUBLIC

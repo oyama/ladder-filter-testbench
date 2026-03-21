@@ -49,7 +49,7 @@ def get_csv_fieldnames():
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
-    return build_dir / "results" / "nonlinear_harmonic_evolution" / "spice.csv"
+    return build_dir / "results" / "nonlinear_drive_sweep" / "spice.csv"
 
 
 def build_jobs(args, root_dir, build_dir):

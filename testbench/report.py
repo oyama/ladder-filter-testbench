@@ -24,7 +24,7 @@ from testbench.plot import (
     case_nonlinear_cutoff_shift,
     case_nonlinear_cutoff_sweep,
     case_nonlinear_harmonic_spectra,
-    case_nonlinear_harmonic_evolution,
+    case_nonlinear_drive_sweep,
 )
 
 _CASES = [
@@ -42,7 +42,7 @@ _CASES = [
      "H2–H9 per-harmonic RMSE vs SPICE over swept cut-off frequency (dB)"),
     ("nonlinear_harmonic_spectra",  case_nonlinear_harmonic_spectra,
      "H2–H9 per-harmonic RMSE vs SPICE (dB)"),
-    ("nonlinear_harmonic_evolution", case_nonlinear_harmonic_evolution,
+    ("nonlinear_drive_sweep", case_nonlinear_drive_sweep,
      "H2–H9 per-harmonic RMSE vs SPICE at k=0 (dB)"),
 ]
 

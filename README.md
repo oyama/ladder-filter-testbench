@@ -88,14 +88,20 @@ Each case is designed to examine one aspect of linear-domain frequency behaviour
 
 | Case | What it measures |
 |------|-----------------|
-| `linear_frequency_response` | Frequency response via small-signal impulse-response FFT (k=2) |
-| `linear_cutoff_accuracy` | Measured cutoff frequency accuracy (upper −3 dB crossing) vs nominal cutoff parameter |
-| `linear_resonance_gain` | Q factor of resonance peak (same measurement as `linear_cutoff_accuracy`) |
-| `self_oscillation_sustain` | Self-oscillation behaviour near k=4 — whether models sustain or suppress oscillation |
+| `linear_frequency_response` | Frequency response via ESS deconvolution (k=2) |
+| `linear_cutoff_accuracy` | Measured cutoff frequency accuracy from the ESS-derived response (upper −3 dB crossing) vs nominal cutoff parameter |
+| `linear_resonance_gain` | Q factor of the resonance peak from the ESS-derived response |
+| `self_oscillation_sustain` | Sustained self-oscillation at a fixed high-resonance evaluation point (`k=4.3`) |
 | `nonlinear_cutoff_shift` | Cutoff frequency shift under large-signal input |
 | `nonlinear_harmonic_spectra` | Harmonic spectra via Farina (2000) ESS deconvolution |
-| `nonlinear_harmonic_evolution` | Harmonic evolution vs input amplitude and resonance |
+| `nonlinear_drive_sweep` | Harmonic evolution vs input amplitude and resonance |
 | `nonlinear_cutoff_sweep` | Harmonic evolution during a high-resonance cut-off sweep |
+
+The three linear cases intentionally share the same ESS measurement framework.
+Continuous log-sweep lock-in analysis smeared sharp resonance peaks, and
+SPICE-side impulse approximations proved too sensitive to stimulus/collection
+details. ESS deconvolution preserved low-frequency resonance shape and gave the
+most stable cross-model comparison for Figures 1–3.
 
 ## Representative Metrics
 
@@ -130,6 +136,20 @@ Representative metrics vs SPICE for the default comparison models:
 
 These values are representative rather than exhaustive.
 Full per-case results are in the [Metrics Report](#quantitative-metrics-report).
+
+## Resonance Convention Notes
+
+The shared resonance parameter `k` is defined at the benchmark boundary, with
+`k ~= 4` intended as a nominal onset convention: models should approach the
+self-oscillation boundary in that region under the common interface.
+The `self_oscillation_sustain` case itself is evaluated at `k=4.3`, because
+oscillation onset and sustained oscillation amplitude are not the same
+observable. The higher setting gives a more stable comparison point once
+oscillation is already present.
+
+These remappings are observational calibrations at the model boundary. They do
+not modify the internal state update, nonlinearity placement, or feedback
+topology of the integrated models.
 
 ## Requirements
 
@@ -249,12 +269,12 @@ listed above.
 
 `testbench.audio` generates WAV files that let you hear the timbral changes
 that the nonlinear harmonic evolution plots show visually.
-Listen to `build/audio/nonlinear_harmonic_evolution/huovilainen2004.wav` or
-`build/audio/nonlinear_harmonic_evolution/mystran2012.wav` to hear how the same
+Listen to `build/audio/nonlinear_drive_sweep/huovilainen2004.wav` or
+`build/audio/nonlinear_drive_sweep/mystran2012.wav` to hear how the same
 C2 sawtooth morphs as each model's saturation structure activates.
 
 Available audio cases:
-- `nonlinear_harmonic_evolution` (default)
+- `nonlinear_drive_sweep` (default)
 - `nonlinear_cutoff_sweep`
 
 Each WAV contains five amplitude levels of a sawtooth input (0.001–0.390 V,
@@ -262,11 +282,11 @@ linearly spaced in the SPICE voltage domain) passed through the ladder filter.
 The fundamental (H1) is held constant across segments so that harmonic
 redistribution caused by saturation is audible as pure timbre change.
 
-Default parameters match the `nonlinear_harmonic_evolution` test case:
+Default parameters match the `nonlinear_drive_sweep` test case:
 C2 (65.41 Hz) sawtooth, cutoff 1000 Hz, resonance k = 0, 48 kHz.
 
 ```bash
-# Generate default audio demos for nonlinear_harmonic_evolution
+# Generate default audio demos for nonlinear_drive_sweep
 python -m testbench.audio
 
 # Specific models only
@@ -280,8 +300,8 @@ python -m testbench.audio --force
 ```
 
 WAV files are written to `build/audio/`, with per-case subdirectories where needed.
-For a quick preview, listen to `build/audio/nonlinear_harmonic_evolution/huovilainen2004.wav`
-and `build/audio/nonlinear_harmonic_evolution/mystran2012.wav` to hear how the same C2 sawtooth morphs as each model's saturation structures kick in.
+For a quick preview, listen to `build/audio/nonlinear_drive_sweep/huovilainen2004.wav`
+and `build/audio/nonlinear_drive_sweep/mystran2012.wav` to hear how the same C2 sawtooth morphs as each model's saturation structures kick in.
 
 ## Limitations
 
@@ -318,7 +338,7 @@ Each test case reports one or more numerical metrics comparing each model agains
 | `self_oscillation_sustain` | RMS amplitude in the final 0.5 s after excitation ends (mV) |
 | `nonlinear_cutoff_shift` | Resonance peak frequency RMSE and max error vs SPICE (cents) |
 | `nonlinear_harmonic_spectra` | Per-harmonic (H2–H5) magnitude RMSE vs SPICE (dB) |
-| `nonlinear_harmonic_evolution` | Per-harmonic (H2–H9) harmonic spectrum RMSE vs SPICE at k=0 (dB) |
+| `nonlinear_drive_sweep` | Per-harmonic (H2–H9) harmonic spectrum RMSE vs SPICE at k=0 (dB) |
 
 The report can also be generated directly without CMake:
 

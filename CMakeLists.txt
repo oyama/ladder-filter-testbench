@@ -22,6 +22,8 @@ testbench_register_model(teensy NAMESPACE teensy_model TARGET teensy_model)
 testbench_register_model(daisy TARGET daisy_model)
 testbench_register_model(mystran2012)
 
+testbench_register_model(csound NAMESPACE csound_model TARGET csound_model)
+
 
 # Generate src/model_registry.hpp in the build tree.
 generate_model_registry()
@@ -43,7 +45,7 @@ testbench_register_case(self_oscillation_sustain   SAMPLING_RATE 192000)
 testbench_register_case(nonlinear_cutoff_shift     SAMPLING_RATE 192000)
 testbench_register_case(nonlinear_cutoff_sweep     SAMPLING_RATE 192000)
 testbench_register_case(nonlinear_harmonic_spectra)
-testbench_register_case(nonlinear_harmonic_evolution SAMPLING_RATE 192000)
+testbench_register_case(nonlinear_drive_sweep SAMPLING_RATE 192000)
 
 add_custom_target(plots DEPENDS ${TESTBENCH_CASE_TARGETS})
 

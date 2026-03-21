@@ -6,7 +6,7 @@ from testbench.plot.styles import get_model_style
 
 def test_get_model_style_reuses_base_style_for_sampling_rate_variant():
     style = get_model_style("juce@96000")
-    assert style["label"] == "JUCE @96000"
+    assert style["label"] == "JUCE (dsp::LadderFilter) @96000"
 
 
 def test_print_metrics_includes_sampling_rate_variants(capsys):

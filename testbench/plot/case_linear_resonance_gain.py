@@ -1,8 +1,7 @@
 """Plot measured Q factor versus the natural cut-off frequency parameter.
 
-Following D'Angelo and Vaalimaki (2014), Q is estimated as Q = f_peak / Δf,
-where f_peak is the frequency corresponding to the maximum in the magnitude
-response and Δf is its half-power bandwidth.
+Q is estimated as Q = fc / Δf, where Δf is the half-power bandwidth of the
+resonance peak in the ESS-derived response.
 """
 
 from pathlib import Path
@@ -21,6 +20,7 @@ from testbench.plot import (
     format_model_labels,
     get_ordered_model_styles,
 )
+from testbench.plot.case_linear_frequency_response import compute_frequency_response
 
 
 apply_plot_style()
@@ -67,25 +67,8 @@ def default_output_path(build_dir):
     return build_dir / "results" / "linear_resonance_gain" / "Figure_3.png"
 
 
-def impulse_to_mag_db(output_v, sampling_rate):
-    """Compute |H(f)| in dB from an impulse response."""
-    n = len(output_v)
-    nfft = 8 * n
-    spectrum = np.fft.rfft(output_v, n=nfft)
-    mag = np.abs(spectrum)
-    if np.max(mag) <= 0:
-        return None, None
-    mag_db = 20.0 * np.log10(np.maximum(mag, 1e-15))
-    freqs = np.fft.rfftfreq(nfft, 1.0 / sampling_rate)
-    return freqs, mag_db
-
-
 def measure_q_factor(freqs, mag_db):
-    """Estimate Q = f_peak / Δf from the resonance peak and its half-power bandwidth.
-
-    Searches for both the upper and lower −3 dB crossings by linear
-    interpolation. Returns NaN if either crossing cannot be found.
-    """
+    """Estimate Q = fc / Δf from the resonance peak and its half-power bandwidth."""
     peak_idx = int(np.argmax(mag_db))
     peak_freq = freqs[peak_idx]
     peak_db = mag_db[peak_idx]
@@ -119,10 +102,9 @@ def compute_q_data(df):
     for cutoff_hz in cutoff_values:
         group = df[df["cutoff_hz"] == cutoff_hz].sort_values("time_s")
         sampling_rate = float(group["sampling_rate"].iloc[0])
+        input_v = group["input_v"].to_numpy()
         output_v = group["output_v"].to_numpy()
-        freqs, mag_db = impulse_to_mag_db(output_v, sampling_rate)
-        if freqs is None:
-            continue
+        freqs, mag_db = compute_frequency_response(input_v, output_v, sampling_rate)
         q = measure_q_factor(freqs, mag_db)
         if np.isnan(q) or q <= 1:
             continue
@@ -132,11 +114,7 @@ def compute_q_data(df):
 
 
 def compute_metrics(dfs):
-    """Return per-model RMSE and max error of Q factor vs SPICE.
-
-    dfs maps model_name -> DataFrame.  Returns {} when SPICE is absent or has
-    no valid measurements.
-    """
+    """Return per-model RMSE and max error of Q factor vs SPICE."""
     if "spice" not in dfs:
         return {}
     spice_fcs, spice_q = compute_q_data(dfs["spice"])
@@ -149,7 +127,6 @@ def compute_metrics(dfs):
         model_fcs, model_q = compute_q_data(df)
         if len(model_fcs) == 0:
             continue
-        # Compare only at cutoff values present in both datasets.
         common = np.intersect1d(np.round(spice_fcs).astype(int),
                                 np.round(model_fcs).astype(int))
         if len(common) == 0:
@@ -225,15 +202,16 @@ def run(args, root_dir, build_dir):
     ax.legend(loc="upper left")
 
     first_df = next(iter(dfs.values()))
-    caption = "" if args.no_caption else compose_caption(
+    caption = compose_caption(
         args.figure_label,
         "Fig. 3.",
         "Resonance-Q accuracy relative to the reference ladder filter circuit "
         "simulated in SPICE, "
         f"comparing {format_model_labels(model_names)}. This plot shows the "
         "measured Q factor as a function of the natural cut-off parameter, "
-        "with Q estimated as the measured peak frequency divided by the "
-        f"half-power bandwidth, for resonance k = "
+        "revealing how accurately each model reproduces the resonance "
+        "strength at the cut-off position from the response to a 1-s "
+        f"logarithmically swept sine signal of fixed amplitude {float(first_df['input_amp'].iloc[0]):.4g} V from 10 Hz to 20 kHz for resonance k = "
         f"{float(first_df['resonance_k'].iloc[0]):.4g} and sampling rate "
         f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
     )

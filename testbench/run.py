@@ -44,7 +44,7 @@ CASE_OPTIONS = {
         ("--resonance-k", {"type": float}),
         ("--input-amp", {"type": float}),
     ),
-    "nonlinear_harmonic_evolution": (
+    "nonlinear_drive_sweep": (
         ("--sampling-rate", {"type": float, "metavar": "HZ"}),
         ("--cutoff-hz", {"type": float}),
         ("--input-freq", {"type": float}),

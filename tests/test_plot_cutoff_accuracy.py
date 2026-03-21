@@ -1,36 +1,31 @@
-"""Tests for case_linear_cutoff_accuracy — impulse_to_transfer_function and measure_cutoff_frequency."""
+"""Tests for linear cutoff helpers."""
 
 import numpy as np
-import pytest
 
-from testbench.plot.case_linear_cutoff_accuracy import (
-    impulse_to_transfer_function,
-    measure_cutoff_frequency,
-)
+from testbench.plot.case_linear_cutoff_accuracy import measure_cutoff_frequency
+from testbench.plot.case_linear_frequency_response import compute_frequency_response_impulse
 
 
 class TestImpulseToTransferFunction:
     def test_unit_impulse_flat_spectrum(self):
         # The DFT of delta[0] is the all-ones sequence.
         n = 256
+        input_v = np.zeros(n)
+        input_v[0] = 1.0
         output_v = np.zeros(n)
         output_v[0] = 1.0
-        freqs, mag_db = impulse_to_transfer_function(output_v, 48000.0)
-        assert freqs is not None
+        freqs, mag_db = compute_frequency_response_impulse(input_v, output_v, 48000.0)
         np.testing.assert_allclose(mag_db, 0.0, atol=1e-6)
-
-    def test_all_zeros_returns_none(self):
-        freqs, mag_db = impulse_to_transfer_function(np.zeros(100), 48000.0)
-        assert freqs is None
-        assert mag_db is None
 
     def test_output_length(self):
         n = 64
+        input_v = np.zeros(n)
+        input_v[0] = 1.0
         output_v = np.zeros(n)
         output_v[0] = 1.0
-        freqs, mag_db = impulse_to_transfer_function(output_v, 48000.0)
+        freqs, mag_db = compute_frequency_response_impulse(input_v, output_v, 48000.0)
         assert len(freqs) == len(mag_db)
-        assert len(freqs) == 8 * n // 2 + 1  # rfft of nfft=8*n
+        assert len(freqs) == 131073  # rfft of max(nextpow2(2*n), 2^18)
 
 
 class TestMeasureCutoffFrequency:

@@ -5,8 +5,8 @@ For a specified resonance k, plots H2-H9 levels (relative to H1) versus
 input amplitude for each model, stacked vertically.
 
 Usage:
-    python -m testbench.plot --case nonlinear_harmonic_evolution --k 0.0
-    python -m testbench.plot --case nonlinear_harmonic_evolution --k 2.0 --input a.csv b.csv
+    python -m testbench.plot --case nonlinear_drive_sweep --k 0.0
+    python -m testbench.plot --case nonlinear_drive_sweep --k 2.0 --input a.csv b.csv
 """
 
 from pathlib import Path
@@ -77,7 +77,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "results" / "nonlinear_harmonic_evolution" / "spice.csv"]
+    return [build_dir / "results" / "nonlinear_drive_sweep" / "spice.csv"]
 
 
 def default_model_names():
@@ -85,7 +85,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "nonlinear_harmonic_evolution" / "Figure_8.png"
+    return build_dir / "results" / "nonlinear_drive_sweep" / "Figure_8.png"
 
 
 # ── Harmonic analysis ─────────────────────────────────────────────────────────
@@ -355,7 +355,7 @@ def run(args, root_dir, build_dir):
 
     from testbench.plot import print_metrics
     print_metrics(
-        "nonlinear_harmonic_evolution",
+        "nonlinear_drive_sweep",
         f"H2–H{_N_HARMONICS} per-harmonic RMSE vs SPICE at k={args.k:.4g}",
         compute_metrics(dfs, resonance_k=args.k),
     )

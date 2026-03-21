@@ -1,33 +1,31 @@
-"""Tests for case_linear_resonance_gain — impulse_to_mag_db and measure_q_factor."""
+"""Tests for linear resonance helpers."""
 
 import numpy as np
-import pytest
 
-from testbench.plot.case_linear_resonance_gain import impulse_to_mag_db, measure_q_factor
+from testbench.plot.case_linear_frequency_response import compute_frequency_response_impulse
+from testbench.plot.case_linear_resonance_gain import measure_q_factor
 
 
 class TestImpulseToMagDb:
     def test_unit_impulse_zero_db_everywhere(self):
         # DFT of delta[0] is all-ones; normalised to DC gives 0 dB everywhere.
         n = 256
+        input_v = np.zeros(n)
+        input_v[0] = 1.0
         output_v = np.zeros(n)
         output_v[0] = 1.0
-        freqs, mag_db = impulse_to_mag_db(output_v, 48000.0)
-        assert freqs is not None
+        freqs, mag_db = compute_frequency_response_impulse(input_v, output_v, 48000.0)
         np.testing.assert_allclose(mag_db, 0.0, atol=1e-6)
 
-    def test_dc_normalisation(self):
+    def test_input_amplitude_normalisation(self):
         # Scale the impulse by a constant; the dB values should be unchanged.
         n = 128
+        input_v = np.zeros(n)
+        input_v[0] = 3.7
         output_v = np.zeros(n)
         output_v[0] = 3.7
-        freqs, mag_db = impulse_to_mag_db(output_v, 48000.0)
+        freqs, mag_db = compute_frequency_response_impulse(input_v, output_v, 48000.0)
         np.testing.assert_allclose(mag_db, 0.0, atol=1e-6)
-
-    def test_all_zeros_returns_none(self):
-        freqs, mag_db = impulse_to_mag_db(np.zeros(64), 48000.0)
-        assert freqs is None
-        assert mag_db is None
 
 
 class TestMeasureQFactor:

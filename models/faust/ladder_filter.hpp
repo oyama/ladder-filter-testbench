@@ -23,10 +23,20 @@
 // Parameter mapping:
 //   set_cutoff(hz)   → "cutoff" hslider, 20..20000 Hz
 //                      converted in DSP to normFreq = (log10(hz/2) − 1) / 3
-//   set_resonance(k) → "k" hslider, 0..4.5
-//                      The generated code reduces ve.moogLadder's parameter
-//                      transformation to a direct feedback coefficient, so the
-//                      benchmark uses unity resonance mapping here.
+//   set_resonance(k) → benchmark k is first mapped to the Q parameter expected
+//                      by ve.moogLadder:
+//                        Q = k * (25 - 1/sqrt(2)) / 4 + 1/sqrt(2)
+//
+//                      This is not an empirical wrapper tweak. It is the
+//                      inverse of the mapping used by the FAUST library itself:
+//                        https://github.com/grame-cncm/faustlibraries
+//                        vaeffects.lib, moogLadder(normFreq, Q, x):
+//                          k = 4 * (Q - 1/sqrt(2)) / (25 - 1/sqrt(2))
+//
+//                      The same Q range is also documented in:
+//                        https://faustlibraries.grame.fr/libs/vaeffects/#vemoogladder
+//                      where Q spans 0.707...25 and feedback=4 is described as
+//                      the self-oscillation threshold of the linear ladder.
 
 #include <algorithm>
 #include <cmath>

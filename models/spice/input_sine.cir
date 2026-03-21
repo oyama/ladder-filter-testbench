@@ -16,7 +16,7 @@ Moog Ladder Filter — Continuous Sine
 .include "ladder_filter_core.cir"
 
 * --- Input: continuous sine wave ---
-BinL  input_ref 0 V = 0.5*input_amp * sin(2*pi_val*freq_hz*time)
+BinL  base_in  0 V = 0.5*input_amp * sin(2*pi_val*freq_hz*time)
 BinR0 fb0     0 V = -0.5*input_amp * sin(2*pi_val*freq_hz*time)
 
 .tran {Ts/sim_oversample} {total_time} 0 {Ts/sim_oversample}

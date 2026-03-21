@@ -71,8 +71,13 @@ Semantics:
 ## Resonance and Gain Conventions
 
 The testbench compares models using a common resonance convention where
-self-oscillation begins near `k ~= 4`. If the integrated implementation uses a
+self-oscillation onset lies near `k ~= 4`. The dedicated
+`self_oscillation_sustain` case itself is evaluated at a slightly higher fixed
+point (`k=4.3`) so that sustained oscillation amplitude can be compared after
+onset has already been reached. If the integrated implementation uses a
 different range or internal mapping, convert it inside `set_resonance()`.
+This normalization is meant to align nominal control usage at the model
+boundary, not to force identical sustained oscillation amplitudes.
 
 If the implementation has built-in passband compensation, extra drive, or a
 fixed output gain, neutralize that inside the model integration layer so the

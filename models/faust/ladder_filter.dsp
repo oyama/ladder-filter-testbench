@@ -9,10 +9,19 @@
 //                       normFreq 0..1 maps logarithmically to 20..20000 Hz
 //                       via the internal formula cf = 2 × 10^(3·normFreq + 1)
 //
-//   k (0..4.5)    →  fed into ve.moogLadder's resonance parameterization.
-//                       In the generated C++ this simplifies to a direct
-//                       feedback coefficient, so the wrapper forwards the
-//                       benchmark resonance parameter without extra scaling.
+//   k (0..4.5)    →  converted to the Q parameter expected by ve.moogLadder:
+//                       Q = k * (25 - 1/sqrt(2)) / 4 + 1/sqrt(2)
+//
+//                       This follows the inverse of the mapping implemented in
+//                       the FAUST library source:
+//                         https://github.com/grame-cncm/faustlibraries
+//                         vaeffects.lib, moogLadder(normFreq, Q, x):
+//                           k = 4 * (Q - 1/sqrt(2)) / (25 - 1/sqrt(2))
+//
+//                       The same parameter range is documented in:
+//                         https://faustlibraries.grame.fr/libs/vaeffects/#vemoogladder
+//                       where Q spans 0.707...25 and feedback = 4 is described
+//                       as the self-oscillation threshold.
 //
 // To regenerate the C++ output:
 //   faust -lang cpp -cn FaustLadder -scn faust_interface \

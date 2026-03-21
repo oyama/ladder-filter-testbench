@@ -1,16 +1,22 @@
-from pathlib import Path
+import math
 
 import numpy as np
 from testbench.spice import read_wrdata_rows
 
 
 FS         = 48000.0        # 48 kHz — matches D'Angelo (2014)
-DURATION   = 0.682666667
+DURATION   = 1.0
+F_START    = 10.0
+F_END      = 20000.0
 INPUT_AMP  = 0.01
 SIM_OVERSAMPLE = 8
 
 # 88-key grand piano range: A0..A8 in 1-octave steps
 CUTOFF_HZ_LIST = [27.5, 55.0, 110.0, 220.0, 440.0, 880.0, 1760.0, 3520.0, 7040.0]
+
+
+def _compute_L(duration, f_start, f_end):
+    return duration / math.log(f_end / f_start)
 
 
 def add_arguments(parser):
@@ -19,6 +25,8 @@ def add_arguments(parser):
     parser.add_argument("--duration",     type=float, default=DURATION)
     parser.add_argument("--sampling-rate",type=float, default=FS)
     parser.add_argument("--sim-oversample", type=int, default=SIM_OVERSAMPLE)
+    parser.add_argument("--f-start",      type=float, default=F_START)
+    parser.add_argument("--f-end",        type=float, default=F_END)
 
 
 def get_csv_fieldnames():
@@ -33,14 +41,15 @@ def get_normalized_csv_path(args, root_dir, build_dir):
 
 
 def build_jobs(args, root_dir, build_dir):
-    circuit_file = root_dir / "models" / "spice" / "input_impulse.cir"
+    circuit_file = root_dir / "models" / "spice" / "input_ess.cir"
     num_samples  = int(args.sampling_rate * args.duration)
+    L_val        = _compute_L(args.duration, args.f_start, args.f_end)
 
     cutoff_hz_values = CUTOFF_HZ_LIST
 
     jobs = []
     for cutoff_hz in cutoff_hz_values:
-        job_name = f"impulse_fc{cutoff_hz:.6g}_k{args.resonance_k:.6g}"
+        job_name = f"ess_fc{cutoff_hz:.6g}_k{args.resonance_k:.6g}"
         generated_circuit_file = build_dir / "tmp" / "spice" / f"{job_name}.generated.cir"
         wrdata_file             = build_dir / "tmp" / "spice" / f"{job_name}.wrdata.txt"
 
@@ -56,6 +65,8 @@ def build_jobs(args, root_dir, build_dir):
                 "resonance_k":   f"{args.resonance_k:.12g}",
                 "input_amp":     f"{args.input_amp:.12g}",
                 "duration":      f"{args.duration:.12g}",
+                "f_start":       f"{args.f_start:.12g}",
+                "L_val":         f"{L_val:.12g}",
             },
             "control_params": {
                 "out_path": wrdata_file.as_posix(),
@@ -67,6 +78,9 @@ def build_jobs(args, root_dir, build_dir):
                 "sampling_rate": args.sampling_rate,
                 "num_samples":   num_samples,
                 "duration":      args.duration,
+                "f_start":       args.f_start,
+                "f_end":         args.f_end,
+                "L_val":         L_val,
             },
         })
 
@@ -87,16 +101,13 @@ def normalize_rows(job):
     if len(time_raw) == 0:
         raise ValueError(f"No transient samples found in {job['wrdata_file']}")
 
+    # Reconstruct ESS input analytically (same formula as B-source in circuit).
+    L_val    = job["meta"]["L_val"]
+    f_start  = job["meta"]["f_start"]
     input_amp = job["meta"]["input_amp"]
-    input_v = np.zeros_like(time_s)
-    if len(input_v) > 0:
-        input_v[0] = input_amp
-
-    output_step = np.interp(time_s, time_raw, out_raw, left=out_raw[0], right=out_raw[-1])
-    out_v = np.zeros_like(output_step)
-    if len(output_step) > 0:
-        out_v[0] = output_step[0]
-        out_v[1:] = np.diff(output_step)
+    input_v  = input_amp * np.sin(
+        2 * np.pi * f_start * L_val * (np.exp(time_s / L_val) - 1)
+    )
 
     rows = []
     for i in range(num_samples):

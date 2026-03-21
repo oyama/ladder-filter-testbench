@@ -123,7 +123,8 @@ def compute_metrics(dfs):
     for model_name, df in dfs.items():
         t_end = float(df["time_s"].max())
         mask = df["time_s"] > t_end - 0.5
-        rms_mv = float(np.sqrt(np.mean(df.loc[mask, "output_v"] ** 2))) * 1000.0
+        tail = df.loc[mask, "output_v"].to_numpy(dtype=np.float64)
+        rms_mv = float(np.sqrt(np.mean(tail ** 2))) * 1000.0
         results[model_name] = {"self-osc RMS (mV)": rms_mv}
     return results
 

@@ -12,7 +12,7 @@
 #include "tests/case_nonlinear_cutoff_shift.hpp"
 #include "tests/case_nonlinear_cutoff_sweep.hpp"
 #include "tests/case_nonlinear_harmonic_spectra.hpp"
-#include "tests/case_nonlinear_harmonic_evolution.hpp"
+#include "tests/case_nonlinear_drive_sweep.hpp"
 
 inline std::vector<std::string_view> case_names() {
     return {"linear_frequency_response", "linear_cutoff_accuracy",
@@ -20,7 +20,7 @@ inline std::vector<std::string_view> case_names() {
             "self_oscillation_sustain",
             "nonlinear_cutoff_shift", "nonlinear_cutoff_sweep",
             "nonlinear_harmonic_spectra",
-            "nonlinear_harmonic_evolution"};
+            "nonlinear_drive_sweep"};
 }
 
 template <typename Fn>
@@ -53,8 +53,8 @@ void dispatch_case(std::string_view case_name, Fn&& fn) {
         fn.template operator()<nonlinear_harmonic_spectra::Case>("nonlinear_harmonic_spectra");
         return;
     }
-    if (case_name == "nonlinear_harmonic_evolution") {
-        fn.template operator()<nonlinear_harmonic_evolution::Case>("nonlinear_harmonic_evolution");
+    if (case_name == "nonlinear_drive_sweep") {
+        fn.template operator()<nonlinear_drive_sweep::Case>("nonlinear_drive_sweep");
         return;
     }
     throw std::runtime_error("Unknown case: " + std::string(case_name));

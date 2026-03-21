@@ -1,4 +1,4 @@
-"""Generate WAV audio demos for nonlinear_harmonic_evolution.
+"""Generate WAV audio demos for nonlinear_drive_sweep.
 
 One WAV per model: 5 amplitude levels (sawtooth into ladder filter),
 each segment normalised so H1 (fundamental) is constant across models —
@@ -59,7 +59,7 @@ def _resolve_sampling_rate(model_name, sampling_rate):
 
 
 def _shared_input_dir(build_dir):
-    return build_dir / "tmp" / "audio" / "nonlinear_harmonic_evolution_inputs"
+    return build_dir / "tmp" / "audio" / "nonlinear_drive_sweep_inputs"
 
 
 def _make_shared_input_signal(fs, amp):
@@ -88,7 +88,7 @@ def _generate_csv_cpp(model_name, csv_path, root_dir, sampling_rate=None, input_
     fs = _resolve_sampling_rate(model_name, sampling_rate)
     cmd = [
         str(binary),
-        "--case", "nonlinear_harmonic_evolution",
+        "--case", "nonlinear_drive_sweep",
         "--models", model_name,
         "--freq", str(FREQ_HZ),
         "--cutoff", str(CUTOFF_HZ),
@@ -108,7 +108,7 @@ def _generate_csv_spice(csv_path, root_dir, sampling_rate=None, input_csv=None, 
     fs = _resolve_sampling_rate("spice", sampling_rate)
     cmd = [
         sys.executable, "-m", "testbench.spice",
-        "--case", "nonlinear_harmonic_evolution",
+        "--case", "nonlinear_drive_sweep",
         "--output", str(csv_path),
         "--input-freq",    str(FREQ_HZ),
         "--cutoff-hz",     str(CUTOFF_HZ),

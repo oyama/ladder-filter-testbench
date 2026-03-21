@@ -1,20 +1,19 @@
 import math
 
 import numpy as np
-from testbench.spice import (
-    DEFAULT_SIM_OVERSAMPLE,
-    add_sim_oversample_argument,
-    read_wrdata_rows,
-    resample_signal,
-    uniform_sample_times,
-)
+from testbench.spice import read_wrdata_rows
 
 
-FS          = 48000.0
-# 2^16 is enough for stable low-cutoff Q estimation here without making the
-# SPICE sweep unnecessarily expensive.
-NUM_SAMPLES = 65536
-INPUT_AMP   = 0.01
+FS         = 48000.0
+DURATION   = 1.0
+F_START    = 10.0
+F_END      = 20000.0
+INPUT_AMP  = 0.01
+SIM_OVERSAMPLE = 8
+
+
+def _compute_L(duration, f_start, f_end):
+    return duration / math.log(f_end / f_start)
 
 
 def add_arguments(parser):
@@ -24,19 +23,16 @@ def add_arguments(parser):
     parser.add_argument("--cutoff-end-hz",       type=float, default=4186.009)
     parser.add_argument("--steps-per-octave",    type=int,   default=4)
     parser.add_argument("--sampling-rate",       type=float, default=FS)
-    add_sim_oversample_argument(parser, default=DEFAULT_SIM_OVERSAMPLE)
+    parser.add_argument("--duration",            type=float, default=DURATION)
+    parser.add_argument("--sim-oversample",      type=int,   default=SIM_OVERSAMPLE)
+    parser.add_argument("--f-start",             type=float, default=F_START)
+    parser.add_argument("--f-end",               type=float, default=F_END)
 
 
 def get_csv_fieldnames():
     return [
-        "cutoff_hz",
-        "resonance_k",
-        "input_amp",
-        "sampling_rate",
-        "num_samples",
-        "time_s",
-        "input_v",
-        "output_v",
+        "cutoff_hz", "resonance_k", "input_amp", "sampling_rate",
+        "num_samples", "time_s", "input_v", "output_v",
     ]
 
 
@@ -45,8 +41,9 @@ def get_normalized_csv_path(args, root_dir, build_dir):
 
 
 def build_jobs(args, root_dir, build_dir):
-    circuit_file = root_dir / "models" / "spice" / "input_impulse.cir"
-    duration     = NUM_SAMPLES / args.sampling_rate
+    circuit_file = root_dir / "models" / "spice" / "input_ess.cir"
+    num_samples  = int(args.sampling_rate * args.duration)
+    L_val        = _compute_L(args.duration, args.f_start, args.f_end)
 
     log_start = math.log2(args.cutoff_start_hz)
     log_end   = math.log2(args.cutoff_end_hz)
@@ -58,8 +55,7 @@ def build_jobs(args, root_dir, build_dir):
 
     jobs = []
     for cutoff_hz in cutoff_hz_values:
-        job_name = f"imp_rp_fc{cutoff_hz:.6g}_k{args.resonance_k:.6g}"
-
+        job_name = f"ess_rp_fc{cutoff_hz:.6g}_k{args.resonance_k:.6g}"
         generated_circuit_file = build_dir / "tmp" / "spice" / f"{job_name}.generated.cir"
         wrdata_file             = build_dir / "tmp" / "spice" / f"{job_name}.wrdata.txt"
 
@@ -74,7 +70,9 @@ def build_jobs(args, root_dir, build_dir):
                 "cutoff_hz":     f"{cutoff_hz:.12g}",
                 "resonance_k":   f"{args.resonance_k:.12g}",
                 "input_amp":     f"{args.input_amp:.12g}",
-                "duration":      f"{duration:.12g}",
+                "duration":      f"{args.duration:.12g}",
+                "f_start":       f"{args.f_start:.12g}",
+                "L_val":         f"{L_val:.12g}",
             },
             "control_params": {
                 "out_path": wrdata_file.as_posix(),
@@ -84,7 +82,11 @@ def build_jobs(args, root_dir, build_dir):
                 "resonance_k":   args.resonance_k,
                 "input_amp":     args.input_amp,
                 "sampling_rate": args.sampling_rate,
-                "num_samples":   NUM_SAMPLES,
+                "num_samples":   num_samples,
+                "duration":      args.duration,
+                "f_start":       args.f_start,
+                "f_end":         args.f_end,
+                "L_val":         L_val,
             },
         })
 
@@ -92,23 +94,26 @@ def build_jobs(args, root_dir, build_dir):
 
 
 def normalize_rows(job):
-    raw = read_wrdata_rows(job["wrdata_file"], expected_columns=2)
+    raw  = read_wrdata_rows(job["wrdata_file"], expected_columns=2)
 
     time_raw = raw[:, 0]
     out_raw  = raw[:, 1]
 
     num_samples = job["meta"]["num_samples"]
-    input_amp   = job["meta"]["input_amp"]
-    time_s = uniform_sample_times(num_samples, job["meta"]["sampling_rate"])
-    out_v = resample_signal(time_raw, out_raw, time_s)
+    sampling_rate = job["meta"]["sampling_rate"]
+    dt = 1.0 / sampling_rate
+    time_s = np.arange(num_samples, dtype=float) * dt
+    out_v = np.interp(time_s, time_raw, out_raw, left=out_raw[0], right=out_raw[-1])
 
-    # Step response → impulse response via finite difference.
-    # Negate because positive base_in input yields negative v(out) in this circuit.
-    out_v = -np.diff(out_v, prepend=0.0)
+    if len(time_raw) == 0:
+        raise ValueError(f"No transient samples found in {job['wrdata_file']}")
 
-    # Reconstruct impulse input analytically: amplitude only at sample 0.
-    input_v = np.zeros(num_samples)
-    input_v[0] = input_amp
+    L_val    = job["meta"]["L_val"]
+    f_start  = job["meta"]["f_start"]
+    input_amp = job["meta"]["input_amp"]
+    input_v  = input_amp * np.sin(
+        2 * np.pi * f_start * L_val * (np.exp(time_s / L_val) - 1)
+    )
 
     rows = []
     for i in range(num_samples):

@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Hiroyuki OYAMA
-"""Plot the linear frequency response from an impulse response FFT.
+"""Plot the linear frequency response using ESS deconvolution or impulse FFT.
 
+H(f) = Y(f)·conj(X(f)) / (|X(f)|² + ε), where X = FFT of ESS input and
+Y = FFT of filter output.  For impulse inputs the direct FFT is used instead.
 The magnitude |H(f)| is plotted in dB with 1/6-octave smoothing.
 """
 
@@ -32,7 +34,7 @@ def add_arguments(parser):
         type=Path,
         nargs="+",
         default=None,
-        help="impulse-response CSV file(s)",
+        help="ESS CSV file(s)",
     )
     parser.add_argument(
         "--models",
@@ -108,6 +110,21 @@ def _fractional_octave_smooth(freqs, magnitude_linear, fraction=6, n_points=4000
     return f_log, m_smoothed
 
 
+def compute_frequency_response_ess(input_v, output_v, sampling_rate, smooth_fraction=6):
+    """Deconvolve ESS output: H(f) = Y·conj(X) / (|X|² + ε), then 1/6-oct smooth."""
+    n_fft = _n_fft(len(input_v))
+    X = np.fft.rfft(input_v, n=n_fft)
+    Y = np.fft.rfft(output_v, n=n_fft)
+    eps = 1e-6 * np.max(np.abs(X) ** 2)
+    H = Y * np.conj(X) / (np.abs(X) ** 2 + eps)
+    magnitude = np.abs(H)
+    freqs = np.fft.rfftfreq(n_fft, 1.0 / sampling_rate)
+
+    f_smooth, m_smooth = _fractional_octave_smooth(freqs, magnitude, fraction=smooth_fraction)
+    magnitude_db = 20.0 * np.log10(m_smooth + 1e-10)
+    return f_smooth, magnitude_db
+
+
 def compute_frequency_response_impulse(input_v, output_v, sampling_rate):
     """Direct FFT of impulse response; normalised to input amplitude."""
     input_amp = float(np.max(np.abs(input_v)))
@@ -119,24 +136,14 @@ def compute_frequency_response_impulse(input_v, output_v, sampling_rate):
 
 
 def compute_frequency_response(input_v, output_v, sampling_rate):
-    """Compute |H(f)| in dB from an impulse response."""
+    """Auto-detect ESS vs impulse and compute |H(f)| in dB."""
+    if np.count_nonzero(input_v) > 10:
+        return compute_frequency_response_ess(input_v, output_v, sampling_rate)
     return compute_frequency_response_impulse(input_v, output_v, sampling_rate)
 
 
 def compute_metrics(dfs):
-    """Return per-model magnitude deviation vs SPICE (dB).
-
-    Reports bias (mean error = systematic gain offset) and std (error
-    standard deviation = shape deviation), which together decompose RMSE:
-      RMSE² = bias² + std²
-    A large bias with small std indicates a uniform gain offset (e.g. JUCE).
-    A small bias with large std indicates frequency-dependent shape errors.
-
-    Comparison is restricted to frequencies where the SPICE response is
-    within 40 dB of its peak (passband + transition band), excluding the
-    deep stopband where inter-model differences are meaningless.
-    Returns {} when SPICE is absent.
-    """
+    """Return per-model magnitude deviation vs SPICE (dB)."""
     if "spice" not in dfs:
         return {}
     f_grid = np.logspace(np.log10(20.0), np.log10(20000.0), 500)
@@ -160,17 +167,13 @@ def compute_metrics(dfs):
             sr = float(g["sampling_rate"].iloc[0])
             f, db = compute_frequency_response(g["input_v"].to_numpy(), g["output_v"].to_numpy(), sr)
             db_model = np.interp(f_grid, f, db)
-            # Compare only where SPICE response is within 40 dB of its peak
-            # (passband + transition band); excludes deep stopband noise.
             valid = db_spice >= (np.max(db_spice) - 40.0)
             errors.append((db_model - db_spice)[valid])
         if errors:
             err = np.concatenate(errors)
-            bias = float(np.mean(err))
-            std  = float(np.std(err))
             results[model_name] = {
-                "bias (dB)": bias,
-                "std (dB)":  std,
+                "bias (dB)": float(np.mean(err)),
+                "std (dB)":  float(np.std(err)),
             }
     return results
 
@@ -235,16 +238,17 @@ def run(args, root_dir, build_dir):
     ax.legend()
 
     first_df = next(iter(dfs.values()))
-    caption = "" if args.no_caption else compose_caption(
+    caption = compose_caption(
         args.figure_label,
         "Fig. 1.",
         "Linear-region frequency response relative to the reference ladder "
         "filter circuit simulated in SPICE, "
         f"comparing {format_model_labels(model_names)}. This plot shows "
         "passband shape, resonance emphasis, and high-frequency roll-off "
-        "over the 88-key grand-piano range at resonance k = "
-        f"{float(first_df['resonance_k'].iloc[0]):.4g}, input amplitude "
-        f"{float(first_df['input_amp'].iloc[0]):.4g} V, and sampling rate "
+        "over the 88-key grand-piano range, measured from a 1-s "
+        "logarithmically swept sine signal of fixed amplitude "
+        f"{float(first_df['input_amp'].iloc[0]):.4g} V from 10 Hz to 20 kHz at resonance k = "
+        f"{float(first_df['resonance_k'].iloc[0]):.4g} and sampling rate "
         f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
     )
 
