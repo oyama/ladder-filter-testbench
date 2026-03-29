@@ -6,9 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-
-ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-BUILD_DIR = ROOT_DIR / "build"
+from testbench.paths import BUILD_DIR, ROOT_DIR
 
 
 def _configure_matplotlib_backend(argv):

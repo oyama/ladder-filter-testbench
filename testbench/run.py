@@ -7,10 +7,8 @@ from pathlib import Path
 
 from testbench.case_metadata import CASE_NAMES
 from testbench.case_metadata import CASE_OPTIONS
+from testbench.paths import BUILD_DIR, ROOT_DIR
 
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-BUILD_DIR = ROOT_DIR / "build"
 ALL_CASES = CASE_NAMES
 
 

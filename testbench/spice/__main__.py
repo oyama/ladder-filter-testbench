@@ -14,6 +14,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from testbench.paths import BUILD_DIR, ROOT_DIR
+
 try:
     from rich.progress import BarColumn
     from rich.progress import MofNCompleteColumn
@@ -43,9 +45,6 @@ except ModuleNotFoundError:
         def update(self, task_id, advance=0, current_job=""):
             pass
 
-
-ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-BUILD_DIR = ROOT_DIR / "build"
 TMP_DIR = BUILD_DIR / "tmp" / "spice"
 
 

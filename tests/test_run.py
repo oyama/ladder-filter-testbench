@@ -1,12 +1,32 @@
 """Tests for testbench/run.py cache-path behavior."""
 
 import io
+import importlib
 from pathlib import Path
 from contextlib import redirect_stdout
 
 import pytest
 
 from testbench import run
+
+
+def test_build_dir_can_be_overridden_by_environment(monkeypatch):
+    custom_build = Path("/tmp/custom-testbench-build")
+    monkeypatch.setenv("TESTBENCH_BUILD_DIR", str(custom_build))
+
+    import testbench.paths as paths
+
+    importlib.reload(paths)
+    reloaded_run = importlib.reload(run)
+    try:
+        assert reloaded_run.BUILD_DIR == custom_build
+        assert reloaded_run._csv_path("linear_frequency_response", "juce") == (
+            custom_build / "results" / "linear_frequency_response" / "juce.csv"
+        )
+    finally:
+        monkeypatch.delenv("TESTBENCH_BUILD_DIR", raising=False)
+        importlib.reload(paths)
+        importlib.reload(run)
 
 
 def test_csv_path_without_sampling_rate_uses_model_name_only():

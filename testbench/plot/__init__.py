@@ -1,12 +1,9 @@
 """Plot package.  Sets matplotlib cache directories and exposes shared style utilities."""
 
 import os
-from pathlib import Path
 
 import numpy as np
-
-ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-BUILD_DIR = ROOT_DIR / "build"
+from testbench.paths import BUILD_DIR
 
 os.environ.setdefault("MPLCONFIGDIR", str(BUILD_DIR / "tmp" / "mplconfig"))
 os.environ.setdefault("XDG_CACHE_HOME", str(BUILD_DIR / "tmp" / "xdg-cache"))
