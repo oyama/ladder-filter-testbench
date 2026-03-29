@@ -57,7 +57,7 @@ If you want to compare only bundled digital models without ngspice:
 testbench-run nonlinear_harmonic_spectra --models huovilainen2004 zavalishin2012 dangelo2014
 ```
 
-For run modes (`all`, individual cases, audio, video), see
+For run modes (`all`, individual cases, audio), see
 [Usage](#usage).
 For full setup context (including optional external models), see
 [Setup and Build](#setup-and-build).
@@ -252,40 +252,6 @@ testbench-audio nonlinear_drive_sweep --force
 ```
 
 WAV files are written under `build/audio/<case>/`.
-
-### Video
-
-`testbench-video` assembles captioned MP4 demos from generated WAV files.
-
-```bash
-# Build a drive-sweep comparison video
-testbench-video nonlinear_drive_sweep \
-  --models spice huovilainen2004 dangelo2014 zavalishin2012 mystran2012
-
-# Build a cutoff-sweep comparison video
-testbench-video nonlinear_cutoff_sweep \
-  --models spice huovilainen2004 dangelo2014 zavalishin2012 mystran2012
-
-# Build an ablation-focused drive-sweep video
-testbench-video structure_ablation_drive_sweep \
-  --models spice zavalishin2012 zavalishin2012_atan zavalishin2012_softclip \
-          zavalishin2012_boundary_in_fb zavalishin2012_boundary_in \
-          zavalishin2012_ablate_stage12 zavalishin2012_ablate_stage13 \
-          zavalishin2012_ablate_stage14 zavalishin2012_ablate_stage23 \
-          zavalishin2012_ablate_stage24 zavalishin2012_ablate_stage34 \
-          zavalishin2012_ablate_stage123 zavalishin2012_ablate_stage124 \
-          zavalishin2012_ablate_stage134 zavalishin2012_ablate_stage234
-
-# Build an ablation-focused cutoff-sweep video
-testbench-video structure_ablation_cutoff_sweep \
-  --models spice zavalishin2012 zavalishin2012_atan zavalishin2012_softclip \
-          zavalishin2012_boundary_in_fb zavalishin2012_boundary_in \
-          zavalishin2012_ablate_stage12 zavalishin2012_ablate_stage13 \
-          zavalishin2012_ablate_stage14 zavalishin2012_ablate_stage23 \
-          zavalishin2012_ablate_stage24 zavalishin2012_ablate_stage34 \
-          zavalishin2012_ablate_stage123 zavalishin2012_ablate_stage124 \
-          zavalishin2012_ablate_stage134 zavalishin2012_ablate_stage234
-```
 
 ## Setup and Build
 

@@ -25,7 +25,6 @@ dev = [
 [project.scripts]
 testbench-run = "testbench.run:main"
 testbench-audio = "testbench.audio.__main__:main"
-testbench-video = "testbench.video.__main__:main"
 testbench-report = "testbench.report:main"
 
 [tool.setuptools]
