@@ -382,6 +382,3 @@ Users evaluating a model for a specific application should run the relevant test
 8. DaisySP DSP Library. URL: https://github.com/electro-smith/DaisySP
 
 9. ngspice Circuit Simulator. URL: https://ngspice.sourceforge.io/
-
-The benchmark itself is usable independently of the companion paper.
-Paper material, when present, lives under [`paper/`](paper/README.md).
