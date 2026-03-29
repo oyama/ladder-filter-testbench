@@ -5,12 +5,13 @@ but writes the normalised CSV to a separate results directory so both plot
 cases can consume it independently.
 """
 
-from testbench.spice.case_linear_cutoff_accuracy import (
-    add_arguments,
-    build_jobs,
-    get_csv_fieldnames,
-    normalize_rows,
-)
+from testbench.spice import case_linear_cutoff_accuracy
+
+
+add_arguments = case_linear_cutoff_accuracy.add_arguments
+build_jobs = case_linear_cutoff_accuracy.build_jobs
+get_csv_fieldnames = case_linear_cutoff_accuracy.get_csv_fieldnames
+normalize_rows = case_linear_cutoff_accuracy.normalize_rows
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
