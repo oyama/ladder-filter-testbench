@@ -19,7 +19,7 @@ _TEENSY_MODELS = {"teensy"}
 
 
 def default_model_names():
-    return ["spice", "huovilainen2004", "csound", "faust", "daisy", "teensy"]
+    return ["spice", "huovilainen2004", "faust", "daisy", "teensy"]
 
 
 def _csv_path(model_name, build_dir):

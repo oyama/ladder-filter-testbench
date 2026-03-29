@@ -65,7 +65,7 @@ def add_arguments(parser):
         dest="model",
         nargs="+",
         default=None,
-        help="model name(s), e.g. spice dangelo2014 juce",
+        help="model name(s), e.g. spice dangelo2014 zavalishin2012",
     )
     parser.add_argument(
         "--output",

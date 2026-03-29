@@ -34,7 +34,7 @@ _TEENSY_MODELS = {"teensy"}
 
 
 def default_model_names():
-    return ["spice", "huovilainen2004", "dangelo2014", "juce", "daisy", "mystran2012"]
+    return ["spice", "huovilainen2004", "dangelo2014", "daisy", "mystran2012"]
 
 
 # ── Paths ─────────────────────────────────────────────────────────────────────

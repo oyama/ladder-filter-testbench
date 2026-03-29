@@ -4,19 +4,19 @@ from testbench import run
 
 
 def test_csv_path_without_sampling_rate_uses_model_name_only():
-    path = run._csv_path("linear_frequency_response", "juce")
+    path = run._csv_path("linear_frequency_response", "zavalishin2012")
     assert path == (
-        run.BUILD_DIR / "results" / "linear_frequency_response" / "juce.csv"
+        run.BUILD_DIR / "results" / "linear_frequency_response" / "zavalishin2012.csv"
     )
 
 
 def test_csv_path_with_sampling_rate_includes_rate_in_cache_key():
-    path = run._csv_path("linear_frequency_response", "juce", "96000")
+    path = run._csv_path("linear_frequency_response", "zavalishin2012", "96000")
     assert path == (
         run.BUILD_DIR
         / "results"
         / "linear_frequency_response"
-        / "juce@96000.csv"
+        / "zavalishin2012@96000.csv"
     )
 
 
@@ -38,12 +38,14 @@ def test_run_one_preserves_model_spec_for_plot_label(monkeypatch):
 
     monkeypatch.setattr(run.subprocess, "run", fake_run)
     args = run.parse_args(
-        ["linear_frequency_response", "--models", "juce@96000", "--force"]
+        ["linear_frequency_response", "--models", "zavalishin2012@96000", "--force"]
     )
-    plot_name, csv_path = run.run_one("linear_frequency_response", "juce@96000", args)
+    plot_name, csv_path = run.run_one(
+        "linear_frequency_response", "zavalishin2012@96000", args
+    )
 
-    assert plot_name == "juce@96000"
-    assert csv_path.name == "juce@96000.csv"
+    assert plot_name == "zavalishin2012@96000"
+    assert csv_path.name == "zavalishin2012@96000.csv"
     assert calls[0][0][-2:] == ["--sampling-rate", "96000"]
 
 
@@ -58,21 +60,23 @@ def test_run_one_stringifies_cli_sampling_rate(monkeypatch):
         [
             "linear_frequency_response",
             "--models",
-            "juce",
+            "zavalishin2012",
             "--sampling-rate",
             "192000",
             "--force",
         ]
     )
-    run.run_one("linear_frequency_response", "juce", args)
+    run.run_one("linear_frequency_response", "zavalishin2012", args)
 
     assert calls[0][0][-2:] == ["--sampling-rate", "192000.0"]
 
 
 def test_parse_args_uses_positional_case_name():
-    args = run.parse_args(["linear_frequency_response", "--models", "spice", "juce"])
+    args = run.parse_args(
+        ["linear_frequency_response", "--models", "spice", "zavalishin2012"]
+    )
     assert args.case_name == "linear_frequency_response"
-    assert args.models == ["spice", "juce"]
+    assert args.models == ["spice", "zavalishin2012"]
 
 
 def test_parse_args_adds_case_specific_options():

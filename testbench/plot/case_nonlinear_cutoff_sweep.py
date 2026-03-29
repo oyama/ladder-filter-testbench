@@ -58,11 +58,9 @@ def default_model_names():
         "zavalishin2012",
         "dangelo2014",
         "mystran2012",
-        "csound",
         "faust",
         "teensy",
         "daisy",
-        "juce",
     ]
 
 
