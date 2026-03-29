@@ -57,15 +57,15 @@
 namespace teensy_model {
 
 class LadderFilter {
-public:
-    static constexpr float MAX_RESONANCE_K   = 4.5f;
-    static constexpr float VT                = 0.026f;
-    static constexpr float TWO_VT            = 2.0f * VT;
-    static constexpr float INV_TWO_VT        = 1.0f / TWO_VT;
+   public:
+    static constexpr float MAX_RESONANCE_K = 4.5f;
+    static constexpr float VT = 0.026f;
+    static constexpr float TWO_VT = 2.0f * VT;
+    static constexpr float INV_TWO_VT = 1.0f / TWO_VT;
     // Note: int16 transport clamps at ±1/INTERNAL_SCALE normalised units.
     // Scale factor applied before int16 conversion (and inverted on output).
     // Raises the effective resolution for small testbench signals.
-    static constexpr float INTERNAL_SCALE    = 1.0f;
+    static constexpr float INTERNAL_SCALE = 1.0f;
 
     // sampling_rate is accepted for interface compatibility but ignored;
     // the filter always runs at AUDIO_SAMPLE_RATE_EXACT (44100 Hz).
@@ -93,7 +93,7 @@ public:
     // Sample-by-sample interface. Returns the output one block (128 samples)
     // behind the input; the first 128 output samples are zero.
     float process(float x) {
-        float y      = out_buf_[in_pos_];   // output from previous block
+        float y = out_buf_[in_pos_];  // output from previous block
         // Normalize into the transistor pair's 2*Vt domain so Teensy's
         // nonlinearity operates at the same level as the SPICE reference.
         in_buf_[in_pos_++] = x * INV_TWO_VT;
@@ -105,13 +105,13 @@ public:
         return y * TWO_VT;
     }
 
-private:
+   private:
     void make_filter() {
         filter_ = std::make_unique<AudioFilterLadder>();
         filter_->frequency(cutoff_hz_);
         filter_->resonance(resonance_k_ / 4.0f);
-        filter_->passbandGain(0.0f);             // disable pbg feedforward boost
-        filter_->inputDrive(1.0f);               // unity gain on input path
+        filter_->passbandGain(0.0f);  // disable pbg feedforward boost
+        filter_->inputDrive(1.0f);    // unity gain on input path
     }
 
     void flush_block() {
@@ -127,7 +127,7 @@ private:
         }
     }
 
-    float cutoff_hz_  = 1000.0f;
+    float cutoff_hz_ = 1000.0f;
     float resonance_k_ = 0.0f;
 
     std::unique_ptr<AudioFilterLadder> filter_;

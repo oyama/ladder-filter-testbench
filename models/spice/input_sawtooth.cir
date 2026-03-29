@@ -13,12 +13,13 @@ Moog Ladder Filter — Sawtooth
 .param record_time=0.077
 .param total_time={settle_time + record_time}
 
+.param cutoff_end_hz={cutoff_hz}
+.param duration_s=1
 .include "ladder_filter_core.cir"
 
 * --- Input: rising sawtooth wave ---
 * 2*(f*t - floor(f*t + 0.5)) produces a sawtooth in [-1, +1] with period 1/f.
-BinL  input_ref 0 V = 0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
-BinR0 fb0     0 V = -0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
+BinL  audio_in 0 V = input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
 
 * tstart=settle_time: ngspice records output only from settle_time onwards.
 .tran {Ts/sim_oversample} {total_time} {settle_time} {Ts/sim_oversample}

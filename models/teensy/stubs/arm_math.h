@@ -22,55 +22,49 @@
 #include <cstring>
 
 struct arm_fir_interpolate_instance_f32 {
-    uint8_t       L;
-    uint16_t      phaseLength;
-    const float*  pCoeffs;
-    float*        pState;   // length = phaseLength - 1 + blockSize
+    uint8_t L;
+    uint16_t phaseLength;
+    const float* pCoeffs;
+    float* pState;  // length = phaseLength - 1 + blockSize
 };
 
 struct arm_fir_decimate_instance_f32 {
-    uint8_t       M;
-    uint16_t      numTaps;
-    const float*  pCoeffs;
-    float*        pState;   // length = numTaps - 1 + blockSize
+    uint8_t M;
+    uint16_t numTaps;
+    const float* pCoeffs;
+    float* pState;  // length = numTaps - 1 + blockSize
 };
 
-inline int arm_fir_interpolate_init_f32(
-    arm_fir_interpolate_instance_f32* S,
-    uint8_t L, uint16_t numTaps,   // numTaps = total taps = L * phaseLen
-    const float* pCoeffs, float* pState, uint32_t /*blockSize*/)
-{
-    S->L           = L;
+inline int arm_fir_interpolate_init_f32(arm_fir_interpolate_instance_f32* S, uint8_t L,
+                                        uint16_t numTaps,  // numTaps = total taps = L * phaseLen
+                                        const float* pCoeffs, float* pState,
+                                        uint32_t /*blockSize*/) {
+    S->L = L;
     S->phaseLength = numTaps / L;  // taps per phase (CMSIS computes this internally)
-    S->pCoeffs     = pCoeffs;
-    S->pState      = pState;
+    S->pCoeffs = pCoeffs;
+    S->pState = pState;
     std::memset(pState, 0, sizeof(float) * (S->phaseLength - 1));
     return 0;  // success → polyCapable = true
 }
 
-inline int arm_fir_decimate_init_f32(
-    arm_fir_decimate_instance_f32* S,
-    uint16_t numTaps, uint8_t M,
-    const float* pCoeffs, float* pState, uint32_t /*blockSize*/)
-{
-    S->M       = M;
+inline int arm_fir_decimate_init_f32(arm_fir_decimate_instance_f32* S, uint16_t numTaps, uint8_t M,
+                                     const float* pCoeffs, float* pState, uint32_t /*blockSize*/) {
+    S->M = M;
     S->numTaps = numTaps;
     S->pCoeffs = pCoeffs;
-    S->pState  = pState;
+    S->pState = pState;
     std::memset(pState, 0, sizeof(float) * (numTaps - 1));
     return 0;  // success
 }
 
 // Upsample by L using polyphase FIR.
 // Input: blockSize samples → Output: blockSize*L samples.
-inline void arm_fir_interpolate_f32(
-    arm_fir_interpolate_instance_f32* S,
-    const float* pSrc, float* pDst, uint32_t blockSize)
-{
-    const uint8_t  L        = S->L;
+inline void arm_fir_interpolate_f32(arm_fir_interpolate_instance_f32* S, const float* pSrc,
+                                    float* pDst, uint32_t blockSize) {
+    const uint8_t L = S->L;
     const uint16_t phaseLen = S->phaseLength;
-    const float*   h        = S->pCoeffs;
-    float*         state    = S->pState;
+    const float* h = S->pCoeffs;
+    float* state = S->pState;
 
     // Append current block after history region.
     std::memcpy(state + phaseLen - 1, pSrc, sizeof(float) * blockSize);
@@ -92,14 +86,12 @@ inline void arm_fir_interpolate_f32(
 
 // Downsample by M using direct FIR (compute every M-th output).
 // Input: blockSize samples → Output: blockSize/M samples.
-inline void arm_fir_decimate_f32(
-    arm_fir_decimate_instance_f32* S,
-    const float* pSrc, float* pDst, uint32_t blockSize)
-{
-    const uint8_t  M       = S->M;
+inline void arm_fir_decimate_f32(arm_fir_decimate_instance_f32* S, const float* pSrc, float* pDst,
+                                 uint32_t blockSize) {
+    const uint8_t M = S->M;
     const uint16_t numTaps = S->numTaps;
-    const float*   h       = S->pCoeffs;
-    float*         state   = S->pState;
+    const float* h = S->pCoeffs;
+    float* state = S->pState;
 
     std::memcpy(state + numTaps - 1, pSrc, sizeof(float) * blockSize);
 

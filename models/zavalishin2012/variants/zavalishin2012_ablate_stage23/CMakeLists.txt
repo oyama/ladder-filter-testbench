@@ -1,0 +1,2 @@
+add_library(zavalishin2012_ablate_stage23 INTERFACE)
+target_include_directories(zavalishin2012_ablate_stage23 INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})

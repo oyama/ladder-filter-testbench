@@ -8,6 +8,8 @@
 #   PUBLIC  DaisySP/Source/Filters/ — daisysp::LadderFilter (ladder.h)
 #   PRIVATE DaisySP/Source/         — Utility/dsp.h needed by ladder.cpp
 
+testbench_set_model_namespace(daisy_model)
+
 add_library(daisy_model STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/lib/DaisySP/Source/Filters/ladder.cpp
 )

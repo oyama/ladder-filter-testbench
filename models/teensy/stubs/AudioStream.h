@@ -16,21 +16,24 @@ struct audio_block_t {
 };
 
 class AudioStream {
-public:
-    AudioStream(int n_inputs, audio_block_t** queue)
-        : n_inputs_(n_inputs), queue_(queue) {
-        for (int i = 0; i < n_inputs_; i++) queue_[i] = nullptr;
+   public:
+    AudioStream(int n_inputs, audio_block_t** queue) : n_inputs_(n_inputs), queue_(queue) {
+        for (int i = 0; i < n_inputs_; i++)
+            queue_[i] = nullptr;
     }
     virtual ~AudioStream() = default;
     virtual void update() = 0;
 
     // Mock interface: set input block before calling update(), read output after.
     void mock_set_input(audio_block_t* block, int index = 0) {
-        if (index >= 0 && index < n_inputs_) queue_[index] = block;
+        if (index >= 0 && index < n_inputs_)
+            queue_[index] = block;
     }
-    audio_block_t* mock_get_output() const { return last_output_; }
+    audio_block_t* mock_get_output() const {
+        return last_output_;
+    }
 
-protected:
+   protected:
     audio_block_t* receiveWritable(int index = 0) {
         if (index >= 0 && index < n_inputs_) {
             auto* b = queue_[index];
@@ -51,9 +54,9 @@ protected:
         last_output_ = block;
     }
 
-private:
+   private:
     int n_inputs_;
     audio_block_t** queue_;
     audio_block_t* last_output_ = nullptr;
-    audio_block_t  emergency_{};
+    audio_block_t emergency_{};
 };

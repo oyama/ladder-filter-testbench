@@ -5,18 +5,17 @@ Moog Ladder Filter — Sawtooth with cutoff sweep
 
 .param sampling_rate=48000
 .param sim_oversample=8
-.param cutoff_start_hz=20
+.param cutoff_hz=20
 .param cutoff_end_hz=15000
 .param resonance_k=3.5
 .param input_amp=0.1
 .param input_freq=130.81278265
 .param duration_s=2.0
 
-.include "ladder_filter_core_cutoff_sweep.cir"
+.include "ladder_filter_core.cir"
 
 * --- Input: rising sawtooth wave ---
-BinL  input_ref 0 V = 0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
-BinR0 fb0     0 V = -0.5*input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
+BinL  audio_in 0 V = input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
 
 .tran {Ts/sim_oversample} {duration_s} 0 {Ts/sim_oversample}
 

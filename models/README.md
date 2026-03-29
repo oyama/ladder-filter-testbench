@@ -2,8 +2,8 @@
 
 This directory contains the digital filter models compared by the testbench.
 It also contains comparison variants derived from an existing model, such as
-`*_sat_scaled`, when a specific implementation detail needs
-to be isolated and compared explicitly.
+alternate saturation-placement variants, when a specific implementation detail
+needs to be isolated and compared explicitly.
 
 Use a separate variant only when the comparison target is intentionally
 different from the original model.
@@ -43,6 +43,10 @@ sufficient. If the comparison requires changing the underlying DSP core rather
 than only interface-level scaling or parameter mapping, copy the required
 source files into the variant directory and keep the diff against the original
 as small as possible.
+
+Examples of intentional comparison variants in this repository include
+`zavalishin2012_boundary_in_fb` and `zavalishin2012_boundary_in`, which implement boundary saturation while keeping the same
+ladder-solver framing while changing where the nonlinearity is placed.
 
 ## Required C++ Interface
 
@@ -129,11 +133,20 @@ Available keyword arguments:
 | Keyword | Default | Description |
 |---------|---------|-------------|
 | first positional argument | — | Model name string (required). Used in `--models`, CSV filenames, and plots. |
-| `NAMESPACE` | same as `NAME` | C++ namespace containing `LadderFilter`. |
-| `TARGET` | same as `NAME` | CMake library target name. |
+| `NAMESPACE` | same as `NAME` | C++ namespace and CMake target name (by convention these are equal). |
 | `DIRECTORY` | `models/<NAME>` | Subdirectory path relative to the source root. |
 | `DEFAULT` | off | Include in `TESTBENCH_DEFAULT_MODELS`. |
 | `DEFAULT_SAMPLING_RATE` | — | Appends `@<hz>` to the default entry (e.g. for fixed-rate models). |
+
+When the C++ namespace and CMake target differ from the model registration name,
+you can declare them from inside the model's own `CMakeLists.txt` instead of
+passing `NAMESPACE` to the top-level call:
+
+```cmake
+testbench_set_model_namespace(teensy_model)
+```
+
+This keeps the namespace detail co-located with the model's build definition.
 
 Use the simplest CMake target shape that fits the implementation inside
 `models/<name>/CMakeLists.txt`:
@@ -173,17 +186,18 @@ so the top-level project still sees a normal model directory.
 
 ## Case Registration
 
-`testbench_register_model()` does not automatically add the model to any test
-case. Models without `DEFAULT` must be added explicitly by passing `MODELS` to
-`testbench_register_case()`:
+`testbench_register_model()` only makes the model available to the C++
+`testbench` binary. It does not automatically include the model in Python-side
+comparison runs. Models without `DEFAULT` must be added explicitly on the CLI:
 
-```cmake
-testbench_register_case(linear_frequency_response
-  MODELS spice huovilainen2004 <name>)
+```bash
+testbench-run linear_frequency_response \
+  --models spice huovilainen2004 <name>
 ```
 
-Models with `DEFAULT` are included automatically in every
-`testbench_register_case()` call that omits `MODELS`.
+Models marked `DEFAULT` are still available for repositories or scripts that
+want to define their own default comparison sets, but the current build system
+does not generate per-case CMake targets.
 
 ## Plot Style
 
@@ -208,9 +222,10 @@ plot legends and metric tables.
 Minimum checks after adding a model:
 
 ```bash
+cmake -B build   # re-run CMake to regenerate model_registry.hpp
 cmake --build build --target testbench
 ./build/testbench --list
-./build/testbench --case linear_frequency_response --models <name> --output /tmp/<name>.csv
+./build/testbench linear_frequency_response --models <name> --output /tmp/<name>.csv
 cmake --build build --target case_linear_frequency_response
 ```
 

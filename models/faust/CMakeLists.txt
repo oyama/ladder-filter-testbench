@@ -1,3 +1,5 @@
+testbench_set_model_namespace(faust_model)
+
 add_library(faust_model INTERFACE)
 target_include_directories(faust_model INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(faust_model INTERFACE cxx_std_20)

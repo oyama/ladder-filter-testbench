@@ -1,3 +1,5 @@
+testbench_set_model_namespace(teensy_model)
+
 add_library(teensy_model STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/lib/Teensy/filter_ladder.cpp
 )

@@ -26,13 +26,12 @@
 namespace dangelo2014 {
 
 class LadderFilter {
-public:
+   public:
     static constexpr unsigned FILTER_ORDER = 4;
     static constexpr float THERMAL_VOLTAGE = 26.0e-3f;
     static constexpr float MAX_RESONANCE_K = 4.5f;
 
-    explicit LadderFilter(float sampling_rate)
-        : sampling_rate_(sampling_rate) {
+    explicit LadderFilter(float sampling_rate) : sampling_rate_(sampling_rate) {
         clear();
         set_cutoff(1000.0f);
         set_resonance(0.0f);
@@ -71,24 +70,23 @@ public:
             s_stage_[stage] = r1s_ * y_in - q0s_ * y_nl;
         }
 
-        const float output = -y_out;  // Negate to match positive-input → positive-output convention; the differential input stage of the physical circuit inverts polarity.
+        const float output =
+            -y_out;  // Negate to match positive-input → positive-output convention; the
+                     // differential input stage of the physical circuit inverts polarity.
         const float feedback = resonance_k_ * y_out;
 
         for (unsigned stage = 0; stage < FILTER_ORDER - 1; ++stage) {
             s_feedback_[stage] =
-                r_feedback_[stage] * x +
-                q_feedback_[stage] * feedback +
-                s_feedback_[stage + 1];
+                r_feedback_[stage] * x + q_feedback_[stage] * feedback + s_feedback_[stage + 1];
         }
 
         s_feedback_[FILTER_ORDER - 1] =
-            r_feedback_[FILTER_ORDER - 1] * x +
-            q_feedback_[FILTER_ORDER - 1] * feedback;
+            r_feedback_[FILTER_ORDER - 1] * x + q_feedback_[FILTER_ORDER - 1] * feedback;
 
         return output;
     }
 
-private:
+   private:
     static float alpha_n_k(unsigned n, float k) {
         if (n == 1u) {
             return 1.0f + k;
@@ -127,8 +125,7 @@ private:
 
         for (unsigned stage = 1; stage <= FILTER_ORDER; ++stage) {
             const float rg = -BINOMIAL[stage - 1] * k_g_n;
-            const float qg =
-                rg - BINOMIAL[stage - 1] * std::pow(base, static_cast<float>(stage));
+            const float qg = rg - BINOMIAL[stage - 1] * std::pow(base, static_cast<float>(stage));
 
             r_feedback_[stage - 1] = rg;
             q_feedback_[stage - 1] = qg;

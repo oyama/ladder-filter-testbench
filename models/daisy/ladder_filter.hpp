@@ -27,16 +27,16 @@
 
 #include <algorithm>
 
-#include "ladder.h"   // daisysp::LadderFilter (DaisySP/Source/Filters/)
+#include "ladder.h"  // daisysp::LadderFilter (DaisySP/Source/Filters/)
 
-namespace daisy {
+namespace daisy_model {
 
 class LadderFilter {
-public:
+   public:
     static constexpr float MAX_RESONANCE_K = 4.5f;
-    static constexpr float VT              = 0.026f;
-    static constexpr float TWO_VT          = 2.0f * VT;
-    static constexpr float INV_TWO_VT      = 1.0f / TWO_VT;
+    static constexpr float VT = 0.026f;
+    static constexpr float TWO_VT = 2.0f * VT;
+    static constexpr float INV_TWO_VT = 1.0f / TWO_VT;
 
     explicit LadderFilter(float sampling_rate) : sampling_rate_(sampling_rate) {
         init();
@@ -61,15 +61,15 @@ public:
         return filter_.Process(x * INV_TWO_VT) * TWO_VT;
     }
 
-private:
+   private:
     void init() {
         filter_.Init(sampling_rate_);
         filter_.SetPassbandGain(0.0f);
         filter_.SetInputDrive(1.0f);
     }
 
-    float                  sampling_rate_;
-    daisysp::LadderFilter  filter_;
+    float sampling_rate_;
+    daisysp::LadderFilter filter_;
 };
 
-}  // namespace daisy
+}  // namespace daisy_model

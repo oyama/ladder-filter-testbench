@@ -56,25 +56,24 @@ struct Meta {
 };
 
 struct UI {
-    virtual void openVerticalBox(const char*)  {}
-    virtual void closeBox()                    {}
+    virtual void openVerticalBox(const char*) {}
+    virtual void closeBox() {}
     virtual void declare(FAUSTFLOAT*, const char*, const char*) {}
-    virtual void addHorizontalSlider(const char*, FAUSTFLOAT*,
-                                     FAUSTFLOAT, FAUSTFLOAT,
-                                     FAUSTFLOAT, FAUSTFLOAT) {}
+    virtual void addHorizontalSlider(const char*, FAUSTFLOAT*, FAUSTFLOAT, FAUSTFLOAT, FAUSTFLOAT,
+                                     FAUSTFLOAT) {}
     virtual ~UI() = default;
 };
 
 class faust_interface {
-public:
+   public:
     virtual ~faust_interface() = default;
-    virtual int  getNumInputs()                                       = 0;
-    virtual int  getNumOutputs()                                      = 0;
-    virtual void buildUserInterface(UI*)                              = 0;
-    virtual void instanceClear()                                      = 0;
-    virtual void init(int sample_rate)                                = 0;
-    virtual void compute(int, FAUSTFLOAT**, FAUSTFLOAT**)            = 0;
-    virtual int  getSampleRate()                                      = 0;
+    virtual int getNumInputs() = 0;
+    virtual int getNumOutputs() = 0;
+    virtual void buildUserInterface(UI*) = 0;
+    virtual void instanceClear() = 0;
+    virtual void init(int sample_rate) = 0;
+    virtual void compute(int, FAUSTFLOAT**, FAUSTFLOAT**) = 0;
+    virtual int getSampleRate() = 0;
 };
 
 // ---------------------------------------------------------------------------
@@ -87,10 +86,10 @@ public:
 // Testbench wrapper.
 // ---------------------------------------------------------------------------
 
-namespace faust {
+namespace faust_model {
 
 class LadderFilter {
-public:
+   public:
     static constexpr float MAX_RESONANCE_K = 4.5f;
 
     explicit LadderFilter(float sampling_rate) {
@@ -101,7 +100,7 @@ public:
         ParamUI ui;
         dsp_.buildUserInterface(&ui);
         cutoff_ptr_ = ui.cutoff_ptr;
-        k_ptr_      = ui.k_ptr;
+        k_ptr_ = ui.k_ptr;
         set_cutoff(1000.0f);
         set_resonance(0.0f);
     }
@@ -121,31 +120,32 @@ public:
     }
 
     float process(float x) {
-        FAUSTFLOAT in  = x;
+        FAUSTFLOAT in = x;
         FAUSTFLOAT out = 0.0f;
-        FAUSTFLOAT* ins[1]  = {&in};
+        FAUSTFLOAT* ins[1] = {&in};
         FAUSTFLOAT* outs[1] = {&out};
         dsp_.compute(1, ins, outs);
         return out;
     }
 
-private:
+   private:
     // Minimal UI that captures hslider zone pointers by label name.
     struct ParamUI : UI {
         FAUSTFLOAT* cutoff_ptr = nullptr;
-        FAUSTFLOAT* k_ptr      = nullptr;
+        FAUSTFLOAT* k_ptr = nullptr;
 
-        void addHorizontalSlider(const char* label, FAUSTFLOAT* zone,
-                                  FAUSTFLOAT, FAUSTFLOAT,
-                                  FAUSTFLOAT, FAUSTFLOAT) override {
-            if (std::string_view(label) == "cutoff") cutoff_ptr = zone;
-            else if (std::string_view(label) == "k")  k_ptr      = zone;
+        void addHorizontalSlider(const char* label, FAUSTFLOAT* zone, FAUSTFLOAT, FAUSTFLOAT,
+                                 FAUSTFLOAT, FAUSTFLOAT) override {
+            if (std::string_view(label) == "cutoff")
+                cutoff_ptr = zone;
+            else if (std::string_view(label) == "k")
+                k_ptr = zone;
         }
     };
 
     FaustLadder dsp_;
     FAUSTFLOAT* cutoff_ptr_ = nullptr;
-    FAUSTFLOAT* k_ptr_      = nullptr;
+    FAUSTFLOAT* k_ptr_ = nullptr;
 };
 
-}  // namespace faust
+}  // namespace faust_model

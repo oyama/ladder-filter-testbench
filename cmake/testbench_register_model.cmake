@@ -1,11 +1,27 @@
+# testbench_set_model_namespace(<name>)
+#
+# Called from inside a model's own CMakeLists.txt to declare the C++ namespace
+# (and CMake target name, which by convention equals the namespace) when they
+# differ from the model's registration name.
+#
+# Must be a macro (not a function) so that the values propagate to the scope of
+# the enclosing testbench_register_model() call via PARENT_SCOPE.
+#
+macro(testbench_set_model_namespace _tsmn_name)
+    set(TESTBENCH_MODEL_NAMESPACE "${_tsmn_name}" PARENT_SCOPE)
+    unset(_tsmn_name)
+endmacro()
+
 # testbench_register_model(
 #   <model_name>                            # string used in --models, CSV filenames, and model_names()
-#   [NAMESPACE <cpp_namespace>]              # C++ namespace containing LadderFilter (default: <NAME>)
-#   [TARGET    <cmake_target>]               # CMake library target name (default: <NAME>)
+#   [NAMESPACE <name>]                       # C++ namespace and CMake target (default: <model_name>)
 #   [DIRECTORY <path>]                       # subdirectory relative to source root (default: models/<NAME>)
-#   [DEFAULT]                                # include in TESTBENCH_DEFAULT_MODELS
-#   [DEFAULT_SAMPLING_RATE <hz>]             # sampling-rate suffix added when DEFAULT is set (e.g. 44100)
 # )
+#
+# NAMESPACE (== CMake target by convention) resolution order (first match wins):
+#   1. Explicit NAMESPACE argument passed to testbench_register_model()
+#   2. testbench_set_model_namespace() called inside the model's own CMakeLists.txt
+#   3. <model_name> (default fallback)
 #
 # Registers a digital ladder-filter model for use in the testbench:
 #   - Calls add_subdirectory() for the model directory.
@@ -17,22 +33,31 @@
 # model_names() and dispatch_model() for the testbench binary.
 
 function(testbench_register_model MODEL_NAME)
-    cmake_parse_arguments(ARG "DEFAULT" "NAMESPACE;TARGET;DIRECTORY;DEFAULT_SAMPLING_RATE" "" ${ARGN})
+    cmake_parse_arguments(ARG "" "NAMESPACE;DIRECTORY" "" ${ARGN})
 
     if(NOT MODEL_NAME)
         message(FATAL_ERROR "testbench_register_model: model name is required as the first argument")
-    endif()
-    if(NOT ARG_NAMESPACE)
-        set(ARG_NAMESPACE "${MODEL_NAME}")
-    endif()
-    if(NOT ARG_TARGET)
-        set(ARG_TARGET "${MODEL_NAME}")
     endif()
     if(NOT ARG_DIRECTORY)
         set(ARG_DIRECTORY "models/${MODEL_NAME}")
     endif()
 
+    # Shadow any inherited value so the child's PARENT_SCOPE declaration is
+    # the sole source of truth after add_subdirectory().
+    set(TESTBENCH_MODEL_NAMESPACE "")
+
     add_subdirectory("${ARG_DIRECTORY}")
+
+    # Resolution order: caller arg > testbench_set_model_namespace() > MODEL_NAME
+    if(NOT ARG_NAMESPACE)
+        if(TESTBENCH_MODEL_NAMESPACE)
+            set(ARG_NAMESPACE "${TESTBENCH_MODEL_NAMESPACE}")
+        else()
+            set(ARG_NAMESPACE "${MODEL_NAME}")
+        endif()
+    endif()
+    # By convention NAMESPACE == TARGET.
+    set(ARG_TARGET "${ARG_NAMESPACE}")
 
     list(APPEND TESTBENCH_MODULE_NAMES      "${MODEL_NAME}")
     list(APPEND TESTBENCH_MODULE_TARGETS    "${ARG_TARGET}")
@@ -43,16 +68,6 @@ function(testbench_register_model MODEL_NAME)
     set(TESTBENCH_MODULE_TARGETS    "${TESTBENCH_MODULE_TARGETS}"     PARENT_SCOPE)
     set(TESTBENCH_MODULE_NAMESPACES "${TESTBENCH_MODULE_NAMESPACES}"  PARENT_SCOPE)
     set(TESTBENCH_MODULE_DIRS       "${TESTBENCH_MODULE_DIRS}"        PARENT_SCOPE)
-
-    if(ARG_DEFAULT)
-        if(ARG_DEFAULT_SAMPLING_RATE)
-            set(entry "${MODEL_NAME}@${ARG_DEFAULT_SAMPLING_RATE}")
-        else()
-            set(entry "${MODEL_NAME}")
-        endif()
-        list(APPEND TESTBENCH_DEFAULT_MODELS "${entry}")
-        set(TESTBENCH_DEFAULT_MODELS "${TESTBENCH_DEFAULT_MODELS}" PARENT_SCOPE)
-    endif()
 endfunction()
 
 

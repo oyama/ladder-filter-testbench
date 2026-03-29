@@ -12,11 +12,12 @@ Moog Ladder Filter — Exponential Swept Sine (ESS)
 .param f_start=10.0
 .param L_val=0.145082847
 
+.param cutoff_end_hz={cutoff_hz}
+.param duration_s=1
 .include "ladder_filter_core.cir"
 
 * --- Input: ESS via B-source ---
-BinL  base_in 0 V = 0.5*input_amp * sin(2*pi_val*f_start*L_val*(exp(time/L_val)-1))
-BinR0 fb0     0 V = -0.5*input_amp * sin(2*pi_val*f_start*L_val*(exp(time/L_val)-1))
+BinL  audio_in 0 V = input_amp * sin(2*pi_val*f_start*L_val*(exp(time/L_val)-1))
 
 .tran {Ts/sim_oversample} {duration} 0 {Ts/sim_oversample}
 

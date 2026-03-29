@@ -10,18 +10,14 @@
 //   filter," Proc. Int. Conf. Digital Audio Effects (DAFx-04), Naples, 2004.
 //
 // Provenance:
-//   This is an independent C++ implementation derived solely from the
-//   equations and pseudocode published in the DAFx-04 paper.
+//   This is an independent C++ implementation derived from the equations
+//   and pseudocode described in the DAFx-04 paper.
 //
-//   This implementation omits the tuning and amplitude compensation 
-//   polynomials. The paper (Section 5.3) notes that tuning and resonance 
-//   errors can be corrected by introducing compensation tables. In 
-//   various open-source implementations, these corrections are often 
-//   realized using polynomial approximations. The half-sample phase-
-//   compensation scheme (Section 5.3) is reproduced from the paper. 
-//   The widely-circulated CSound port by Victor Lazzarini (LGPLv2.1) 
-//   and the ddiakopoulos/MoogLadders collection (Unlicense) were 
-//   consulted regarding these common polynomial compensation methods.
+//   It includes the 2x oversampled structure and the half-sample
+//   phase-compensation delay discussed in Section 5. The paper also mentions
+//   a tuning table for the remaining error, but does not give the table
+//   values, so no additional tuning / resonance correction table is applied
+//   here.
 //
 #include <algorithm>
 #include <array>
@@ -31,16 +27,15 @@
 namespace huovilainen2004 {
 
 class LadderFilter {
-public:
+   public:
     // BJT thermal voltage — identical to SPICE reference (.param VT=0.026)
-    static constexpr double VT             = 0.026;
-    static constexpr double TWO_VT         = 2.0 * VT;
-    static constexpr double INV_TWO_VT     = 1.0 / TWO_VT;
-    static constexpr int    OVERSAMPLE     = 2;
-    static constexpr float  MAX_RESONANCE_K = 4.5f;
+    static constexpr double VT = 0.026;
+    static constexpr double TWO_VT = 2.0 * VT;
+    static constexpr double INV_TWO_VT = 1.0 / TWO_VT;
+    static constexpr int OVERSAMPLE = 2;
+    static constexpr float MAX_RESONANCE_K = 4.5f;
 
-    explicit LadderFilter(float sampling_rate)
-        : sampling_rate_(sampling_rate) {
+    explicit LadderFilter(float sampling_rate) : sampling_rate_(sampling_rate) {
         clear();
         set_cutoff(1000.0f);
         set_resonance(0.0f);
@@ -59,11 +54,6 @@ public:
     }
 
     void set_resonance(float resonance_k) {
-        // The compensation polynomials used in many production Huovilainen-derived
-        // implementations are intentionally omitted in this benchmark variant.
-        // The benchmark therefore keeps the native resonance parameterization
-        // and treats self-oscillation sustain as a separate high-resonance
-        // evaluation point rather than a strict onset-aligned condition.
         resonance_k_ = std::clamp(resonance_k, 0.0f, MAX_RESONANCE_K);
         update_coefficients();
     }
@@ -77,20 +67,20 @@ public:
 
             // Stage 0: input nonlinearity + integrator
             const double tanh_x0 = std::tanh(x0 * INV_TWO_VT);
-            const double s0      = delay_[0] + tune_ * (tanh_x0 - stage_tanh_[0]);
-            delay_[0]      = s0;
+            const double s0 = delay_[0] + tune_ * (tanh_x0 - stage_tanh_[0]);
+            delay_[0] = s0;
             stage_tanh_[0] = std::tanh(s0 * INV_TWO_VT);
 
             // Stages 1–2: cascade
             for (int k = 1; k <= 2; ++k) {
-                const double sk  = delay_[k] + tune_ * (stage_tanh_[k - 1] - stage_tanh_[k]);
-                delay_[k]      = sk;
+                const double sk = delay_[k] + tune_ * (stage_tanh_[k - 1] - stage_tanh_[k]);
+                delay_[k] = sk;
                 stage_tanh_[k] = std::tanh(sk * INV_TWO_VT);
             }
 
             // Stage 3: tanh on previous state, not updated into stage_tanh_
-            const double s3 = delay_[3]
-                + tune_ * (stage_tanh_[2] - std::tanh(delay_[3] * INV_TWO_VT));
+            const double s3 =
+                delay_[3] + tune_ * (stage_tanh_[2] - std::tanh(delay_[3] * INV_TWO_VT));
             delay_[3] = s3;
 
             // 0.5-sample delay for phase compensation (Huovilainen 2004, Sec. 4)
@@ -101,42 +91,34 @@ public:
         return static_cast<float>(delay_5_);
     }
 
-private:
+   private:
     void update_coefficients() {
         // Normalized cutoff at the input sample rate (original Huovilainen 2004
         // MATLAB formulation). The 2× internal oversampling loop in process()
         // halves the effective step size, so coefficients are computed at fs,
         // not 2×fs.
-        const double fc  = static_cast<double>(cutoff_hz_)
-                         / static_cast<double>(sampling_rate_);
+        const double fc = static_cast<double>(cutoff_hz_) / static_cast<double>(sampling_rate_);
         // Huovilainen uses f = fc/2 in the pole formula
-        const double f   = fc * 0.5;
-        const double fc2 = fc * fc;
-        const double fc3 = fc2 * fc;
-
-        // Frequency-correction polynomial
-        //const double fcr = 1.8730 * fc3 + 0.4955 * fc2 - 0.6490 * fc + 0.9988;
-        // Resonance-correction polynomial
-        //const double acr = -3.9364 * fc2 + 1.8409 * fc + 0.9968;
-        const double fcr = 1.0;
-        const double acr = 1.0;
-
+        const double f = fc * 0.5;
         // Integrator gain, scaled to BJT voltage units so that
         //   stage_update = delay + tune * (tanh(x/(2VT)) - tanh(delay/(2VT)))
-        // reproduces a first-order IIR with pole at exp(-2π f fcr) in the
-        // small-signal limit.
-        tune_ = (1.0 - std::exp(-2.0 * std::numbers::pi * f * fcr)) * TWO_VT;
+        // reproduces a first-order IIR with pole at exp(-2π f) in the
+        // small-signal limit, matching the paper's scaled impulse-invariant
+        // one-pole tuning.
+        tune_ = (1.0 - std::exp(-2.0 * std::numbers::pi * f)) * TWO_VT;
 
-        // Feedback amplitude with frequency-dependent resonance correction.
-        // resonance_k ∈ [0, 4]:  ~4 → self-oscillation boundary.
-        res_quad_ = static_cast<double>(resonance_k_) * acr;
+        // The paper discusses an additional tuning table for the residual
+        // frequency / resonance error after the phase-compensation delay, but
+        // does not provide the table values. The resonance gain is therefore
+        // left uncorrected here.
+        res_quad_ = static_cast<double>(resonance_k_);
     }
 
     float sampling_rate_;
-    float cutoff_hz_    = 1000.0f;
-    float resonance_k_  = 0.0f;
+    float cutoff_hz_ = 1000.0f;
+    float resonance_k_ = 0.0f;
 
-    double tune_     = 0.0;
+    double tune_ = 0.0;
     double res_quad_ = 0.0;
 
     // delay_[0..3]: capacitor voltages for the 4 stages

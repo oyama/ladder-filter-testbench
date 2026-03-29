@@ -13,12 +13,13 @@ Moog Ladder Filter — Gated Sine
 .param observe_duration=1.0
 .param total_duration={input_duration + observe_duration}
 
+.param cutoff_end_hz={cutoff_hz}
+.param duration_s=1
 .include "ladder_filter_core.cir"
 
 * --- Input: gated sine wave (B-source) ---
 * Gate turns off at t = input_duration with 1 us ramp to avoid solver discontinuity.
-BinL  base_in  0 V = 0.5*input_amp * sin(2*pi_val*input_freq*time) * ternary_fcn(time < input_duration, 1, ternary_fcn(time < input_duration+1e-6, 1-(time-input_duration)/1e-6, 0))
-BinR0 fb0     0 V = -0.5*input_amp * sin(2*pi_val*input_freq*time) * ternary_fcn(time < input_duration, 1, ternary_fcn(time < input_duration+1e-6, 1-(time-input_duration)/1e-6, 0))
+BinL  audio_in  0 V = input_amp * sin(2*pi_val*input_freq*time) * ternary_fcn(time < input_duration, 1, ternary_fcn(time < input_duration+1e-6, 1-(time-input_duration)/1e-6, 0))
 
 .tran {Ts/sim_oversample} {total_duration} 0 {Ts/sim_oversample}
 
@@ -27,9 +28,9 @@ BinR0 fb0     0 V = -0.5*input_amp * sin(2*pi_val*input_freq*time) * ternary_fcn
   set filetype=ascii
   set wr_singlescale
   run
-  linearize v(base_in) v(out)
+  linearize v(audio_in) v(out)
   setplot tran1
-  wrdata $out_path v(base_in) v(out)
+  wrdata $out_path v(audio_in) v(out)
   quit
 .endc
 

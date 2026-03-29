@@ -13,11 +13,12 @@ Moog Ladder Filter — Continuous Sine
 .param record_time=0.02
 .param total_time={settle_time + record_time}
 
+.param cutoff_end_hz={cutoff_hz}
+.param duration_s=1
 .include "ladder_filter_core.cir"
 
 * --- Input: continuous sine wave ---
-BinL  base_in  0 V = 0.5*input_amp * sin(2*pi_val*freq_hz*time)
-BinR0 fb0     0 V = -0.5*input_amp * sin(2*pi_val*freq_hz*time)
+BinL  audio_in 0 V = input_amp * sin(2*pi_val*freq_hz*time)
 
 .tran {Ts/sim_oversample} {total_time} 0 {Ts/sim_oversample}
 
