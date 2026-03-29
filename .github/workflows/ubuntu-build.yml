@@ -39,12 +39,21 @@ jobs:
       - name: Build testbench and Python environment
         run: cmake --build build --target python_venv testbench --parallel
 
+      - name: Install Python dev dependencies
+        run: ./.venv/bin/python -m pip install -e ".[dev]" --no-build-isolation
+
+      - name: Run Ruff
+        run: ./.venv/bin/ruff check testbench tests
+
+      - name: Run pytest
+        run: ./.venv/bin/python -m pytest -q
+
       - name: List registered models
         run: ./build/testbench --list
 
       - name: Smoke test core reference path
         run: |
-          ./.venv/bin/python -m testbench.run \
+          ./.venv/bin/testbench-run \
             self_oscillation_sustain \
             --models spice huovilainen2004 \
             --sampling-rate 48000 \

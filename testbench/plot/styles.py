@@ -30,9 +30,12 @@ MODEL_ORDER = [
     "zavalishin2012_softclip",
     "dangelo2014",
     "mystran2012",
+    "csound",
     "faust",
+    "juce",
     "teensy",
     "daisy",
+    "vcvrack",
 ]
 
 MODEL_STYLES = {
@@ -177,6 +180,24 @@ MODEL_STYLES = {
         "linewidth": 0.8,
         "linestyle": "--",
         "alpha": 0.8,
+    },
+    "csound": {
+        "label": "Csound",
+        "color": cmap(2),  # green
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
+    "vcvrack": {
+        "label": "VCV Rack",
+        "color": cmap(4),  # purple
+        "linewidth": 0.8,
+        "linestyle": (0, (5, 2)),  # long dashes
+    },
+    "juce": {
+        "label": "JUCE",
+        "color": cmap(3),  # red — outlier
+        "linewidth": 1.0,
+        "linestyle": ":",  # dotted — clearly distinct
     },
     "teensy": {
         "label": "Teensy",

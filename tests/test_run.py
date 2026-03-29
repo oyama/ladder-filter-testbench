@@ -10,13 +10,13 @@ from testbench import run
 
 
 def test_csv_path_without_sampling_rate_uses_model_name_only():
-    path = run._csv_path("linear_frequency_response", "zavalishin2012")
-    assert path == (run.BUILD_DIR / "results" / "linear_frequency_response" / "zavalishin2012.csv")
+    path = run._csv_path("linear_frequency_response", "juce")
+    assert path == (run.BUILD_DIR / "results" / "linear_frequency_response" / "juce.csv")
 
 
 def test_csv_path_with_sampling_rate_includes_rate_in_cache_key():
-    path = run._csv_path("linear_frequency_response", "zavalishin2012", "96000")
-    assert path == (run.BUILD_DIR / "results" / "linear_frequency_response" / "zavalishin2012@96000.csv")
+    path = run._csv_path("linear_frequency_response", "juce", "96000")
+    assert path == (run.BUILD_DIR / "results" / "linear_frequency_response" / "juce@96000.csv")
 
 
 def test_sampling_rate_override_does_not_collide_with_default_cache_path():
@@ -34,11 +34,11 @@ def test_run_one_preserves_model_spec_for_plot_label(monkeypatch):
         calls.append((cmd, cwd, check))
 
     monkeypatch.setattr(run.subprocess, "run", fake_run)
-    args = run.parse_args(["linear_frequency_response", "--models", "zavalishin2012@96000", "--force"])
-    plot_name, csv_path = run.run_one("linear_frequency_response", "zavalishin2012@96000", args)
+    args = run.parse_args(["linear_frequency_response", "--models", "juce@96000", "--force"])
+    plot_name, csv_path = run.run_one("linear_frequency_response", "juce@96000", args)
 
-    assert plot_name == "zavalishin2012@96000"
-    assert csv_path.name == "zavalishin2012@96000.csv"
+    assert plot_name == "juce@96000"
+    assert csv_path.name == "juce@96000.csv"
     assert calls[0][0][-2:] == ["--sampling-rate", "96000"]
 
 
@@ -53,27 +53,27 @@ def test_run_one_stringifies_cli_sampling_rate(monkeypatch):
         [
             "linear_frequency_response",
             "--models",
-            "zavalishin2012",
+            "juce",
             "--sampling-rate",
             "192000",
             "--force",
         ]
     )
-    run.run_one("linear_frequency_response", "zavalishin2012", args)
+    run.run_one("linear_frequency_response", "juce", args)
 
     assert calls[0][0][-2:] == ["--sampling-rate", "192000.0"]
 
 
 def test_parse_args_uses_positional_case_name():
-    args = run.parse_args(["linear_frequency_response", "--models", "spice", "zavalishin2012"])
+    args = run.parse_args(["linear_frequency_response", "--models", "spice", "juce"])
     assert args.case_name == "linear_frequency_response"
-    assert args.models == ["spice", "zavalishin2012"]
+    assert args.models == ["spice", "juce"]
 
 
 def test_parse_args_accepts_all_case():
-    args = run.parse_args(["all", "--models", "spice", "zavalishin2012"])
+    args = run.parse_args(["all", "--models", "spice", "juce"])
     assert args.case_name == "all"
-    assert args.models == ["spice", "zavalishin2012"]
+    assert args.models == ["spice", "juce"]
 
 
 def test_parse_args_adds_case_specific_options():
@@ -192,7 +192,7 @@ def test_main_runs_all_cases(monkeypatch):
     monkeypatch.setattr(
         run,
         "parse_args",
-        lambda argv=None: run._build_parser().parse_args(["all", "--models", "spice", "zavalishin2012"]),
+        lambda argv=None: run._build_parser().parse_args(["all", "--models", "spice", "juce"]),
     )
 
     rc = run.main()
@@ -208,7 +208,7 @@ def test_main_prints_all_case_summary(monkeypatch):
     monkeypatch.setattr(
         run,
         "parse_args",
-        lambda argv=None: run._build_parser().parse_args(["all", "--models", "spice", "zavalishin2012"]),
+        lambda argv=None: run._build_parser().parse_args(["all", "--models", "spice", "juce"]),
     )
 
     stdout = io.StringIO()
@@ -231,7 +231,7 @@ def test_main_returns_nonzero_and_lists_failed_cases_for_all(monkeypatch):
     monkeypatch.setattr(
         run,
         "parse_args",
-        lambda argv=None: run._build_parser().parse_args(["all", "--models", "spice", "zavalishin2012"]),
+        lambda argv=None: run._build_parser().parse_args(["all", "--models", "spice", "juce"]),
     )
 
     stdout = io.StringIO()
@@ -250,7 +250,7 @@ def test_main_rejects_plot_output_with_all(monkeypatch):
         run,
         "parse_args",
         lambda argv=None: run._build_parser().parse_args(
-            ["all", "--models", "spice", "zavalishin2012", "--plot-output", "out.png"]
+            ["all", "--models", "spice", "juce", "--plot-output", "out.png"]
         ),
     )
 

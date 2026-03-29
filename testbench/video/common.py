@@ -22,6 +22,9 @@ REFERENCES_TEXT = "\n".join(
         "ngspice Simulator — ngspice.sourceforge.io",
         "Huovilainen (DAFx-04, 2004) — Non-Linear Digital Implementation of the Moog Ladder Filter",
         "D'Angelo & V\u00e4lim\u00e4ki (IEEE/ACM TASLP, 2014) — Generalized Moog Ladder Filter: Part II",
+        "Csound moogladder opcode — csound.com/docs/manual/moogladder.html",
+        "VCV Rack Fundamental v2.6.4 — github.com/VCVRack/Fundamental",
+        "JUCE 8.0.12 LadderFilter — juce.com",
         "Zavalishin (2012) — The Art of VA Filter Design",
     ]
 )

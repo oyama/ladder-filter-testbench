@@ -82,13 +82,6 @@ Some wrappers in `models/` are designed to work with third-party code that is
 not bundled in this public repository. These dependencies must be added
 manually under `models/<name>/lib/` if those models are enabled.
 
-- `models/csound/lib/Csound/` — Csound, licensed under the GNU Lesser General
-  Public License, version 2.1.
-- `models/juce/lib/JUCE/` — JUCE, licensed under AGPLv3 or a commercial JUCE
-  license.
-- `models/vcvrack/lib/VCVRack-Fundamental/` — VCV Rack Fundamental, licensed
-  under GPLv3 (with additional restrictions on names and artwork).
-
 The wrapper code and build glue in this repository remain under the MIT License
 unless stated otherwise, but the corresponding upstream dependencies keep their
 own license terms.

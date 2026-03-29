@@ -19,6 +19,9 @@ MODEL_ORDER = [
     "spice",
     "huovilainen2004",
     "dangelo2014",
+    "csound",
+    "vcvrack",
+    "juce",
     "zavalishin2012",
     "zavalishin2012_atan",
     "zavalishin2012_softclip",
@@ -30,6 +33,9 @@ MODEL_LABELS = {
     "spice": "SPICE (reference)",
     "huovilainen2004": "Huovilainen 2004",
     "dangelo2014": "D'Angelo 2014",
+    "csound": "Csound (moogladder)",
+    "vcvrack": "VCV Rack (Fundamental VCF)",
+    "juce": "JUCE (LadderFilter)",
     **STRUCTURE_ABLATION_LABELS,
 }
 
@@ -37,6 +43,9 @@ MODEL_STRUCTURE_LABELS = {
     "spice": "Analog transistor ladder circuit simulation",
     "huovilainen2004": "1+4 tanh stages, 2\u00d7 oversampling",
     "dangelo2014": "1+4 tanh stages, delay-free loops, no oversampling",
+    "csound": "1+4 tanh stages, 2\u00d7 oversampling",
+    "vcvrack": "1+4 Pad\u00e9-approx. tanh, RK4",
+    "juce": "tanh(in) + tanh(FB), 4 linear sections",
     **STRUCTURE_ABLATION_STRUCTURE_LABELS,
 }
 

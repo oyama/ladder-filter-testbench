@@ -19,9 +19,8 @@ Design rules:
 
 This keeps optional third-party dependencies and their license boundaries
 explicit, instead of making them look like an inseparable part of the core
-repository. In this public repository, dependencies such as Csound, JUCE, and
-VCV Rack Fundamental are expected to be added manually under `models/<name>/lib/`
-when those models are needed.
+repository. In this public repository, optional dependencies are expected to be
+added manually under `models/<name>/lib/` when those models are needed.
 
 ## Directory Layout
 
