@@ -22,8 +22,6 @@ testbench_register_model(teensy NAMESPACE teensy_model TARGET teensy_model)
 testbench_register_model(daisy TARGET daisy_model)
 testbench_register_model(mystran2012)
 
-testbench_register_model(csound NAMESPACE csound_model TARGET csound_model)
-
 
 # Generate src/model_registry.hpp in the build tree.
 generate_model_registry()
