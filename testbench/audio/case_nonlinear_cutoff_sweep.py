@@ -6,7 +6,6 @@ normalised per file so the sweep character is easy to audition.
 """
 
 import subprocess
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -19,7 +18,16 @@ _TEENSY_MODELS = {"teensy"}
 
 
 def default_model_names():
-    return ["spice", "huovilainen2004", "faust", "daisy", "teensy"]
+    return [
+        "spice",
+        "huovilainen2004",
+        "dangelo2014",
+        "zavalishin2012",
+        "zavalishin2012_atan",
+        "zavalishin2012_softclip",
+        "zavalishin2012_boundary_in_fb",
+        "zavalishin2012_boundary_in",
+    ]
 
 
 def _csv_path(model_name, build_dir):
@@ -31,7 +39,11 @@ def _wav_path(model_name, build_dir):
 
 
 def _resolve_sampling_rate(model_name, sampling_rate):
-    return sampling_rate if sampling_rate is not None else (44100 if model_name in _TEENSY_MODELS else 48000)
+    return (
+        sampling_rate
+        if sampling_rate is not None
+        else (44100 if model_name in _TEENSY_MODELS else 96000)
+    )
 
 
 def _generate_csv_cpp(model_name, csv_path, root_dir, sampling_rate=None):
@@ -39,22 +51,30 @@ def _generate_csv_cpp(model_name, csv_path, root_dir, sampling_rate=None):
     fs = _resolve_sampling_rate(model_name, sampling_rate)
     cmd = [
         str(binary),
-        "--case", "nonlinear_cutoff_sweep",
-        "--models", model_name,
-        "--sampling-rate", str(fs),
-        "--output", str(csv_path),
+        "nonlinear_cutoff_sweep",
+        "--models",
+        model_name,
+        "--sampling-rate",
+        str(fs),
+        "--output",
+        str(csv_path),
     ]
     subprocess.run(cmd, cwd=root_dir, check=True)
 
 
 def _generate_csv_spice(csv_path, root_dir, sampling_rate=None):
     import sys
+
     fs = _resolve_sampling_rate("spice", sampling_rate)
     cmd = [
-        sys.executable, "-m", "testbench.spice",
-        "--case", "nonlinear_cutoff_sweep",
-        "--sampling-rate", str(fs),
-        "--output", str(csv_path),
+        sys.executable,
+        "-m",
+        "testbench.spice",
+        "nonlinear_cutoff_sweep",
+        "--sampling-rate",
+        str(fs),
+        "--output",
+        str(csv_path),
     ]
     subprocess.run(cmd, cwd=root_dir, check=True)
 

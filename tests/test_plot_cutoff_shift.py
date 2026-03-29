@@ -11,7 +11,7 @@ class TestFindPeak:
         """Build gains that form a perfect downward parabola in log-frequency space."""
         log_f = np.log10(freqs)
         log_peak = np.log10(peak_hz)
-        return -(log_f - log_peak) ** 2 + 1.0
+        return -((log_f - log_peak) ** 2) + 1.0
 
     def test_clear_parabolic_peak(self):
         # Data is exactly a downward parabola in log space, peak at 100 Hz.

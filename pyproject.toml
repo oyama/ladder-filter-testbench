@@ -12,11 +12,21 @@ dependencies = [
     "matplotlib",
     "numpy",
     "pandas",
+    "rich",
     "scipy",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[project.scripts]
+testbench-run = "testbench.run:main"
+testbench-audio = "testbench.audio.__main__:main"
+testbench-video = "testbench.video.__main__:main"
+testbench-report = "testbench.report:main"
 
 [tool.setuptools]
 include-package-data = false
@@ -26,3 +36,16 @@ include = ["testbench*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+docstring-code-format = true
+
+[tool.ruff.lint.per-file-ignores]
+"testbench/plot/__init__.py" = ["E402"]

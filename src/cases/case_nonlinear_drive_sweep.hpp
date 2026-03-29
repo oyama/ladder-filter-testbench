@@ -5,18 +5,22 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
 #include "../model_api.hpp"
+#include "cli_overrides.hpp"
 
 namespace nonlinear_drive_sweep {
 
 // Linear amplitude sweep: 0.001–0.390 V in 40 steps (matches old test8).
 inline std::vector<float> make_amps(std::size_t n = 40) {
     const float lo = 0.001f, hi = 0.390f;
+    if (n == 0) return {};
+    if (n == 1) return {lo};
     std::vector<float> amps(n);
     for (std::size_t i = 0; i < n; ++i)
         amps[i] = lo + (hi - lo) * static_cast<float>(i) / static_cast<float>(n - 1);
@@ -24,31 +28,33 @@ inline std::vector<float> make_amps(std::size_t n = 40) {
 }
 
 struct Config {
-    float sampling_rate  = 48000.0f;   // 48 kHz — sufficient to capture H1-H9 of 65 Hz
-    float cutoff_hz      = 1000.0f;
-    float input_freq     = 65.41f;     // C2
-    int   n_harmonics    = 9;
+    float sampling_rate = 96000.0f;  // 96 kHz shared paper-rate condition
+    float cutoff_hz = 1000.0f;
+    float input_freq = 65.41f;  // C2
     std::vector<float> resonance_ks = {0.0f};
-    std::vector<float> amps         = make_amps(40);
-    int   settle_cycles  = 20;
-    int   record_cycles  = 10;
-    float min_settle_s   = 0.10f;
-    float min_record_s   = 0.05f;
+    std::vector<float> amps = make_amps(40);
+    int settle_cycles = 20;
+    int record_cycles = 10;
+    float min_settle_s = 0.10f;
+    float min_record_s = 0.05f;
     std::string input_csv;
-    float external_input_amp = -1.0f;
+    std::optional<float> external_input_amp;
 
-    void resize_amps(std::size_t n) { amps = make_amps(n); }
+    void resize_amps(std::size_t n) {
+        amps = make_amps(n);
+    }
 };
 
 struct InputSample {
-    float time_s  = 0.0f;
+    float time_s = 0.0f;
     float input_v = 0.0f;
 };
 
 inline std::vector<InputSample> read_input_csv(const std::filesystem::path& path) {
     std::ifstream ifs(path);
-    if (!ifs)
+    if (!ifs) {
         throw std::runtime_error("Failed to open input CSV: " + path.string());
+    }
 
     std::vector<InputSample> rows;
     std::string line;
@@ -77,17 +83,17 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     std::filesystem::create_directories(path.parent_path());
 
     std::ofstream ofs(path);
-    if (!ofs)
+    if (!ofs) {
         throw std::runtime_error("Failed to open output CSV: " + path.string());
+    }
 
     ofs << "cutoff_hz,resonance_k,freq_hz,input_amp,sampling_rate,num_samples,time_s,output_v\n";
     ofs << std::setprecision(9);
 
     const float dt = 1.0f / config.sampling_rate;
     const bool use_external_input = !config.input_csv.empty();
-    const auto external_input = use_external_input
-        ? read_input_csv(config.input_csv)
-        : std::vector<InputSample>{};
+    const auto external_input =
+        use_external_input ? read_input_csv(config.input_csv) : std::vector<InputSample>{};
 
     for (float k : config.resonance_ks) {
         if (use_external_input) {
@@ -96,40 +102,34 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
             filter.set_cutoff(config.cutoff_hz);
             filter.set_resonance(k);
 
-            const float input_amp = config.external_input_amp > 0.0f
-                ? config.external_input_amp
-                : [&] {
+            const float input_amp =
+                config.external_input_amp.has_value() ? *config.external_input_amp : [&] {
                     float max_abs = 0.0f;
                     for (const auto& sample : external_input)
                         max_abs = std::max(max_abs, std::abs(sample.input_v));
                     return max_abs;
                 }();
-            const int record_samples = static_cast<int>(external_input.size());
+            const std::size_t record_samples = external_input.size();
 
             for (const auto& sample : external_input) {
                 const float out = filter.process(sample.input_v);
-                ofs << config.cutoff_hz     << ','
-                    << k                    << ','
-                    << config.input_freq    << ','
-                    << input_amp            << ','
-                    << config.sampling_rate << ','
-                    << record_samples       << ','
-                    << sample.time_s        << ','
-                    << out                  << '\n';
+                ofs << config.cutoff_hz << ',' << k << ',' << config.input_freq << ',' << input_amp
+                    << ',' << config.sampling_rate << ',' << record_samples << ',' << sample.time_s
+                    << ',' << out << '\n';
             }
             continue;
         }
 
         for (float amp : config.amps) {
             const float period = 1.0f / config.input_freq;
-            const int settle_samples = static_cast<int>(
-                std::max(config.min_settle_s, config.settle_cycles * period)
-                * config.sampling_rate);
+            const std::size_t settle_samples =
+                static_cast<std::size_t>(std::max(config.min_settle_s, config.settle_cycles * period) *
+                                         config.sampling_rate);
             // Use an exact integer number of periods so the recording window
             // aligns with the sawtooth cycle — important for clean FFT analysis.
-            const int record_samples = static_cast<int>(std::round(
-                std::max(config.min_record_s, config.record_cycles * period)
-                * config.sampling_rate));
+            const std::size_t record_samples = static_cast<std::size_t>(
+                std::lround(std::max(config.min_record_s, config.record_cycles * period) *
+                            config.sampling_rate));
 
             FilterT filter(config.sampling_rate);
             filter.clear();
@@ -138,28 +138,23 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
 
             // Settle — track continuous phase to avoid phase jumps at record start.
             float t_global = 0.0f;
-            for (int n = 0; n < settle_samples; ++n) {
+            for (std::size_t n = 0; n < settle_samples; ++n) {
                 const float phase = std::fmod(config.input_freq * t_global, 1.0f);
-                const float saw   = amp * (2.0f * phase - 1.0f);
+                const float saw = amp * (2.0f * phase - 1.0f);
                 filter.process(saw);
                 t_global += dt;
             }
 
             // Record
-            for (int n = 0; n < record_samples; ++n) {
+            for (std::size_t n = 0; n < record_samples; ++n) {
                 const float t_rec = static_cast<float>(n) * dt;
                 const float phase = std::fmod(config.input_freq * t_global, 1.0f);
-                const float saw   = amp * (2.0f * phase - 1.0f);
-                const float out   = filter.process(saw);
+                const float saw = amp * (2.0f * phase - 1.0f);
+                const float out = filter.process(saw);
 
-                ofs << config.cutoff_hz     << ','
-                    << k                    << ','
-                    << config.input_freq    << ','
-                    << amp                  << ','
-                    << config.sampling_rate << ','
-                    << record_samples       << ','
-                    << t_rec                << ','
-                    << out                  << '\n';
+                ofs << config.cutoff_hz << ',' << k << ',' << config.input_freq << ',' << amp << ','
+                    << config.sampling_rate << ',' << record_samples << ',' << t_rec << ',' << out
+                    << '\n';
 
                 t_global += dt;
             }
@@ -169,6 +164,17 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
 
 struct Case {
     using Config = nonlinear_drive_sweep::Config;
+
+    static void apply_overrides(Config& config, const CliOverrides& overrides) {
+        if (overrides.sampling_rate > 0.0f) config.sampling_rate = overrides.sampling_rate;
+        if (overrides.cutoff > 0.0f) config.cutoff_hz = overrides.cutoff;
+        if (overrides.input_freq > 0.0f) config.input_freq = overrides.input_freq;
+        if (overrides.resonance_k.has_value()) config.resonance_ks = {*overrides.resonance_k};
+        if (overrides.n_amps > 0) config.resize_amps(static_cast<std::size_t>(overrides.n_amps));
+        if (overrides.record_cycles > 0) config.record_cycles = overrides.record_cycles;
+        if (!overrides.input_csv.empty()) config.input_csv = overrides.input_csv;
+        if (overrides.input_amp.has_value()) config.external_input_amp = *overrides.input_amp;
+    }
 
     template <LadderFilterModel FilterT>
     static void write_csv(const std::filesystem::path& path, const Config& config) {

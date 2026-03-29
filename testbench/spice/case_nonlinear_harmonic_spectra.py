@@ -1,6 +1,5 @@
 import math
 
-import numpy as np
 from testbench.spice import (
     add_sim_oversample_argument,
     read_wrdata_rows,
@@ -22,7 +21,7 @@ def _compute_L(duration, f_start, f_end):
 
 
 def add_arguments(parser):
-    parser.add_argument("--cutoff-hz", type=float, default=1000.0)
+    parser.add_argument("--cutoff", type=float, default=1000.0)
     parser.add_argument("--resonance-k", type=float, default=4.0)
     parser.add_argument("--input-amp", type=float, default=INPUT_AMP)
     parser.add_argument("--sampling-rate", type=float, default=FS)
@@ -51,13 +50,11 @@ def get_normalized_csv_path(args, root_dir, build_dir):
 def build_jobs(args, root_dir, build_dir):
     circuit_file = root_dir / "models" / "spice" / "input_ess.cir"
     num_samples = int(args.sampling_rate * args.duration)
-    L_val = _compute_L(args.duration, args.f_start, args.f_end)
+    # Match the C++ case: cap the ESS end frequency at 45 % of Nyquist.
+    f_end = min(args.f_end, args.sampling_rate * 0.45)
+    L_val = _compute_L(args.duration, args.f_start, f_end)
 
-    job_name = (
-        f"hs_fc{args.cutoff_hz:.6g}"
-        f"_k{args.resonance_k:.6g}"
-        f"_a{args.input_amp:.6g}"
-    )
+    job_name = f"hs_fc{args.cutoff:.6g}_k{args.resonance_k:.6g}_a{args.input_amp:.6g}"
     generated_circuit_file = build_dir / "tmp" / "spice" / f"{job_name}.generated.cir"
     wrdata_file = build_dir / "tmp" / "spice" / f"{job_name}.wrdata.txt"
 
@@ -70,26 +67,26 @@ def build_jobs(args, root_dir, build_dir):
             "circuit_params": {
                 "sampling_rate": f"{args.sampling_rate:.12g}",
                 "sim_oversample": f"{args.sim_oversample:d}",
-                "cutoff_hz":     f"{args.cutoff_hz:.12g}",
-                "resonance_k":   f"{args.resonance_k:.12g}",
-                "input_amp":     f"{args.input_amp:.12g}",
-                "duration":      f"{args.duration:.12g}",
-                "f_start":       f"{args.f_start:.12g}",
-                "L_val":         f"{L_val:.12g}",
+                "cutoff_hz": f"{args.cutoff:.12g}",
+                "resonance_k": f"{args.resonance_k:.12g}",
+                "input_amp": f"{args.input_amp:.12g}",
+                "duration": f"{args.duration:.12g}",
+                "f_start": f"{args.f_start:.12g}",
+                "L_val": f"{L_val:.12g}",
             },
             "control_params": {
                 "out_path": wrdata_file.as_posix(),
             },
             "meta": {
-                "cutoff_hz":     args.cutoff_hz,
-                "resonance_k":   args.resonance_k,
-                "input_amp":     args.input_amp,
+                "cutoff_hz": args.cutoff,
+                "resonance_k": args.resonance_k,
+                "input_amp": args.input_amp,
                 "sampling_rate": args.sampling_rate,
-                "num_samples":   num_samples,
-                "duration":      args.duration,
-                "f_start":       args.f_start,
-                "f_end":         args.f_end,
-                "L_val":         L_val,
+                "num_samples": num_samples,
+                "duration": args.duration,
+                "f_start": args.f_start,
+                "f_end": f_end,
+                "L_val": L_val,
             },
         }
     ]
@@ -99,7 +96,7 @@ def normalize_rows(job):
     raw = read_wrdata_rows(job["wrdata_file"], expected_columns=2)
 
     time_raw = raw[:, 0]
-    out_raw  = raw[:, 1]
+    out_raw = raw[:, 1]
 
     num_samples = job["meta"]["num_samples"]
     time_s = uniform_sample_times(num_samples, job["meta"]["sampling_rate"])
@@ -109,13 +106,13 @@ def normalize_rows(job):
     for i in range(num_samples):
         rows.append(
             {
-                "cutoff_hz":     job["meta"]["cutoff_hz"],
-                "resonance_k":   job["meta"]["resonance_k"],
-                "input_amp":     job["meta"]["input_amp"],
+                "cutoff_hz": job["meta"]["cutoff_hz"],
+                "resonance_k": job["meta"]["resonance_k"],
+                "input_amp": job["meta"]["input_amp"],
                 "sampling_rate": job["meta"]["sampling_rate"],
-                "num_samples":   num_samples,
-                "time_s":        time_s[i],
-                "output_v":      out_v[i],
+                "num_samples": num_samples,
+                "time_s": time_s[i],
+                "output_v": out_v[i],
             }
         )
 

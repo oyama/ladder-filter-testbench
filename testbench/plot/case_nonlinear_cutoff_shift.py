@@ -13,20 +13,21 @@ import numpy as np
 import pandas as pd
 
 from testbench.plot import (
-    add_figure_label_argument,
     apply_plot_style,
-    compose_caption,
-    draw_caption,
-    format_model_labels,
-    get_ordered_model_styles,
+    default_case_input_paths,
+    default_case_output_path,
+    get_model_style,
+    paper_layout,
 )
 
 
-apply_plot_style()
+REPORT_DESCRIPTION = "Resonance peak frequency deviation vs SPICE (cents)"
+
+_CASE_NAME = "nonlinear_cutoff_shift"
+_FIGURE_NUM = 5
 
 
 def add_arguments(parser):
-    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -55,7 +56,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "results" / "nonlinear_cutoff_shift" / "spice.csv"]
+    return default_case_input_paths(build_dir, _CASE_NAME)
 
 
 def default_model_names():
@@ -63,7 +64,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "nonlinear_cutoff_shift" / "Figure_5.png"
+    return default_case_output_path(build_dir, _CASE_NAME, _FIGURE_NUM)
 
 
 def _find_peak(freqs, gains, window=11):
@@ -104,7 +105,7 @@ def _find_peak(freqs, gains, window=11):
     if not (lf_lo < lf_peak < lf_hi):
         return np.nan, np.nan
 
-    return 10.0 ** lf_peak, float(np.polyval(coeffs, lf_peak))
+    return 10.0**lf_peak, float(np.polyval(coeffs, lf_peak))
 
 
 def _compute_peaks(df):
@@ -137,37 +138,40 @@ def _compute_peaks(df):
     return amps, np.array(peak_freqs), np.array(peak_dbs)
 
 
-def compute_metrics(dfs):
-    """Return per-model RMSE and max error of resonance peak frequency vs SPICE (cents).
+def compute_metrics(dfs, reference_model="spice"):
+    """Return per-model RMSE and max error of resonance peak frequency vs reference (cents).
 
     Error is expressed in cents (1200 * log2(model / spice)) for uniform
     weighting across the frequency range.  Only amplitude points where both
-    SPICE and the model produce a valid peak (non-NaN) contribute.
-    Returns {} when SPICE is absent or has no valid peaks.
+    the reference and the model produce a valid peak (non-NaN) contribute.
+    Returns {} when the reference is absent or has no valid peaks.
     """
-    if "spice" not in dfs:
+    if reference_model not in dfs:
         return {}
-    spice_amps, spice_pf, _ = _compute_peaks(dfs["spice"])
-    spice_valid = ~np.isnan(spice_pf)
-    if not np.any(spice_valid):
+    ref_amps, ref_pf, ref_pd = _compute_peaks(dfs[reference_model])
+    ref_valid = ~np.isnan(ref_pf)
+    if not np.any(ref_valid):
         return {}
     results = {}
     for model_name, df in dfs.items():
-        if model_name == "spice":
+        if model_name == reference_model:
             continue
-        model_amps, model_pf, _ = _compute_peaks(df)
-        both_valid = spice_valid & ~np.isnan(model_pf)
+        model_amps, model_pf, model_pd = _compute_peaks(df)
+        both_valid = ref_valid & ~np.isnan(model_pf)
         if not np.any(both_valid):
             continue
-        diff_cents = 1200.0 * np.log2(model_pf[both_valid] / spice_pf[both_valid])
+        diff_cents = 1200.0 * np.log2(model_pf[both_valid] / ref_pf[both_valid])
+        diff_gain_db = model_pd[both_valid] - ref_pd[both_valid]
         results[model_name] = {
-            "RMSE (cents)": float(np.sqrt(np.mean(diff_cents ** 2))),
+            "RMSE (cents)": float(np.sqrt(np.mean(diff_cents**2))),
             "max |err| (cents)": float(np.max(np.abs(diff_cents))),
+            "Gain RMSE (dB)": float(np.sqrt(np.mean(diff_gain_db**2))),
         }
     return results
 
 
 def run(args, root_dir, build_dir):
+    apply_plot_style(paper=True)
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
     model_names = args.model if args.model is not None else default_model_names()
 
@@ -177,18 +181,16 @@ def run(args, root_dir, build_dir):
     output_file = args.output if args.output is not None else default_output_path(build_dir)
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
-    fig, (ax_pf, ax_pd) = plt.subplots(2, 1, figsize=(6, 5), dpi=200)
+    fig, (ax_pf, ax_pd) = plt.subplots(2, 1, figsize=(3.5, 2.4), dpi=400)
 
     dfs = {}
     for input_file, model_name in zip(input_files, model_names):
         dfs[model_name] = pd.read_csv(input_file)
 
-    ordered_styles = get_ordered_model_styles(model_names)
-
     for model_name in model_names:
         df = dfs[model_name]
         amps, peak_freqs, peak_dbs = _compute_peaks(df)
-        style = ordered_styles[model_name]
+        style = get_model_style(model_name)
 
         amp_plot = amps
         invalid = np.isnan(peak_freqs)
@@ -230,15 +232,16 @@ def run(args, root_dir, build_dir):
     x_ticks = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1]
     x_formatter = mpl.ticker.FuncFormatter(lambda x, _: f"{x:g}")
 
-    ax_pf.set_ylabel("Resonance Peak (Hz)")
+    ax_pf.set_ylabel("Peak Freq. (Hz)", labelpad=2)
     ax_pf.set_xscale("log")
     ax_pf.set_xlim(0.001, 0.104)
     ax_pf.set_xticks(x_ticks)
     ax_pf.xaxis.set_major_formatter(x_formatter)
-    ax_pf.legend(loc="lower left", fontsize=8)
+    ax_pf.tick_params(labelbottom=True)
+    ax_pf.legend(loc="lower left", ncol=2)
     ax_pf.grid(True, which="both")
 
-    ax_pd.set_ylabel("Resonance Peak (dB)")
+    ax_pd.set_ylabel("Peak Gain (dB)", labelpad=2)
     ax_pd.set_xlabel("Input Amplitude (V)")
     ax_pd.set_xscale("log")
     ax_pd.set_xlim(0.001, 0.104)
@@ -246,29 +249,18 @@ def run(args, root_dir, build_dir):
     ax_pd.xaxis.set_major_formatter(x_formatter)
     ax_pd.grid(True, which="both")
 
-    first_df = next(iter(dfs.values()))
-    caption = "" if args.no_caption else compose_caption(
-        args.figure_label,
-        "Fig. 5.",
-        "Large-signal downward shift of the cut-off and resonance peak "
-        "relative to the reference ladder filter circuit simulated in SPICE, "
-        f"comparing {format_model_labels(model_names)}. This plot shows how "
-        "strong input drive moves the apparent cut-off downward and "
-        "compresses the resonance peak under steady-state sinusoidal "
-        "excitation at cut-off "
-        f"{float(first_df['cutoff_hz'].iloc[0]):.0f} Hz, resonance k = "
-        f"{float(first_df['resonance_k'].iloc[0]):.4g}, and sampling rate "
-        f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
-    )
-
-    fig.subplots_adjust(bottom=0.26, hspace=0.35)
-    draw_caption(fig, caption, width=126, fontsize=9, bottom_margin=0.22, y=0.018, x=0.04)
-    fig.savefig(output_file, dpi=200, bbox_inches="tight")
+    fig.align_ylabels([ax_pf, ax_pd])
+    paper_layout(fig, h_pad=0.5)
+    fig.savefig(output_file, dpi=400)
     print(f"wrote: {output_file}")
 
     from testbench.plot import print_metrics
-    print_metrics("nonlinear_cutoff_shift", "resonance peak frequency deviation vs SPICE",
-                  compute_metrics(dfs))
+
+    print_metrics(
+        "nonlinear_cutoff_shift",
+        "resonance peak frequency deviation vs SPICE",
+        compute_metrics(dfs),
+    )
 
     if args.show:
         plt.show()

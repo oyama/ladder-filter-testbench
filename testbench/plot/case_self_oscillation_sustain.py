@@ -6,26 +6,27 @@ removed.  Each model gets its own subplot, all sharing the same time axis.
 
 from pathlib import Path
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 from testbench.plot import (
-    add_figure_label_argument,
     apply_plot_style,
-    compose_caption,
-    draw_multi_panel_caption,
-    format_model_labels,
+    default_case_input_paths,
+    default_case_output_path,
     get_model_style,
+    multi_panel_figsize,
+    paper_layout,
 )
 
 
-apply_plot_style()
+REPORT_DESCRIPTION = "Self-oscillation RMS amplitude after excitation (final 0.5 s)"
+
+_CASE_NAME = "self_oscillation_sustain"
+_FIGURE_NUM = 4
 
 
 def add_arguments(parser):
-    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -49,7 +50,7 @@ def add_arguments(parser):
     parser.add_argument(
         "--window-s",
         type=float,
-        default=0.05,
+        default=0.03,
         help="half-width of time window around input stop (s)",
     )
     parser.add_argument(
@@ -60,7 +61,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "results" / "self_oscillation_sustain" / "spice.csv"]
+    return default_case_input_paths(build_dir, _CASE_NAME)
 
 
 def default_model_names():
@@ -68,7 +69,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "self_oscillation_sustain" / "Figure_4.png"
+    return default_case_output_path(build_dir, _CASE_NAME, _FIGURE_NUM)
 
 
 def find_divergence_time(df):
@@ -88,31 +89,6 @@ def find_input_stop_time(df):
     return float(active.max()) if not active.empty else float(df["time_s"].max()) / 2.0
 
 
-def estimate_input_frequency_hz(df):
-    """Estimate the gated sine frequency from the active input segment."""
-    input_v = df["input_v"].to_numpy(dtype=np.float64)
-    if len(input_v) < 8:
-        return None
-
-    peak = float(np.max(np.abs(input_v)))
-    if peak <= 0:
-        return None
-
-    active = np.abs(input_v) > peak * 0.1
-    if np.count_nonzero(active) < 16:
-        return None
-
-    segment = input_v[active]
-    fs = float(df["sampling_rate"].iloc[0])
-    spectrum = np.fft.rfft(segment * np.hanning(len(segment)))
-    freqs = np.fft.rfftfreq(len(segment), 1.0 / fs)
-    if len(freqs) < 2:
-        return None
-
-    peak_idx = 1 + int(np.argmax(np.abs(spectrum[1:])))
-    return float(freqs[peak_idx])
-
-
 def compute_metrics(dfs):
     """Return per-model self-oscillation RMS amplitude (mV) in the final 0.5 s.
 
@@ -124,12 +100,13 @@ def compute_metrics(dfs):
         t_end = float(df["time_s"].max())
         mask = df["time_s"] > t_end - 0.5
         tail = df.loc[mask, "output_v"].to_numpy(dtype=np.float64)
-        rms_mv = float(np.sqrt(np.mean(tail ** 2))) * 1000.0
+        rms_mv = float(np.sqrt(np.mean(tail**2))) * 1000.0
         results[model_name] = {"self-osc RMS (mV)": rms_mv}
     return results
 
 
 def run(args, root_dir, build_dir):
+    apply_plot_style(paper=True)
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
     model_names = args.model if args.model is not None else default_model_names()
 
@@ -145,9 +122,9 @@ def run(args, root_dir, build_dir):
     fig, axes = plt.subplots(
         nrows,
         ncols,
-        figsize=(12.5, 2.0 * nrows),
+        figsize=multi_panel_figsize(nrows, ncols, paper=True, panel_height=0.58),
         sharex=True,
-        dpi=200,
+        dpi=400,
     )
     axes = np.atleast_1d(axes).ravel()
 
@@ -162,7 +139,7 @@ def run(args, root_dir, build_dir):
         style = get_model_style(model_name)
         ax.set_title(style["label"])
         style["color"] = "black"
-        style["linewidth"] = 0.5
+        style["linewidth"] = 0.3
         style["linestyle"] = "-"
 
         if t_stop is None:
@@ -180,53 +157,48 @@ def run(args, root_dir, build_dir):
             linestyle=style["linestyle"],
         )
         ax.axvline(x=t_stop, color="gray", linewidth=0.5, linestyle="--")
-        ax.set_ylim(-0.02, 0.02)
+        ax.set_ylim(-0.0092, 0.0092)
 
         t_div = find_divergence_time(df)
         if t_div is not None:
             ax.text(
-                0.5, 0.5,
+                0.5,
+                0.5,
                 f"diverged at {t_div:.3f} s",
                 transform=ax.transAxes,
-                ha="center", va="center",
-                fontsize=10, color="black",
-                bbox={"facecolor": "white", "edgecolor": "black",
-                      "alpha": 0.85, "pad": 3},
+                ha="center",
+                va="center",
+                fontsize=10,
+                color="black",
+                bbox={"facecolor": "none", "edgecolor": "none"},
             )
 
+        ax.set_xlim(t_stop - window, t_stop + window)
         ax.grid(True)
 
     for ax in axes[n:]:
         ax.remove()
 
-    fig.supylabel("Output Voltage (V)")
-    for ax in axes[max(0, n - ncols):n]:
+    for ax in axes[:n]:
+        ax.tick_params(labelbottom=True, labelleft=True)
+
+    for idx, ax in enumerate(axes[:n]):
+        if idx % ncols == 0:
+            ax.set_ylabel("Output (V)")
+    for ax in axes[max(0, n - ncols) : n]:
         ax.set_xlabel("Time (s)")
 
-    first_df = next(iter(dfs.values()))
-    input_freq_hz = estimate_input_frequency_hz(first_df)
-    caption = "" if args.no_caption else compose_caption(
-        args.figure_label,
-        "Fig. 4.",
-        "Self-oscillation sustain relative to the reference ladder filter "
-        "circuit simulated in SPICE, "
-        f"comparing {format_model_labels(model_names)}. A strong sine input "
-        f"of {float(first_df['input_amp'].iloc[0]):.4g} V"
-        f"{'' if input_freq_hz is None else f' at {input_freq_hz:.1f} Hz'} "
-        f"is applied for 1 s at cutoff {float(first_df['cutoff_hz'].iloc[0]):.0f} Hz, "
-        f"resonance k = {float(first_df['resonance_k'].iloc[0]):.4g}, and "
-        f"sampling rate {float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz, then "
-        "removed to reveal whether self-oscillation is sustained."
-    )
-
-    fig.subplots_adjust(bottom=0.18, hspace=0.18, wspace=0.16)
-    draw_multi_panel_caption(fig, caption, width=132)
-    fig.savefig(output_file, dpi=200, bbox_inches="tight")
-    print(f'wrote: {output_file}')
+    paper_layout(fig, h_pad=0.2, w_pad=0.3)
+    fig.savefig(output_file, dpi=400)
+    print(f"wrote: {output_file}")
 
     from testbench.plot import print_metrics
-    print_metrics("self_oscillation_sustain", "self-oscillation RMS amplitude (final 0.5 s)",
-                  compute_metrics(dfs))
+
+    print_metrics(
+        "self_oscillation_sustain",
+        "self-oscillation RMS amplitude (final 0.5 s)",
+        compute_metrics(dfs),
+    )
 
     if args.show:
         plt.show()

@@ -5,10 +5,10 @@ but writes the normalised CSV to a separate results directory so both plot
 cases can consume it independently.
 """
 
-from .case_linear_cutoff_accuracy import (
+from testbench.spice.case_linear_cutoff_accuracy import (
     add_arguments,
-    get_csv_fieldnames,
     build_jobs,
+    get_csv_fieldnames,
     normalize_rows,
 )
 

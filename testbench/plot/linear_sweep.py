@@ -30,7 +30,6 @@ def extract_gain_curve_from_chirp(
     analysis_freqs = np.asarray(analysis_freqs, dtype=float)
 
     phi = chirp_phase(time_s, f_start, f_end, duration_s)
-    dt = float(np.median(np.diff(time_s)))
     gains = np.full_like(analysis_freqs, np.nan, dtype=float)
 
     for idx, freq_hz in enumerate(analysis_freqs):

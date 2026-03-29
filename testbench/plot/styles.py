@@ -1,23 +1,38 @@
 import matplotlib as mpl
 
 cmap = mpl.colormaps["tab10"]
-line_cycle = ["-", "--", "-.", ":"]
+
+# Harmonic colour palette: adjacent harmonics share a colour (H2/H3, H4/H5, …).
+# Odd harmonics use solid lines, even harmonics use dashed — see harmonic_linestyle().
+HARMONIC_COLORS = [cmap(i // 2) for i in range(10)]  # index 0 → H2, index 8 → H10
 
 MODEL_ORDER = [
     "spice",
     "huovilainen2004",
     "zavalishin2012",
-    "zavalishin2012_stage1",
+    "zavalishin2012_boundary_in",
+    "zavalishin2012_linear_in_stage1",
+    "zavalishin2012_linear_in_stage2",
+    "zavalishin2012_linear_in_stage3",
+    "zavalishin2012_linear_in_stage4",
+    "zavalishin2012_ablate_stage234",
+    "zavalishin2012_ablate_stage24",
+    "zavalishin2012_ablate_stage34",
+    "zavalishin2012_ablate_stage13",
+    "zavalishin2012_ablate_stage14",
+    "zavalishin2012_ablate_stage23",
+    "zavalishin2012_ablate_stage134",
+    "zavalishin2012_ablate_stage124",
+    "zavalishin2012_ablate_stage123",
+    "zavalishin2012_ablate_stage12",
+    "zavalishin2012_boundary_in_fb",
     "zavalishin2012_atan",
     "zavalishin2012_softclip",
     "dangelo2014",
     "mystran2012",
-    "csound",
     "faust",
-    "juce",
     "teensy",
     "daisy",
-    "vcvrack",
 ]
 
 MODEL_STYLES = {
@@ -25,7 +40,7 @@ MODEL_STYLES = {
     "spice": {
         "label": "SPICE",
         "color": "black",
-        "linewidth": 2.0,
+        "linewidth": 1.5,
         "linestyle": "solid",
     },
     # Paper / book-based models — solid lines, sequential tab10 colours
@@ -36,62 +51,141 @@ MODEL_STYLES = {
         "linestyle": "-",
     },
     "zavalishin2012": {
-        "label": "Zavalishin 2012",
-        "color": cmap(1),
+        "label": "1+4 stage tanh",
+        "color": cmap(0),
         "linewidth": 0.8,
         "linestyle": "-",
     },
-    "zavalishin2012_stage1": {
-        "label": "Zavalishin 2012 (stage1 tanh)",
-        "color": "teal",
-        "linewidth": 0.8,
-        "linestyle": "--",
-    },
-    "zavalishin2012_atan": {
-        "label": "Zavalishin 2012 (atan)",
-        "color": "darkorange",
-        "linewidth": 0.8,
-        "linestyle": "--",
-    },
-    "zavalishin2012_softclip": {
-        "label": "Zavalishin 2012 (soft clip)",
-        "color": "firebrick",
-        "linewidth": 0.8,
-        "linestyle": "--",
-    },
-    "dangelo2014": {
-        "label": "D'Angelo 2014",
+    "zavalishin2012_boundary_in": {
+        "label": r"$\tanh(\mathrm{in+FB})$",
         "color": cmap(2),
         "linewidth": 0.8,
-        "linestyle": "-",
+        "linestyle": (0, (5, 2)),  # long dashes
     },
-    # Library implementations — dash-dot / dashed lines
-    "faust": {
-        "label": "FAUST (ve.moogLadder)",
-        "color": "mediumpurple",
+    "zavalishin2012_linear_in_stage1": {
+        "label": "linear in, tanh stage 1",
+        "color": cmap(1),
         "linewidth": 0.8,
-        "linestyle": "--",
+        "linestyle": (0, (4, 1)),
     },
-    "juce": {
-        "label": "JUCE (dsp::LadderFilter)",
+    "zavalishin2012_linear_in_stage2": {
+        "label": "linear in, tanh stage 2",
         "color": cmap(3),
         "linewidth": 0.8,
-        "linestyle": "-.",
+        "linestyle": (0, (2, 1)),
     },
-    "teensy": {
-        "label": "Teensy (AudioFilterLadder)",
+    "zavalishin2012_linear_in_stage3": {
+        "label": "linear in, tanh stage 3",
+        "color": cmap(4),
+        "linewidth": 0.8,
+        "linestyle": (0, (3, 1, 1, 1)),
+    },
+    "zavalishin2012_linear_in_stage4": {
+        "label": "linear in, tanh stage 4",
+        "color": cmap(5),
+        "linewidth": 0.8,
+        "linestyle": (0, (1, 1)),
+    },
+    "zavalishin2012_ablate_stage234": {
+        "label": "ablate stages 2-4",
+        "color": cmap(6),
+        "linewidth": 0.8,
+        "linestyle": (0, (3, 1, 1, 1)),
+    },
+    "zavalishin2012_ablate_stage24": {
+        "label": "ablate stages 2, 4",
+        "color": "0.45",
+        "linewidth": 0.8,
+        "linestyle": (0, (4, 1, 1, 1, 1, 1)),
+    },
+    "zavalishin2012_ablate_stage34": {
+        "label": "ablate stages 3-4",
+        "color": cmap(9),
+        "linewidth": 0.8,
+        "linestyle": (0, (5, 1, 1, 1)),
+    },
+    "zavalishin2012_ablate_stage13": {
+        "label": "ablate stages 1, 3",
+        "color": "0.25",
+        "linewidth": 0.8,
+        "linestyle": (0, (6, 2)),
+    },
+    "zavalishin2012_ablate_stage14": {
+        "label": "ablate stages 1, 4",
+        "color": "0.55",
+        "linewidth": 0.8,
+        "linestyle": (0, (3, 2, 1, 2)),
+    },
+    "zavalishin2012_ablate_stage23": {
+        "label": "ablate stages 2-3",
+        "color": "0.15",
+        "linewidth": 0.8,
+        "linestyle": (0, (1, 2)),
+    },
+    "zavalishin2012_ablate_stage134": {
+        "label": "ablate stages 1, 3, 4",
+        "color": cmap(7),
+        "linewidth": 0.8,
+        "linestyle": (0, (4, 2)),
+    },
+    "zavalishin2012_ablate_stage124": {
+        "label": "ablate stages 1, 2, 4",
+        "color": cmap(5),
+        "linewidth": 0.8,
+        "linestyle": (0, (2, 2)),
+    },
+    "zavalishin2012_ablate_stage123": {
+        "label": "ablate stages 1-3",
+        "color": cmap(8),
+        "linewidth": 0.8,
+        "linestyle": (0, (1, 1)),
+    },
+    "zavalishin2012_ablate_stage12": {
+        "label": "ablate stages 1-2",
+        "color": "0.35",
+        "linewidth": 0.8,
+        "linestyle": (0, (2, 1)),
+    },
+    "zavalishin2012_boundary_in_fb": {
+        "label": r"$\tanh(\mathrm{in})+\tanh(\mathrm{FB})$",
         "color": cmap(4),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
-    "daisy": {
-        "label": "DaisySP (LadderFilter)",
+    "zavalishin2012_atan": {
+        "label": "1+4 stage atan",
+        "color": cmap(1),
+        "linewidth": 0.8,
+        "linestyle": "--",
+    },
+    "zavalishin2012_softclip": {
+        "label": "1+4 stage soft clip",
+        "color": cmap(3),
+        "linewidth": 1.0,
+        "linestyle": ":",  # dotted — clearly distinct
+    },
+    "dangelo2014": {
+        "label": "D'Angelo 2014",
+        "color": cmap(1),  # orange
+        "linewidth": 0.8,
+        "linestyle": "--",
+    },
+    # Library implementations
+    "faust": {
+        "label": "FAUST",
+        "color": "0.6",
+        "linewidth": 0.8,
+        "linestyle": "--",
+        "alpha": 0.8,
+    },
+    "teensy": {
+        "label": "Teensy",
         "color": cmap(5),
         "linewidth": 0.8,
         "linestyle": "-.",
     },
-    "csound": {
-        "label": "Csound (moogladder)",
+    "daisy": {
+        "label": "DaisySP",
         "color": cmap(6),
         "linewidth": 0.8,
         "linestyle": "-.",
@@ -100,12 +194,6 @@ MODEL_STYLES = {
     "mystran2012": {
         "label": "Mystran 2012",
         "color": cmap(7),
-        "linewidth": 0.8,
-        "linestyle": ":",
-    },
-    "vcvrack": {
-        "label": "VCV Rack (Fundamental VCF)",
-        "color": cmap(9),
         "linewidth": 0.8,
         "linestyle": ":",
     },
@@ -123,7 +211,7 @@ def get_model_style(model_name):
     if key in MODEL_STYLES:
         style = dict(MODEL_STYLES[key])
         if sampling_rate:
-            style["label"] = f'{style["label"]} @{sampling_rate}'
+            style["label"] = f"{style['label']} @{sampling_rate}"
         return style
     return {
         "label": model_name,
@@ -131,23 +219,3 @@ def get_model_style(model_name):
         "linewidth": 0.8,
         "linestyle": ":",
     }
-
-
-def get_ordered_model_styles(model_names):
-    """Return overlay styles assigned by display order instead of model id."""
-    styles = {}
-    non_reference_index = 0
-    for model_name in model_names:
-        style = dict(get_model_style(model_name))
-        base_name = model_name.partition("@")[0].lower()
-        if base_name == "spice":
-            style["color"] = "black"
-            style["linewidth"] = 1.2
-            style["linestyle"] = "-"
-        else:
-            style["color"] = cmap(non_reference_index % 10)
-            style["linewidth"] = 1.0
-            style["linestyle"] = line_cycle[non_reference_index % len(line_cycle)]
-            non_reference_index += 1
-        styles[model_name] = style
-    return styles

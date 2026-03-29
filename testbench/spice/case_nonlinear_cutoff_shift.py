@@ -34,15 +34,23 @@ def _generate_freqs(fc_hz):
 
 
 def add_arguments(parser):
-    parser.add_argument("--cutoff-hz", type=float, default=1000.0)
+    parser.add_argument("--cutoff", type=float, default=1000.0)
     parser.add_argument("--resonance-k", type=float, default=2.0)
-    parser.add_argument("--sampling-rate", type=float, default=48000.0)
+    parser.add_argument("--sampling-rate", type=float, default=96000.0)
+    parser.add_argument("--record-cycles", type=int, default=RECORD_CYCLES)
     add_sim_oversample_argument(parser, default=DEFAULT_SIM_OVERSAMPLE)
 
 
 def get_csv_fieldnames():
-    return ["cutoff_hz", "resonance_k", "freq_hz", "input_amp",
-            "sampling_rate", "time_s", "output_v"]
+    return [
+        "cutoff_hz",
+        "resonance_k",
+        "freq_hz",
+        "input_amp",
+        "sampling_rate",
+        "time_s",
+        "output_v",
+    ]
 
 
 def get_normalized_csv_path(args, root_dir, build_dir):
@@ -51,51 +59,50 @@ def get_normalized_csv_path(args, root_dir, build_dir):
 
 def build_jobs(args, root_dir, build_dir):
     circuit_file = root_dir / "models" / "spice" / "input_sine.cir"
-    freqs = _generate_freqs(args.cutoff_hz)
+    freqs = _generate_freqs(args.cutoff)
 
     jobs = []
     for amp in DEFAULT_AMPS:
         for freq_hz in freqs:
             period = 1.0 / freq_hz
             settle_time = max(MIN_SETTLE_S, SETTLE_CYCLES * period)
-            record_time = max(MIN_RECORD_S, RECORD_CYCLES * period)
+            record_time = max(MIN_RECORD_S, args.record_cycles * period)
 
             job_name = (
-                f"ssfc_fc{args.cutoff_hz:.6g}"
-                f"_k{args.resonance_k:.6g}"
-                f"_f{freq_hz:.6g}"
-                f"_a{amp:.6g}"
+                f"ssfc_fc{args.cutoff:.6g}_k{args.resonance_k:.6g}_f{freq_hz:.6g}_a{amp:.6g}"
             )
             generated_circuit_file = build_dir / "tmp" / "spice" / f"{job_name}.generated.cir"
             wrdata_file = build_dir / "tmp" / "spice" / f"{job_name}.wrdata.txt"
 
-            jobs.append({
-                "job_name": job_name,
-                "circuit_file": circuit_file,
-                "generated_circuit_file": generated_circuit_file,
-                "wrdata_file": wrdata_file,
-                "circuit_params": {
-                    "sampling_rate": f"{args.sampling_rate:.12g}",
-                    "sim_oversample": f"{args.sim_oversample:d}",
-                    "cutoff_hz":     f"{args.cutoff_hz:.12g}",
-                    "resonance_k":   f"{args.resonance_k:.12g}",
-                    "input_amp":     f"{amp:.12g}",
-                    "freq_hz":       f"{freq_hz:.12g}",
-                    "settle_time":   f"{settle_time:.12g}",
-                    "record_time":   f"{record_time:.12g}",
-                },
-                "control_params": {
-                    "out_path": wrdata_file.as_posix(),
-                },
-                "meta": {
-                    "cutoff_hz":     args.cutoff_hz,
-                    "resonance_k":   args.resonance_k,
-                    "input_amp":     amp,
-                    "freq_hz":       freq_hz,
-                    "settle_time":   settle_time,
-                    "sampling_rate": args.sampling_rate,
-                },
-            })
+            jobs.append(
+                {
+                    "job_name": job_name,
+                    "circuit_file": circuit_file,
+                    "generated_circuit_file": generated_circuit_file,
+                    "wrdata_file": wrdata_file,
+                    "circuit_params": {
+                        "sampling_rate": f"{args.sampling_rate:.12g}",
+                        "sim_oversample": f"{args.sim_oversample:d}",
+                        "cutoff_hz": f"{args.cutoff:.12g}",
+                        "resonance_k": f"{args.resonance_k:.12g}",
+                        "input_amp": f"{amp:.12g}",
+                        "freq_hz": f"{freq_hz:.12g}",
+                        "settle_time": f"{settle_time:.12g}",
+                        "record_time": f"{record_time:.12g}",
+                    },
+                    "control_params": {
+                        "out_path": wrdata_file.as_posix(),
+                    },
+                    "meta": {
+                        "cutoff_hz": args.cutoff,
+                        "resonance_k": args.resonance_k,
+                        "input_amp": amp,
+                        "freq_hz": freq_hz,
+                        "settle_time": settle_time,
+                        "sampling_rate": args.sampling_rate,
+                    },
+                }
+            )
 
     return jobs
 
@@ -104,9 +111,9 @@ def normalize_rows(job):
     raw = read_wrdata_rows(job["wrdata_file"], expected_columns=2)
 
     time_raw = raw[:, 0]
-    out_raw  = raw[:, 1]
+    out_raw = raw[:, 1]
 
-    meta        = job["meta"]
+    meta = job["meta"]
     settle_time = meta["settle_time"]
 
     record_time = float(np.max(time_raw) - settle_time)
@@ -120,13 +127,13 @@ def normalize_rows(job):
     dt = 1.0 / meta["sampling_rate"]
     return [
         {
-            "cutoff_hz":     meta["cutoff_hz"],
-            "resonance_k":   meta["resonance_k"],
-            "freq_hz":       meta["freq_hz"],
-            "input_amp":     meta["input_amp"],
+            "cutoff_hz": meta["cutoff_hz"],
+            "resonance_k": meta["resonance_k"],
+            "freq_hz": meta["freq_hz"],
+            "input_amp": meta["input_amp"],
             "sampling_rate": meta["sampling_rate"],
-            "time_s":        float(i * dt),
-            "output_v":      float(out_v[i]),
+            "time_s": float(i * dt),
+            "output_v": float(out_v[i]),
         }
         for i in range(num_samples)
     ]

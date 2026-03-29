@@ -14,6 +14,35 @@ import subprocess
 import sys
 from pathlib import Path
 
+try:
+    from rich.progress import BarColumn
+    from rich.progress import MofNCompleteColumn
+    from rich.progress import Progress
+    from rich.progress import SpinnerColumn
+    from rich.progress import TextColumn
+    from rich.progress import TimeElapsedColumn
+    from rich.progress import TimeRemainingColumn
+except ModuleNotFoundError:
+    SpinnerColumn = BarColumn = MofNCompleteColumn = TimeElapsedColumn = TimeRemainingColumn = (
+        TextColumn
+    ) = object  # type: ignore[assignment]
+
+    class Progress:  # type: ignore[no-redef]
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def add_task(self, description, total):
+            return 0
+
+        def update(self, task_id, advance=0, current_job=""):
+            pass
+
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 BUILD_DIR = ROOT_DIR / "build"
@@ -29,18 +58,22 @@ def find_ngspice():
     return exe
 
 
-def ensure_dirs():
+def ensure_dirs(bjt_model=None):
     """Create the tmp/spice work directory and copy the shared circuit include file into it.
 
     ngspice resolves .include paths relative to the circuit file, so the core
     subcircuit must live next to the generated per-job circuit files.
+    If bjt_model is given (e.g. 'tis97'), copies ladder_filter_core_{bjt_model}.cir
+    instead of the default ladder_filter_core.cir.
     """
     TMP_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT_DIR / "models" / "spice" / "ladder_filter_core.cir", TMP_DIR / "ladder_filter_core.cir")
-    shutil.copy2(
-        ROOT_DIR / "models" / "spice" / "ladder_filter_core_cutoff_sweep.cir",
-        TMP_DIR / "ladder_filter_core_cutoff_sweep.cir",
-    )
+    if bjt_model:
+        src = ROOT_DIR / "models" / "spice" / f"ladder_filter_core_{bjt_model}.cir"
+        if not src.exists():
+            raise FileNotFoundError(f"BJT model core file not found: {src}")
+    else:
+        src = ROOT_DIR / "models" / "spice" / "ladder_filter_core.cir"
+    shutil.copy2(src, TMP_DIR / "ladder_filter_core.cir")
 
 
 def load_case_module(case_name):
@@ -112,10 +145,16 @@ def list_cases():
 
 def parse_args():
     parser = argparse.ArgumentParser(description="SPICE test frontend")
-    parser.add_argument("--case", help="SPICE test case name")
+    parser.add_argument("case_name", nargs="?", help="SPICE test case name")
     parser.add_argument("--list", action="store_true", help="List available test cases")
     parser.add_argument("--output", help="Override output CSV path")
     parser.add_argument("--append", action="store_true", help="Append to existing normalized CSV")
+    parser.add_argument(
+        "--bjt-model",
+        default=None,
+        metavar="MODEL",
+        help="BJT model variant; selects ladder_filter_core_{MODEL}.cir instead of the default",
+    )
     return parser.parse_known_args()
 
 
@@ -123,7 +162,6 @@ def main():
     try:
         return _main()
     except KeyboardInterrupt:
-        print("\nInterrupted.", file=sys.stderr)
         return 1
 
 
@@ -134,17 +172,23 @@ def _main():
         list_cases()
         return 0
 
-    if not args.case:
-        print("error: --case is required (use --list to see available cases)", file=sys.stderr)
+    if not args.case_name:
+        parser = argparse.ArgumentParser(
+            prog=Path(sys.argv[0]).name, description="SPICE test frontend"
+        )
+        parser.add_argument("case_name", nargs="?", help="SPICE test case name")
+        parser.add_argument("--list", action="store_true", help="List available test cases")
+        parser.print_usage(sys.stderr)
+        print("error: case_name is required (use --list to see available cases)", file=sys.stderr)
         return 1
 
-    ensure_dirs()
+    ensure_dirs(bjt_model=args.bjt_model)
 
-    case_module = load_case_module(args.case)
+    case_module = load_case_module(args.case_name)
 
     case_parser = argparse.ArgumentParser(
-        prog=f"{Path(sys.argv[0]).name} --case {args.case}",
-        description=f"SPICE case: {args.case}",
+        prog=f"{Path(sys.argv[0]).name} {args.case_name}",
+        description=f"SPICE case: {args.case_name}",
     )
     case_module.add_arguments(case_parser)
     case_args = case_parser.parse_args(remaining)
@@ -163,59 +207,75 @@ def _main():
         normalized_csv.unlink()
 
     failed = 0
-    total = len(jobs)
 
-    for i, job in enumerate(jobs):
-        template_file = job["circuit_file"]
-        generated_file = job["generated_circuit_file"]
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        MofNCompleteColumn(),
+        TimeElapsedColumn(),
+        TimeRemainingColumn(),
+        TextColumn("{task.fields[current_job]}"),
+        transient=False,
+    ) as progress:
+        task_id = progress.add_task(f"ngspice {args.case_name}", total=len(jobs), current_job="")
+        for job in jobs:
+            template_file = job["circuit_file"]
+            generated_file = job["generated_circuit_file"]
+            progress.update(task_id, current_job=job["job_name"])
 
-        if not template_file.exists():
-            print(f"Circuit file not found: {template_file}", file=sys.stderr)
-            failed += 1
-            continue
+            if not template_file.exists():
+                print(f"Circuit file not found: {template_file}", file=sys.stderr)
+                failed += 1
+                progress.update(task_id, advance=1)
+                continue
 
-        generated_file.parent.mkdir(parents=True, exist_ok=True)
+            generated_file.parent.mkdir(parents=True, exist_ok=True)
 
-        text = template_file.read_text(encoding="utf-8")
-        text = replace_assignments(
-            text,
-            job.get("circuit_params", {}),
-            job.get("control_params", {}),
-        )
-        generated_file.write_text(text, encoding="utf-8")
-
-        print(f'[{i + 1}/{total}] {job["job_name"]}')
-        result = run_ngspice(generated_file)
-
-        if result.returncode != 0:
-            if result.stderr:
-                print(result.stderr, end="", file=sys.stderr)
-            print(f'ngspice failed: {job["job_name"]}', file=sys.stderr)
-            failed += 1
-            continue
-
-        wrdata_file = job.get("wrdata_file")
-        if wrdata_file and (not wrdata_file.exists() or wrdata_file.stat().st_size == 0):
-            if result.stderr:
-                print(result.stderr, end="", file=sys.stderr)
-            print(f'ngspice produced no output: {job["job_name"]}', file=sys.stderr)
-            failed += 1
-            continue
-
-        try:
-            rows = case_module.normalize_rows(job)
-            append_rows_to_csv(
-                normalized_csv,
-                case_module.get_csv_fieldnames(),
-                rows,
+            text = template_file.read_text(encoding="utf-8")
+            text = replace_assignments(
+                text,
+                job.get("circuit_params", {}),
+                job.get("control_params", {}),
             )
-        except Exception as exc:
-            print(f'Failed to normalize output for {job["job_name"]}: {exc}', file=sys.stderr)
-            failed += 1
-            continue
+            generated_file.write_text(text, encoding="utf-8")
+
+            result = run_ngspice(generated_file)
+
+            if result.returncode != 0:
+                if result.stderr:
+                    print(result.stderr, end="", file=sys.stderr)
+                print(f"ngspice failed: {job['job_name']}", file=sys.stderr)
+                failed += 1
+                progress.update(task_id, advance=1)
+                continue
+
+            wrdata_file = job.get("wrdata_file")
+            if wrdata_file and (not wrdata_file.exists() or wrdata_file.stat().st_size == 0):
+                if result.stderr:
+                    print(result.stderr, end="", file=sys.stderr)
+                print(f"ngspice produced no output: {job['job_name']}", file=sys.stderr)
+                failed += 1
+                progress.update(task_id, advance=1)
+                continue
+
+            try:
+                rows = case_module.normalize_rows(job)
+                append_rows_to_csv(
+                    normalized_csv,
+                    case_module.get_csv_fieldnames(),
+                    rows,
+                )
+            except Exception as exc:
+                print(f"Failed to normalize output for {job['job_name']}: {exc}", file=sys.stderr)
+                failed += 1
+                progress.update(task_id, advance=1)
+                continue
+
+            progress.update(task_id, advance=1)
 
     if not failed:
-        print(f'wrote: {normalized_csv}')
+        print(f"wrote: {normalized_csv}")
 
     return 1 if failed else 0
 

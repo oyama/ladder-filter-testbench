@@ -35,34 +35,45 @@ def list_cases():
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Plot frontend")
-    parser.add_argument("--case", help="plot case name")
+    parser.add_argument("case_name", nargs="?", help="plot case name")
     parser.add_argument("--list", action="store_true", help="List available plot cases")
     return parser.parse_known_args()
 
 
 def main():
-    _configure_matplotlib_backend(sys.argv[1:])
-    args, remaining = parse_args()
+    try:
+        _configure_matplotlib_backend(sys.argv[1:])
+        args, remaining = parse_args()
 
-    if args.list:
-        list_cases()
+        if args.list:
+            list_cases()
+            return 0
+
+        if not args.case_name:
+            parser = argparse.ArgumentParser(
+                prog=Path(sys.argv[0]).name, description="Plot frontend"
+            )
+            parser.add_argument("case_name", nargs="?", help="plot case name")
+            parser.add_argument("--list", action="store_true", help="List available plot cases")
+            parser.print_usage(sys.stderr)
+            print(
+                "error: case_name is required (use --list to see available cases)", file=sys.stderr
+            )
+            return 1
+
+        case_module = load_case_module(args.case_name)
+
+        case_parser = argparse.ArgumentParser(
+            prog=f"{Path(sys.argv[0]).name} {args.case_name}",
+            description=f"Plot case: {args.case_name}",
+        )
+        case_module.add_arguments(case_parser)
+        case_args = case_parser.parse_args(remaining)
+
+        case_module.run(case_args, ROOT_DIR, BUILD_DIR)
         return 0
-
-    if not args.case:
-        print("error: --case is required (use --list to see available cases)", file=sys.stderr)
+    except KeyboardInterrupt:
         return 1
-
-    case_module = load_case_module(args.case)
-
-    case_parser = argparse.ArgumentParser(
-        prog=f"{Path(sys.argv[0]).name} --case {args.case}",
-        description=f"Plot case: {args.case}",
-    )
-    case_module.add_arguments(case_parser)
-    case_args = case_parser.parse_args(remaining)
-
-    case_module.run(case_args, ROOT_DIR, BUILD_DIR)
-    return 0
 
 
 if __name__ == "__main__":

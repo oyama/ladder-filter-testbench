@@ -16,38 +16,49 @@ import pandas as pd
 import scipy.io.wavfile
 
 # ── Audio parameters ──────────────────────────────────────────────────────────
-FREQ_HZ      = 65.41   # C2 sawtooth
-CUTOFF_HZ    = 1000.0
-RESONANCE_K  = 0.0
-N_AMPS       = 5       # amplitude steps (linear, 0.001–0.390 V)
-SEGMENT_S  = 1.0     # each amplitude level plays for this long
-SILENCE_S  = 0.5     # silence between segments
-FADE_S     = 0.005   # 5 ms cosine fade suppresses boundary clicks; short enough (<0.1 dB on H1) to keep steady-state character intact
-TARGET_H1  = 0.2     # normalisation target for H1 amplitude (fraction of full scale)
-MAX_OUTPUT_PEAK = 0.98   # global safety margin against clipping
+FREQ_HZ = 65.41  # C2 sawtooth
+CUTOFF_HZ = 1000.0
+RESONANCE_K = 0.0
+N_AMPS = 5  # amplitude steps (linear, 0.001–0.390 V)
+SEGMENT_S = 1.0  # each amplitude level plays for this long
+SILENCE_S = 0.5  # silence between segments
+FADE_S = 0.005  # 5 ms cosine fade suppresses boundary clicks; short enough (<0.1 dB on H1) to keep steady-state character intact
+TARGET_H1 = 0.2  # normalisation target for H1 amplitude (fraction of full scale)
+MAX_OUTPUT_PEAK = 0.98  # global safety margin against clipping
 
 # Record enough cycles to fill SEGMENT_S without any tiling (+ a few extra for safety).
-_RECORD_CYCLES = math.ceil(SEGMENT_S * FREQ_HZ) + 4   # 70 cycles ≈ 1.071 s
+_RECORD_CYCLES = math.ceil(SEGMENT_S * FREQ_HZ) + 4  # 70 cycles ≈ 1.071 s
 _SHARED_INPUT_MARGIN_S = 0.25
 
 _TEENSY_MODELS = {"teensy"}
 
 
 def default_model_names():
-    return ["spice", "huovilainen2004", "dangelo2014", "daisy", "mystran2012"]
+    return [
+        "spice",
+        "huovilainen2004",
+        "dangelo2014",
+        "zavalishin2012",
+        "zavalishin2012_atan",
+        "zavalishin2012_softclip",
+        "zavalishin2012_boundary_in_fb",
+        "zavalishin2012_boundary_in",
+    ]
 
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 
+
 def _csv_path(model_name, build_dir):
-    return build_dir / "audio" / f"{model_name}.csv"
+    return build_dir / "audio" / "nonlinear_drive_sweep" / f"{model_name}.csv"
 
 
 def _wav_path(model_name, build_dir):
-    return build_dir / "audio" / f"{model_name}.wav"
+    return build_dir / "audio" / "nonlinear_drive_sweep" / f"{model_name}.wav"
 
 
 # ── CSV generation ────────────────────────────────────────────────────────────
+
 
 def _generate_csv(model_name, csv_path, root_dir, sampling_rate=None):
     fs = _resolve_sampling_rate(model_name, sampling_rate)
@@ -55,7 +66,11 @@ def _generate_csv(model_name, csv_path, root_dir, sampling_rate=None):
 
 
 def _resolve_sampling_rate(model_name, sampling_rate):
-    return sampling_rate if sampling_rate is not None else (44100 if model_name in _TEENSY_MODELS else 48000)
+    return (
+        sampling_rate
+        if sampling_rate is not None
+        else (44100 if model_name in _TEENSY_MODELS else 96000)
+    )
 
 
 def _shared_input_dir(build_dir):
@@ -68,10 +83,12 @@ def _make_shared_input_signal(fs, amp):
     phase = np.mod(FREQ_HZ * (n / float(fs)), 1.0)
     signal = amp * (2.0 * phase - 1.0)
     time_s = n / float(fs)
-    return pd.DataFrame({
-        "time_s": time_s,
-        "input_v": signal,
-    })
+    return pd.DataFrame(
+        {
+            "time_s": time_s,
+            "input_v": signal,
+        }
+    )
 
 
 def _write_shared_input_csv(path, fs, amp):
@@ -83,20 +100,31 @@ def _combine_step_csvs(step_csv_paths, output_csv):
     frames = [pd.read_csv(path) for path in step_csv_paths]
     pd.concat(frames, ignore_index=True).to_csv(output_csv, index=False)
 
-def _generate_csv_cpp(model_name, csv_path, root_dir, sampling_rate=None, input_csv=None, input_amp=None):
+
+def _generate_csv_cpp(
+    model_name, csv_path, root_dir, sampling_rate=None, input_csv=None, input_amp=None
+):
     binary = root_dir / "build" / "testbench"
     fs = _resolve_sampling_rate(model_name, sampling_rate)
     cmd = [
         str(binary),
-        "--case", "nonlinear_drive_sweep",
-        "--models", model_name,
-        "--freq", str(FREQ_HZ),
-        "--cutoff", str(CUTOFF_HZ),
-        "--resonance-k", str(RESONANCE_K),
-        "--n-amps", str(N_AMPS),
-        "--record-cycles", str(_RECORD_CYCLES),
-        "--sampling-rate", str(fs),
-        "--output", str(csv_path),
+        "nonlinear_drive_sweep",
+        "--models",
+        model_name,
+        "--input-freq",
+        str(FREQ_HZ),
+        "--cutoff",
+        str(CUTOFF_HZ),
+        "--resonance-k",
+        str(RESONANCE_K),
+        "--n-amps",
+        str(N_AMPS),
+        "--record-cycles",
+        str(_RECORD_CYCLES),
+        "--sampling-rate",
+        str(fs),
+        "--output",
+        str(csv_path),
     ]
     if input_csv is not None:
         cmd.extend(["--input-csv", str(input_csv), "--input-amp", str(input_amp)])
@@ -105,17 +133,27 @@ def _generate_csv_cpp(model_name, csv_path, root_dir, sampling_rate=None, input_
 
 def _generate_csv_spice(csv_path, root_dir, sampling_rate=None, input_csv=None, input_amp=None):
     import sys
+
     fs = _resolve_sampling_rate("spice", sampling_rate)
     cmd = [
-        sys.executable, "-m", "testbench.spice",
-        "--case", "nonlinear_drive_sweep",
-        "--output", str(csv_path),
-        "--input-freq",    str(FREQ_HZ),
-        "--cutoff-hz",     str(CUTOFF_HZ),
-        "--resonance-k",   str(RESONANCE_K),
-        "--n-amps",        str(N_AMPS),
-        "--record-cycles", str(_RECORD_CYCLES),
-        "--sampling-rate", str(fs),
+        sys.executable,
+        "-m",
+        "testbench.spice",
+        "nonlinear_drive_sweep",
+        "--output",
+        str(csv_path),
+        "--input-freq",
+        str(FREQ_HZ),
+        "--cutoff",
+        str(CUTOFF_HZ),
+        "--resonance-k",
+        str(RESONANCE_K),
+        "--n-amps",
+        str(N_AMPS),
+        "--record-cycles",
+        str(_RECORD_CYCLES),
+        "--sampling-rate",
+        str(fs),
     ]
     if input_csv is not None:
         cmd.extend(["--input-csv", str(input_csv), "--input-amp", str(input_amp)])
@@ -127,7 +165,7 @@ def _generate_csv_shared_input(model_name, csv_path, root_dir, fs):
     input_dir = _shared_input_dir(root_dir / "build")
     input_paths = []
     for step_index, amp in enumerate(amps):
-        input_path = input_dir / f"fs{fs:g}_step{step_index+1:02d}_a{amp:.6f}.csv"
+        input_path = input_dir / f"fs{fs:g}_step{step_index + 1:02d}_a{amp:.6f}.csv"
         if not input_path.exists():
             _write_shared_input_csv(input_path, fs, amp)
         input_paths.append((amp, input_path))
@@ -136,7 +174,7 @@ def _generate_csv_shared_input(model_name, csv_path, root_dir, fs):
         temp_dir = Path(temp_dir_str)
         step_csv_paths = []
         for step_index, (amp, input_path) in enumerate(input_paths):
-            step_csv = temp_dir / f"{model_name}_step{step_index+1:02d}.csv"
+            step_csv = temp_dir / f"{model_name}_step{step_index + 1:02d}.csv"
             if model_name == "spice":
                 _generate_csv_spice(
                     step_csv,
@@ -162,14 +200,15 @@ def _generate_csv_shared_input(model_name, csv_path, root_dir, fs):
 
 # ── WAV generation ────────────────────────────────────────────────────────────
 
+
 def _make_segment(signal, segment_samples, fade_samples):
     """Take a centered steady-state slice and apply cosine fade in/out."""
     start = max(0, (len(signal) - segment_samples) // 2)
-    seg = signal[start:start + segment_samples].copy()
+    seg = signal[start : start + segment_samples].copy()
     if fade_samples <= 0:
         return seg
     fade = 0.5 * (1.0 - np.cos(np.pi * np.linspace(0.0, 1.0, fade_samples, endpoint=False)))
-    seg[:fade_samples]  *= fade
+    seg[:fade_samples] *= fade
     seg[-fade_samples:] *= fade[::-1]
     return seg
 
@@ -215,8 +254,7 @@ def _compute_h1_step_gains(segment_set):
         step_gains.append(gain)
 
     max_peak = max(
-        float(np.max(np.abs(seg * g)))
-        for seg, g in zip(segment_set["segments"], step_gains)
+        float(np.max(np.abs(seg * g))) for seg, g in zip(segment_set["segments"], step_gains)
     )
     if max_peak > MAX_OUTPUT_PEAK:
         safety = MAX_OUTPUT_PEAK / max_peak
@@ -242,6 +280,7 @@ def _write_wav(wav_path, fs, silence_samples, segments, step_gains):
 
 # ── Public entry point ────────────────────────────────────────────────────────
 
+
 def generate(model_name, build_dir, root_dir, force=False, sampling_rate=None):
     csv_path = _csv_path(model_name, build_dir)
     wav_path = _wav_path(model_name, build_dir)
@@ -266,14 +305,12 @@ def generate(model_name, build_dir, root_dir, force=False, sampling_rate=None):
 
 def generate_many(model_names, build_dir, root_dir, force=False, sampling_rate=None):
     resolved_rates = {
-        model_name: _resolve_sampling_rate(model_name, sampling_rate)
-        for model_name in model_names
+        model_name: _resolve_sampling_rate(model_name, sampling_rate) for model_name in model_names
     }
     unique_rates = sorted(set(resolved_rates.values()))
     if len(unique_rates) != 1:
         raise ValueError(
-            "shared-input audio generation requires a common sampling rate; "
-            f"got {resolved_rates}"
+            f"shared-input audio generation requires a common sampling rate; got {resolved_rates}"
         )
 
     csv_paths = {}
@@ -289,9 +326,7 @@ def generate_many(model_names, build_dir, root_dir, force=False, sampling_rate=N
             _generate_csv(model_name, csv_path, root_dir, sampling_rate=resolved_rates[model_name])
 
     pending = [
-        model_name
-        for model_name in model_names
-        if not wav_paths[model_name].exists() or force
+        model_name for model_name in model_names if not wav_paths[model_name].exists() or force
     ]
     if not pending:
         for model_name in model_names:

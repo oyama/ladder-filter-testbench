@@ -7,52 +7,42 @@ magnitude (dB) vs. output frequency on a log scale.
 
 from pathlib import Path
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
 import scipy.signal as sig_mod
 
 from testbench.plot import (
-    add_figure_label_argument,
+    HARMONIC_COLORS,
     apply_plot_style,
-    compose_caption,
-    draw_caption,
-    draw_multi_panel_caption,
-    format_model_labels,
+    default_case_input_paths,
+    default_case_output_path,
     get_model_style,
     harmonic_linestyle,
     multi_panel_figsize,
+    paper_layout,
+)
+# ESS parameters — imported from the SPICE script that generates the data
+from testbench.spice.case_nonlinear_harmonic_spectra import (
+    DURATION as _DURATION,
+    F_END as _F_END,
+    F_START as _F_START,
+    FS as _FS,
 )
 
 
-apply_plot_style()
-mpl.rcParams.update(
-    {
-        "axes.titlesize": 10,
-        "axes.labelsize": 10,
-        "xtick.labelsize": 8,
-        "ytick.labelsize": 8,
-        "legend.fontsize": 7,
-        "lines.linewidth": 0.8,
-    }
-)
+REPORT_DESCRIPTION = "H2-H9 per-harmonic RMSE vs SPICE (linear level, H1-normalized)"
 
-# ── ESS parameters (must match testbench/spice and src/tests) ─────────────────
-_FS         = 48000.0 * 8  # 384 kHz
-_DURATION   = 2.0
-_F_START    = 20.0
-_F_END      = 100000.0
-_N_HARM     = 10
-_WINDOW_SZ  = 32768
-_DB_FLOOR   = -90.0
+_CASE_NAME = "nonlinear_harmonic_spectra"
+_FIGURE_NUM = 6
 
-_CMAP = plt.cm.tab10
-_HARMONIC_COLORS = [_CMAP(i // 2) for i in range(10)]   # H2..H10 → paired colours
+_N_HARM = 10
+_WINDOW_SZ = 32768
+_DB_FLOOR = -90.0
 
 
 def add_arguments(parser):
-    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -81,7 +71,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "results" / "nonlinear_harmonic_spectra" / "spice.csv"]
+    return default_case_input_paths(build_dir, _CASE_NAME)
 
 
 def default_model_names():
@@ -89,41 +79,57 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "nonlinear_harmonic_spectra" / "Figure_6.png"
+    return default_case_output_path(build_dir, _CASE_NAME, _FIGURE_NUM)
 
 
 # ── ESS / inverse filter ──────────────────────────────────────────────────────
 
+
 def _make_ess(duration, f0, f1, fs):
-    N   = int(duration * fs)
-    t   = np.arange(N) / fs
-    L   = duration / np.log(f1 / f0)
+    N = int(duration * fs)
+    t = np.arange(N) / fs
+    L = duration / np.log(f1 / f0)
     phi = 2.0 * np.pi * f0 * L * (np.exp(t / L) - 1.0)
     return np.sin(phi), L
 
 
 def _make_inverse_filter(ess, L, fs):
-    N     = len(ess)
+    N = len(ess)
     t_rev = np.arange(N) / fs
-    inv   = ess[::-1] * np.exp(-t_rev / L)
-    inv  /= np.max(np.abs(inv))
+    inv = ess[::-1] * np.exp(-t_rev / L)
+    inv /= np.max(np.abs(inv))
     return inv
 
 
 # ── Harmonic extraction ───────────────────────────────────────────────────────
 
+
 def _extract_harmonics(output_sig, fs, duration, f0, f1, n_harmonics, window_size):
-    """Farina (2000) deconvolution — returns dict {n: (freq_hz_array, mag_db_array)}."""
-    ess, L   = _make_ess(duration, f0, f1, fs)
-    inv      = _make_inverse_filter(ess, L, fs)
-    ir_full  = sig_mod.fftconvolve(output_sig, inv, mode="full")
+    """Farina (2000) ESS deconvolution.  Returns {n: (freq_hz_array, mag_db_array)}.
+
+    Convolves output_sig with the time-reversed, amplitude-decayed inverse
+    filter to obtain a full IR.  Harmonic IR segments are then located using
+    the theoretical time offsets (H_n sits L*ln(n) seconds before H1), windowed
+    with an asymmetric Tukey-like window (short flat section on the left,
+    raised-cosine taper on both edges), and FFT'd.  Each harmonic n is mapped
+    to its output-frequency axis (f_in * n) and normalised so that the H1 peak
+    equals 0 dB.
+
+    The asymmetric window respects the physics of each harmonic IR: sharp
+    attack on the left and a long filter ring-down decaying to the right.
+    Window boundaries are chosen conservatively to avoid bleeding from the
+    neighbouring harmonic.
+    """
+    ess, L = _make_ess(duration, f0, f1, fs)
+    inv = _make_inverse_filter(ess, L, fs)
+    ir_full = sig_mod.fftconvolve(output_sig, inv, mode="full")
 
     # H1 theoretical peak position
-    n_out    = len(output_sig)
-    theory   = n_out - 1
-    half_s   = int(0.5 * fs)
-    s_h      = max(0, theory - half_s)
-    e_h      = min(len(ir_full), theory + half_s)
+    n_out = len(output_sig)
+    theory = n_out - 1
+    half_s = int(0.5 * fs)
+    s_h = max(0, theory - half_s)
+    e_h = min(len(ir_full), theory + half_s)
     peak_idx = s_h + int(np.argmax(np.abs(ir_full[s_h:e_h])))
 
     # Harmonic peak positions: H_n is L*ln(n) seconds before H1
@@ -133,13 +139,13 @@ def _extract_harmonics(output_sig, fs, duration, f0, f1, n_harmonics, window_siz
         peak_pos[n] = peak_idx - int(dt_n * fs)
 
     # H1 boundary (midpoint between H1 and H2, used to limit H2 right edge)
-    dt_h2       = L * np.log(2)
-    h2_pos      = peak_idx - int(dt_h2 * fs)
+    dt_h2 = L * np.log(2)
+    h2_pos = peak_idx - int(dt_h2 * fs)
     h1_boundary = (peak_idx + h2_pos) // 2
 
     # Common input-frequency grid (up to f1/n_harmonics)
     f_in_max = f1 / n_harmonics
-    f_in     = np.logspace(np.log10(f0), np.log10(f_in_max), 600)
+    f_in = np.logspace(np.log10(f0), np.log10(f_in_max), 600)
 
     results = {}
 
@@ -179,7 +185,7 @@ def _extract_harmonics(output_sig, fs, duration, f0, f1, n_harmonics, window_siz
         if win_len < 256:
             continue
 
-        ir_seg      = ir_full[s:e]
+        ir_seg = ir_full[s:e]
         peak_in_seg = p - s
 
         # Asymmetric Tukey-like window: raised-cosine tapers at both edges,
@@ -187,24 +193,22 @@ def _extract_harmonics(output_sig, fs, duration, f0, f1, n_harmonics, window_siz
         win = np.ones(win_len)
         n_left = min(256, peak_in_seg)
         if n_left > 1:
-            win[:n_left] = 0.5 * (1.0 - np.cos(
-                np.pi * np.arange(n_left) / n_left))
+            win[:n_left] = 0.5 * (1.0 - np.cos(np.pi * np.arange(n_left) / n_left))
         n_right = max(int(win_len * 0.10), 256)
         n_right = min(n_right, win_len - peak_in_seg)
         if n_right > 1:
             ts = win_len - n_right
-            win[ts:] = 0.5 * (1.0 + np.cos(
-                np.pi * np.arange(n_right) / n_right))
+            win[ts:] = 0.5 * (1.0 + np.cos(np.pi * np.arange(n_right) / n_right))
 
-        nfft   = max(win_len * 4, window_size * 4)
-        spec   = np.fft.rfft(ir_seg * win, n=nfft)
+        nfft = max(win_len * 4, window_size * 4)
+        spec = np.fft.rfft(ir_seg * win, n=nfft)
         f_axis = np.fft.rfftfreq(nfft, 1.0 / fs)
-        mag    = np.abs(spec)
+        mag = np.abs(spec)
 
-        f_query    = f_in * n
-        valid      = f_query <= f_axis[-1]
+        f_query = f_in * n
+        valid = f_query <= f_axis[-1]
         mag_interp = np.interp(f_query, f_axis, mag)
-        mag_db     = 20.0 * np.log10(mag_interp + 1e-30)
+        mag_db = 20.0 * np.log10(mag_interp + 1e-30)
         mag_db[~valid] = np.nan
 
         results[n] = (f_in * n, mag_db)
@@ -212,9 +216,9 @@ def _extract_harmonics(output_sig, fs, duration, f0, f1, n_harmonics, window_siz
     # Normalize so H1 peak = 0 dB
     if 1 in results:
         _, h1_db = results[1]
-        finite   = np.isfinite(h1_db)
+        finite = np.isfinite(h1_db)
         if np.any(finite):
-            ref     = np.nanmax(h1_db[finite])
+            ref = np.nanmax(h1_db[finite])
             results = {n: (f, m - ref) for n, (f, m) in results.items()}
 
     return results
@@ -222,14 +226,17 @@ def _extract_harmonics(output_sig, fs, duration, f0, f1, n_harmonics, window_siz
 
 # ── Metrics ───────────────────────────────────────────────────────────────────
 
-def compute_metrics(dfs):
-    """Return per-harmonic RMSE of H2–H10 magnitude vs SPICE (dB).
+
+def compute_metrics(dfs, reference_model="spice"):
+    """Return per-harmonic RMSE of H2–H9 magnitude vs reference in linear H1-normalized units.
 
     Uses Farina (2000) deconvolution on each model's output_v, then compares
     each harmonic at the intersection of its valid (finite) frequency ranges.
-    Reports one RMSE value per harmonic order.  Returns {} when SPICE is absent.
+    The spectra are plotted in dB, but the summary metric converts those
+    H1-normalized levels back to linear amplitude so weak harmonics contribute
+    proportionally less to the RMSE. Returns {} when the reference is absent.
     """
-    if "spice" not in dfs:
+    if reference_model not in dfs:
         return {}
 
     def _get_spectra(df):
@@ -238,13 +245,13 @@ def compute_metrics(dfs):
         output_v = df["output_v"].to_numpy(dtype=np.float64)
         return _extract_harmonics(output_v, fs, _DURATION, _F_START, f_end, _N_HARM, _WINDOW_SZ)
 
-    spice_spectra = _get_spectra(dfs["spice"])
+    spice_spectra = _get_spectra(dfs[reference_model])
     if not spice_spectra:
         return {}
 
     results = {}
     for model_name, df in dfs.items():
-        if model_name == "spice":
+        if model_name == reference_model:
             continue
         model_spectra = _get_spectra(df)
         row = {}
@@ -264,14 +271,17 @@ def compute_metrics(dfs):
             f_grid = np.logspace(np.log10(f_lo), np.log10(f_hi), 100)
             s_interp = np.interp(f_grid, sf[s_valid], sm[s_valid])
             m_interp = np.interp(f_grid, mf[m_valid], mm[m_valid])
-            err = m_interp - s_interp
-            row[f"H{n} RMSE (dB)"] = float(np.sqrt(np.mean(err ** 2)))
+            s_linear = 10.0 ** (s_interp / 20.0)
+            m_linear = 10.0 ** (m_interp / 20.0)
+            err = m_linear - s_linear
+            row[f"H{n} RMSE (lin, H1=1)"] = float(np.sqrt(np.mean(err**2)))
         if row:
             results[model_name] = row
     return results
 
 
 # ── Plotting ───────────────────────────────────────────────────────────────────
+
 
 def _plot_spectra(ax, spectra, n_harmonics):
     """Draw H1..N on `ax`."""
@@ -287,21 +297,25 @@ def _plot_spectra(ax, spectra, n_harmonics):
             color = "0.35"
             ls = "solid"
         else:
-            color = _HARMONIC_COLORS[n - 2]
+            color = HARMONIC_COLORS[n - 2]
             ls = harmonic_linestyle(n)
 
-        lw    = 0.8
+        lw = 0.5
         alpha = 1.0 if n == 1 else 0.9
 
         ax.semilogx(
-            freqs[valid], mag_db[valid],
-            linestyle=ls, color=color,
-            linewidth=lw, alpha=alpha,
+            freqs[valid],
+            mag_db[valid],
+            linestyle=ls,
+            color=color,
+            linewidth=lw,
+            alpha=alpha,
             label=f"H{n}",
         )
 
 
 def run(args, root_dir, build_dir):
+    apply_plot_style(paper=True)
     import math
 
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
@@ -313,21 +327,25 @@ def run(args, root_dir, build_dir):
     output_file = args.output if args.output is not None else default_output_path(build_dir)
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
-    n      = len(model_names)
+    n = len(model_names)
     n_cols = 2
     n_rows = math.ceil(n / n_cols)
 
     fig, axes_2d = plt.subplots(
-        n_rows, n_cols,
-        figsize=multi_panel_figsize(n_rows, n_cols),
-        dpi=200,
+        n_rows,
+        n_cols,
+        figsize=multi_panel_figsize(n_rows, n_cols, paper=True, panel_height=1.0),
+        dpi=400,
         squeeze=False,
     )
     axes_flat = axes_2d.flatten()
 
-    # Hide unused cells (when n is odd)
-    for idx in range(n, n_rows * n_cols):
-        axes_flat[idx].set_visible(False)
+    legend_ax = None
+    if n % n_cols != 0:
+        legend_ax = axes_flat[n]
+        legend_ax.set_axis_off()
+        for idx in range(n + 1, n_rows * n_cols):
+            axes_flat[idx].set_visible(False)
 
     dfs = {}
     for input_file, model_name in zip(input_files, model_names):
@@ -339,13 +357,11 @@ def run(args, root_dir, build_dir):
         # Read ESS parameters from CSV metadata if available, else use defaults.
         # Cap f_end at 45 % of Nyquist to match the C++ write_csv capping logic,
         # so the inverse filter matches the ESS actually recorded in the CSV.
-        fs       = float(df["sampling_rate"].iloc[0]) if "sampling_rate" in df.columns else _FS
-        f_end    = min(_F_END, fs * 0.45)
+        fs = float(df["sampling_rate"].iloc[0]) if "sampling_rate" in df.columns else _FS
+        f_end = min(_F_END, fs * 0.45)
         output_v = df["output_v"].to_numpy(dtype=np.float64)
 
-        spectra = _extract_harmonics(
-            output_v, fs, _DURATION, _F_START, f_end, _N_HARM, _WINDOW_SZ
-        )
+        spectra = _extract_harmonics(output_v, fs, _DURATION, _F_START, f_end, _N_HARM, _WINDOW_SZ)
 
         style = get_model_style(model_name)
         _plot_spectra(ax, spectra, _N_HARM)
@@ -353,14 +369,18 @@ def run(args, root_dir, build_dir):
         ax.set_title(style["label"])
         ax.set_xlim(100, 10000)
         ax.set_ylim(_DB_FLOOR + 5, 5)
-        ax.set_ylabel("Magnitude (dB)")
         ax.set_xticks([100, 1000, 10000])
-        ax.set_xticklabels(["100", "1000", "10000"])
-        if model_name == "spice":
-            ax.legend(loc="upper right", ncol=5, fontsize=8)
+        ax.set_xticklabels(["100", "1k", "10k"])
         ax.grid(True, which="both")
 
-    # Set x-label on the bottom visible subplot of each column
+    for idx, ax in enumerate(axes_flat[:n]):
+        row = idx // n_cols
+        col = idx % n_cols
+        ax.set_xlabel("")
+        ax.set_ylabel("")
+        ax.tick_params(labelbottom=True, labelleft=True)
+        if col == 0:
+            ax.set_ylabel("Magnitude (dB)", labelpad=2)
     for col in range(n_cols):
         for row in range(n_rows - 1, -1, -1):
             idx = row * n_cols + col
@@ -368,29 +388,57 @@ def run(args, root_dir, build_dir):
                 axes_2d[row][col].set_xlabel("Frequency (Hz)")
                 break
 
-    first_df = next(iter(dfs.values()))
-    caption = "" if args.no_caption else compose_caption(
-        args.figure_label,
-        "Fig. 6.",
-        "Nonlinear harmonic structure versus output frequency relative to the "
-        "reference ladder filter circuit simulated in SPICE, "
-        f"comparing {format_model_labels(model_names)}. Measured with a "
-        "logarithmic sine-sweep input to show how the distribution of H2-H9 "
-        "changes across harmonic order and output frequency at cut-off "
-        f"{float(first_df['cutoff_hz'].iloc[0]):.0f} Hz, resonance k = "
-        f"{float(first_df['resonance_k'].iloc[0]):.4g}, input amplitude "
-        f"{float(first_df['input_amp'].iloc[0]):.4g} V, and sampling rate "
-        f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
-    )
+    handles = [
+        Line2D(
+            [0],
+            [0],
+            color=("0.35" if h == 1 else HARMONIC_COLORS[h - 2]),
+            linestyle=("solid" if h == 1 else harmonic_linestyle(h)),
+            linewidth=0.5,
+            label=f"H{h}",
+        )
+        for h in range(1, _N_HARM + 1)
+    ]
+    if legend_ax is not None:
+        legend_ax.legend(
+            handles=handles,
+            loc="upper center",
+            ncol=4,
+            frameon=False,
+            handlelength=1.5,
+            columnspacing=0.6,
+            handletextpad=0.4,
+        )
 
-    draw_multi_panel_caption(fig, caption, width=120)
-    fig.subplots_adjust(hspace=0.32, wspace=0.20)
-    fig.savefig(output_file, dpi=200, bbox_inches="tight")
+    paper_layout(fig, h_pad=0.3, w_pad=0.2)
+    fig.subplots_adjust(wspace=0.15, right=0.97)
+    if legend_ax is None:
+        fig.legend(
+            handles=handles,
+            loc="upper center",
+            ncol=_N_HARM,
+            frameon=False,
+            handlelength=1.5,
+            columnspacing=0.5,
+            handletextpad=0.3,
+            bbox_to_anchor=(0.5, 1.0),
+        )
+        fig.subplots_adjust(top=0.88)
+    fig.savefig(output_file, dpi=400)
     print(f"wrote: {output_file}")
 
-    from testbench.plot import print_metrics
-    print_metrics("nonlinear_harmonic_spectra", "H2–H9 magnitude deviation vs SPICE",
-                  compute_metrics(dfs))
+    from testbench.plot import (
+        prepend_metric_summary,
+        print_metrics,
+        summarize_harmonic_metrics_percent,
+    )
+
+    metrics = prepend_metric_summary(
+        compute_metrics(dfs),
+        "Table Spectra (% H1)",
+        summarize_harmonic_metrics_percent,
+    )
+    print_metrics("nonlinear_harmonic_spectra", "H2–H9 magnitude deviation vs SPICE", metrics)
 
     if args.show:
         plt.show()

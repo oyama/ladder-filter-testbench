@@ -6,28 +6,27 @@ peak of the ESS-derived response.
 
 from pathlib import Path
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 from testbench.plot import (
     DB_3,
-    add_figure_label_argument,
     apply_plot_style,
-    compose_caption,
-    draw_single_panel_caption,
-    format_model_labels,
-    get_ordered_model_styles,
+    default_case_input_paths,
+    default_case_output_path,
+    get_model_style,
 )
-from testbench.plot.case_linear_frequency_response import compute_frequency_response
+from testbench.plot.linear_analysis import compute_cutoff_summary_data, linear_ticks_in_range
 
 
-apply_plot_style()
+REPORT_DESCRIPTION = "Measured cut-off frequency deviation vs SPICE (cents)"
+
+_CASE_NAME = "linear_cutoff_accuracy"
+_FIGURE_NUM = 2
 
 
 def add_arguments(parser):
-    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -56,7 +55,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "results" / "linear_cutoff_accuracy" / "spice.csv"]
+    return default_case_input_paths(build_dir, _CASE_NAME)
 
 
 def default_model_names():
@@ -64,7 +63,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "linear_cutoff_accuracy" / "Figure_2.png"
+    return default_case_output_path(build_dir, _CASE_NAME, _FIGURE_NUM)
 
 
 def measure_cutoff_frequency(freqs, mag_db):
@@ -86,60 +85,38 @@ def measure_cutoff_frequency(freqs, mag_db):
 
 
 def compute_peak_data(df):
-    cutoff_values = sorted(df["cutoff_hz"].unique())
-    nominal_fcs = []
-    measured_cutoffs = []
-    for cutoff_hz in cutoff_values:
-        group = df[df["cutoff_hz"] == cutoff_hz].sort_values("time_s")
-        sampling_rate = float(group["sampling_rate"].iloc[0])
-        input_v = group["input_v"].to_numpy()
-        output_v = group["output_v"].to_numpy()
-        freqs, mag_db = compute_frequency_response(input_v, output_v, sampling_rate)
-        measured_cutoff = measure_cutoff_frequency(freqs, mag_db)
-        if np.isnan(measured_cutoff):
-            continue
-        measured_cutoffs.append(measured_cutoff)
-        nominal_fcs.append(cutoff_hz)
-    return np.array(nominal_fcs), np.array(measured_cutoffs)
+    return compute_cutoff_summary_data(df, measure_cutoff_frequency)
 
 
-def compute_metrics(dfs):
-    """Return per-model RMSE and max error of measured cut-off vs SPICE (cents)."""
-    if "spice" not in dfs:
+def compute_metrics(dfs, reference_model="spice"):
+    """Return per-model RMSE and max error of measured cut-off vs reference (cents)."""
+    if reference_model not in dfs:
         return {}
-    spice_fcs, spice_measured = compute_peak_data(dfs["spice"])
+    spice_fcs, spice_measured = compute_peak_data(dfs[reference_model])
     if len(spice_fcs) == 0:
         return {}
     results = {}
     for model_name, df in dfs.items():
-        if model_name == "spice":
+        if model_name == reference_model:
             continue
         model_fcs, model_measured = compute_peak_data(df)
         if len(model_fcs) == 0:
             continue
-        common = np.intersect1d(np.round(spice_fcs).astype(int),
-                                np.round(model_fcs).astype(int))
+        common = np.intersect1d(np.round(spice_fcs).astype(int), np.round(model_fcs).astype(int))
         if len(common) == 0:
             continue
         s_vals = spice_measured[np.isin(np.round(spice_fcs).astype(int), common)]
         m_vals = model_measured[np.isin(np.round(model_fcs).astype(int), common)]
         diff_cents = 1200.0 * np.log2(m_vals / s_vals)
         results[model_name] = {
-            "RMSE (cents)": float(np.sqrt(np.mean(diff_cents ** 2))),
+            "RMSE (cents)": float(np.sqrt(np.mean(diff_cents**2))),
             "max |err| (cents)": float(np.max(np.abs(diff_cents))),
         }
     return results
 
 
-def _linear_ticks_in_range(lower, upper, step=1000):
-    start = int(np.ceil(lower / step) * step)
-    ticks = list(range(start, int(upper) + 1, step))
-    if lower <= 0 <= upper and 0 not in ticks:
-        ticks = [0] + ticks
-    return ticks if len(ticks) >= 2 else [lower, upper]
-
-
 def run(args, root_dir, build_dir):
+    apply_plot_style(paper=True)
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
     model_names = args.model if args.model is not None else default_model_names()
 
@@ -149,7 +126,7 @@ def run(args, root_dir, build_dir):
     output_file = args.output if args.output is not None else default_output_path(build_dir)
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
-    fig, ax = plt.subplots(figsize=(8, 5), dpi=200)
+    fig, ax = plt.subplots(figsize=(3.5, 2.2), dpi=400)
     ax.set_aspect("equal")
     x_values = []
     y_values = []
@@ -158,15 +135,13 @@ def run(args, root_dir, build_dir):
     for input_file, model_name in zip(input_files, model_names):
         dfs[model_name] = pd.read_csv(input_file)
 
-    ordered_styles = get_ordered_model_styles(model_names)
-
     for model_name in model_names:
         df = dfs[model_name]
         nominal_fcs, peak_freqs = compute_peak_data(df)
         x_values.append(nominal_fcs)
         y_values.append(peak_freqs)
 
-        style = ordered_styles[model_name]
+        style = get_model_style(model_name)
         ax.plot(
             nominal_fcs,
             peak_freqs,
@@ -176,17 +151,11 @@ def run(args, root_dir, build_dir):
             label=style["label"],
         )
 
-    x_all = np.concatenate(x_values)
-    axis_min = min(float(np.min(x_all)), 20.0)
     axis_max = 4000.0
-    y_all = np.concatenate(y_values)
-    y_min = min(float(np.min(y_all)), axis_min)
-    y_max = min(float(np.max(y_all) * 1.05), axis_max)
-
-    xticks = _linear_ticks_in_range(0.0, axis_max)
+    xticks = linear_ticks_in_range(0.0, axis_max)
     ax.set_xticks(xticks)
     ax.set_xticklabels([str(x) for x in xticks])
-    yticks = _linear_ticks_in_range(0.0, axis_max)
+    yticks = linear_ticks_in_range(0.0, axis_max)
     ax.set_yticks(yticks)
     ax.set_yticklabels([str(x) for x in yticks])
 
@@ -197,28 +166,17 @@ def run(args, root_dir, build_dir):
     ax.grid(True, which="both")
     ax.legend()
 
-    first_df = next(iter(dfs.values()))
-    caption = compose_caption(
-        args.figure_label,
-        "Fig. 2.",
-        "Cut-off tuning accuracy relative to the reference ladder filter "
-        "circuit simulated in SPICE, "
-        f"comparing {format_model_labels(model_names)}. This plot shows how "
-        "accurately the realised cut-off follows the natural cut-off "
-        "parameter, with the measured cut-off taken as the upper half-power "
-        "crossing of the response to a 1-s logarithmically swept sine signal "
-        f"of fixed amplitude {float(first_df['input_amp'].iloc[0]):.4g} V from 10 Hz to 20 kHz, relative to the resonance peak at resonance k = "
-        f"{float(first_df['resonance_k'].iloc[0]):.4g} and sampling rate "
-        f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
-    )
-
-    draw_single_panel_caption(fig, caption)
-    fig.savefig(output_file, dpi=200)
-    print(f'wrote: {output_file}')
+    fig.tight_layout(pad=0.4)
+    fig.savefig(output_file, dpi=400)
+    print(f"wrote: {output_file}")
 
     from testbench.plot import print_metrics
-    print_metrics("linear_cutoff_accuracy", "measured cut-off deviation vs SPICE (cents)",
-                  compute_metrics(dfs))
+
+    print_metrics(
+        "linear_cutoff_accuracy",
+        "measured cut-off deviation vs SPICE (cents)",
+        compute_metrics(dfs),
+    )
 
     if args.show:
         plt.show()

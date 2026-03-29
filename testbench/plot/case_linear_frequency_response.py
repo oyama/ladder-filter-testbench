@@ -9,26 +9,28 @@ The magnitude |H(f)| is plotted in dB with 1/6-octave smoothing.
 
 from pathlib import Path
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 from testbench.plot import (
-    add_figure_label_argument,
     apply_plot_style,
-    compose_caption,
-    draw_single_panel_caption,
-    format_model_labels,
-    get_ordered_model_styles,
+    default_case_input_paths,
+    default_case_output_path,
+    get_model_style,
+    paper_layout,
 )
 
 
-apply_plot_style()
+REPORT_DESCRIPTION = (
+    "Magnitude bias and shape deviation vs SPICE (passband + transition band, -40 dB threshold)"
+)
+
+_CASE_NAME = "linear_frequency_response"
+_FIGURE_NUM = 1
 
 
 def add_arguments(parser):
-    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -58,7 +60,7 @@ def add_arguments(parser):
     parser.add_argument(
         "--y-max",
         type=float,
-        default=10.0,
+        default=5.0,
         help="y-axis maximum in dB",
     )
     parser.add_argument(
@@ -69,7 +71,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "results" / "linear_frequency_response" / "spice.csv"]
+    return default_case_input_paths(build_dir, _CASE_NAME)
 
 
 def default_model_names():
@@ -77,7 +79,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "linear_frequency_response" / "Figure_1.png"
+    return default_case_output_path(build_dir, _CASE_NAME, _FIGURE_NUM)
 
 
 def _n_fft(n_signal):
@@ -142,12 +144,12 @@ def compute_frequency_response(input_v, output_v, sampling_rate):
     return compute_frequency_response_impulse(input_v, output_v, sampling_rate)
 
 
-def compute_metrics(dfs):
-    """Return per-model magnitude deviation vs SPICE (dB)."""
-    if "spice" not in dfs:
+def compute_metrics(dfs, reference_model="spice"):
+    """Return per-model magnitude deviation vs reference (dB)."""
+    if reference_model not in dfs:
         return {}
     f_grid = np.logspace(np.log10(20.0), np.log10(20000.0), 500)
-    spice_df = dfs["spice"]
+    spice_df = dfs[reference_model]
     spice_curves = {}
     for cutoff_hz in sorted(spice_df["cutoff_hz"].unique()):
         g = spice_df[spice_df["cutoff_hz"] == cutoff_hz].sort_values("time_s")
@@ -157,7 +159,7 @@ def compute_metrics(dfs):
 
     results = {}
     for model_name, df in dfs.items():
-        if model_name == "spice":
+        if model_name == reference_model:
             continue
         errors = []
         for cutoff_hz, db_spice in spice_curves.items():
@@ -165,7 +167,9 @@ def compute_metrics(dfs):
             if g.empty:
                 continue
             sr = float(g["sampling_rate"].iloc[0])
-            f, db = compute_frequency_response(g["input_v"].to_numpy(), g["output_v"].to_numpy(), sr)
+            f, db = compute_frequency_response(
+                g["input_v"].to_numpy(), g["output_v"].to_numpy(), sr
+            )
             db_model = np.interp(f_grid, f, db)
             valid = db_spice >= (np.max(db_spice) - 40.0)
             errors.append((db_model - db_spice)[valid])
@@ -173,7 +177,7 @@ def compute_metrics(dfs):
             err = np.concatenate(errors)
             results[model_name] = {
                 "bias (dB)": float(np.mean(err)),
-                "std (dB)":  float(np.std(err)),
+                "std (dB)": float(np.std(err)),
             }
     return results
 
@@ -186,12 +190,10 @@ def plot_one_model(ax, df, style):
         group = df[df["cutoff_hz"] == cutoff_hz].sort_values("time_s")
 
         sampling_rate = float(group["sampling_rate"].iloc[0])
-        input_v  = group["input_v"].to_numpy()
+        input_v = group["input_v"].to_numpy()
         output_v = group["output_v"].to_numpy()
 
-        freqs, magnitude_db = compute_frequency_response(
-            input_v, output_v, sampling_rate
-        )
+        freqs, magnitude_db = compute_frequency_response(input_v, output_v, sampling_rate)
 
         label = style["label"] if first else None
         first = False
@@ -207,6 +209,7 @@ def plot_one_model(ax, df, style):
 
 
 def run(args, root_dir, build_dir):
+    apply_plot_style(paper=True)
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
     model_names = args.model if args.model is not None else default_model_names()
 
@@ -216,15 +219,15 @@ def run(args, root_dir, build_dir):
     output_file = args.output if args.output is not None else default_output_path(build_dir)
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
-    fig, ax = plt.subplots(figsize=(10, 5), dpi=200)
+    fig, ax = plt.subplots(figsize=(3.5, 1.8), dpi=400)
 
     dfs = {}
     for input_file, model_name in zip(input_files, model_names):
         dfs[model_name] = pd.read_csv(input_file)
 
-    ordered_styles = get_ordered_model_styles(model_names)
+    model_styles = {m: get_model_style(m) for m in model_names}
     for model_name in model_names:
-        plot_one_model(ax, dfs[model_name], ordered_styles[model_name])
+        plot_one_model(ax, dfs[model_name], model_styles[model_name])
 
     xticks = [30, 100, 300, 1000, 3000, 10000]
     ax.set_xticks(xticks)
@@ -233,32 +236,24 @@ def run(args, root_dir, build_dir):
     ax.set_xlim(10, 14000)
     ax.set_ylim(args.y_min, args.y_max)
     ax.set_xlabel("Frequency (Hz)")
-    ax.set_ylabel("Magnitude (dB)")
+    ax.set_ylabel("Magnitude (dB)", labelpad=2)
     ax.grid(True, which="both")
-    ax.legend()
+    ax.legend(frameon=True, framealpha=0.85, edgecolor="none", ncol=2)
 
-    first_df = next(iter(dfs.values()))
-    caption = compose_caption(
-        args.figure_label,
-        "Fig. 1.",
-        "Linear-region frequency response relative to the reference ladder "
-        "filter circuit simulated in SPICE, "
-        f"comparing {format_model_labels(model_names)}. This plot shows "
-        "passband shape, resonance emphasis, and high-frequency roll-off "
-        "over the 88-key grand-piano range, measured from a 1-s "
-        "logarithmically swept sine signal of fixed amplitude "
-        f"{float(first_df['input_amp'].iloc[0]):.4g} V from 10 Hz to 20 kHz at resonance k = "
-        f"{float(first_df['resonance_k'].iloc[0]):.4g} and sampling rate "
-        f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
-    )
-
-    draw_single_panel_caption(fig, caption)
-    fig.savefig(output_file, dpi=200)
+    paper_layout(fig)
+    fig.savefig(output_file, dpi=400)
     print(f"wrote: {output_file}")
 
-    from testbench.plot import print_metrics
-    print_metrics("linear_frequency_response", "magnitude deviation vs SPICE (20 Hz–20 kHz)",
-                  compute_metrics(dfs))
+    from testbench.plot import prepend_metric_summary, print_metrics, summarize_linear_metrics_db
+
+    metrics = prepend_metric_summary(
+        compute_metrics(dfs),
+        "Table Linear (dB)",
+        summarize_linear_metrics_db,
+    )
+    print_metrics(
+        "linear_frequency_response", "magnitude deviation vs SPICE (20 Hz–20 kHz)", metrics
+    )
 
     if args.show:
         plt.show()

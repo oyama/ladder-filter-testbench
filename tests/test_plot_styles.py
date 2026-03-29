@@ -6,7 +6,7 @@ from testbench.plot.styles import get_model_style
 
 def test_get_model_style_reuses_base_style_for_sampling_rate_variant():
     style = get_model_style("zavalishin2012@96000")
-    assert style["label"] == "Zavalishin 2012 @96000"
+    assert style["label"] == "1+4 stage tanh @96000"
 
 
 def test_print_metrics_includes_sampling_rate_variants(capsys):
@@ -21,6 +21,4 @@ def test_print_metrics_includes_sampling_rate_variants(capsys):
     out = capsys.readouterr().out
     assert "zavalishin2012" in out
     assert "zavalishin2012@96000" in out
-    assert out.index(
-        "zavalishin2012\n" if "zavalishin2012\n" in out else "zavalishin2012 "
-    ) < out.index("zavalishin2012@")
+    assert out.index("zavalishin2012\n" if "zavalishin2012\n" in out else "zavalishin2012 ") < out.index("zavalishin2012@")

@@ -1,7 +1,10 @@
-"""Tests for testbench/spice/__main__.py — replace_assignments."""
+"""Tests for testbench/spice/__main__.py."""
+
+from pathlib import Path
 
 import pytest
 
+from testbench.spice import __main__ as spice_main
 from testbench.spice.__main__ import replace_assignments
 
 
@@ -41,3 +44,97 @@ class TestReplaceAssignments:
         original = CIRCUIT
         replace_assignments(CIRCUIT, {"freq": "9999"}, {})
         assert CIRCUIT == original  # replace_assignments must not mutate the input
+
+
+def test_main_uses_job_progress_bar(monkeypatch, tmp_path):
+    events = []
+
+    class DummyColumn:
+        def __init__(self, *args, **kwargs):
+            pass
+
+    class DummyProgress:
+        def __init__(self, *args, **kwargs):
+            events.append(("init", len(args), kwargs.get("transient")))
+
+        def __enter__(self):
+            events.append(("enter",))
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            events.append(("exit",))
+
+        def add_task(self, description, total, current_job=""):
+            events.append(("add_task", description, total, current_job))
+            return 7
+
+        def update(self, task_id, advance=0, current_job=None):
+            events.append(("update", task_id, advance, current_job))
+
+    case_module = type("CaseModule", (), {})()
+    case_module.add_arguments = lambda parser: None
+    case_module.build_jobs = lambda args, root_dir, build_dir: [
+        {
+            "job_name": "job_a",
+            "circuit_file": tmp_path / "template.cir",
+            "generated_circuit_file": tmp_path / "job_a.generated.cir",
+            "wrdata_file": tmp_path / "job_a.wrdata.txt",
+        },
+        {
+            "job_name": "job_b",
+            "circuit_file": tmp_path / "template.cir",
+            "generated_circuit_file": tmp_path / "job_b.generated.cir",
+            "wrdata_file": tmp_path / "job_b.wrdata.txt",
+        },
+    ]
+    case_module.get_normalized_csv_path = lambda args, root_dir, build_dir: tmp_path / "out.csv"
+    case_module.normalize_rows = lambda job: [{"value": job["job_name"]}]
+    case_module.get_csv_fieldnames = lambda: ["value"]
+
+    template = tmp_path / "template.cir"
+    template.write_text(".param freq = 1000\n.control\nset steps = 100\n.endc\n", encoding="utf-8")
+
+    monkeypatch.setattr(
+        spice_main,
+        "parse_args",
+        lambda: (
+            type(
+                "Args",
+                (),
+                {
+                    "list": False,
+                    "case_name": "linear_frequency_response",
+                    "output": None,
+                    "append": False,
+                    "bjt_model": None,
+                },
+            )(),
+            [],
+        ),
+    )
+    monkeypatch.setattr(spice_main, "ensure_dirs", lambda bjt_model=None: None)
+    monkeypatch.setattr(spice_main, "load_case_module", lambda case_name: case_module)
+
+    def fake_run_ngspice(circuit_file):
+        wrdata_file = tmp_path / f"{Path(circuit_file).stem.removesuffix('.generated')}.wrdata.txt"
+        wrdata_file.write_text("0 0\n", encoding="utf-8")
+        return type("Result", (), {"returncode": 0, "stderr": ""})()
+
+    monkeypatch.setattr(spice_main, "run_ngspice", fake_run_ngspice)
+    monkeypatch.setattr(spice_main, "append_rows_to_csv", lambda csv_file, fieldnames, rows: None)
+    monkeypatch.setattr(spice_main, "Progress", DummyProgress)
+    monkeypatch.setattr(spice_main, "SpinnerColumn", DummyColumn)
+    monkeypatch.setattr(spice_main, "TextColumn", DummyColumn)
+    monkeypatch.setattr(spice_main, "BarColumn", DummyColumn)
+    monkeypatch.setattr(spice_main, "MofNCompleteColumn", DummyColumn)
+    monkeypatch.setattr(spice_main, "TimeElapsedColumn", DummyColumn)
+    monkeypatch.setattr(spice_main, "TimeRemainingColumn", DummyColumn)
+
+    rc = spice_main._main()
+
+    assert rc == 0
+    assert events[0] == ("init", 7, False)
+    assert ("add_task", "ngspice linear_frequency_response", 2, "") in events
+    assert ("update", 7, 0, "job_a") in events
+    assert ("update", 7, 0, "job_b") in events
+    assert events.count(("update", 7, 1, None)) == 2

@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""Assemble nonlinear_cutoff_sweep WAVs into one captioned MP4."""
+"""Shared assembly helpers for captioned audio-demo videos."""
 
 from __future__ import annotations
 
@@ -10,93 +9,76 @@ import subprocess
 import sys
 import tempfile
 import wave
+from dataclasses import dataclass
 from pathlib import Path
 
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
-AUDIO_DIR = ROOT_DIR / "build" / "audio" / "nonlinear_cutoff_sweep"
-DEFAULT_OUTPUT = ROOT_DIR / "build" / "audio" / "nonlinear_cutoff_sweep.mp4"
+ROOT_DIR = Path(__file__).resolve().parents[2]
 FONT_FILE = Path("/System/Library/Fonts/Helvetica.ttc")
-
-MODEL_ORDER = [
-    "spice",
-    "huovilainen2004",
-    "csound",
-    "faust",
-    "daisy",
-    "teensy",
-]
-
-MODEL_LABELS = {
-    "spice": "SPICE (reference)",
-    "huovilainen2004": "Huovilainen 2004",
-    "csound": "Csound (moogladder)",
-    "faust": "FAUST (ve.moogLadder)",
-    "daisy": "DaisySP (LadderFilter)",
-    "teensy": "Teensy (AudioFilterLadder)",
-}
-
-MODEL_STRUCTURE_LABELS = {
-    "spice": "Analog transistor ladder simulation",
-    "huovilainen2004": "Input + 4-stage saturation",
-    "csound": "Input + 4-stage saturation",
-    "faust": "Linear 4-pole ladder",
-    "daisy": "Single-stage saturation",
-    "teensy": "Single-stage saturation, int16 blocks",
-}
-
-FREQ_HZ = 130.813
-RESONANCE_K = 3.5
-CUTOFF_START_HZ = 20.0
-CUTOFF_END_HZ = 15000.0
-SWEEP_S = 4.0
-MODEL_GAP_S = 1.0
-LEAD_SILENCE_S = 1.0
-HEADER_DISPLAY_S = 0.7
-REFERENCES_S = 0.5
-TRAIL_SILENCE_S = 0.5
-REFERENCES_TEXT = "\n".join([
-    "References",
-    "",
-    "ngspice Simulator — ngspice.sourceforge.io",
-    "Huovilainen (DAFx-04, 2004) — Non-Linear Digital Implementation of the Moog Ladder Filter",
-    "Csound moogladder opcode — csound.com/docs/manual/moogladder.html",
-    "FAUST libraries — faustlibraries.grame.fr",
-    "DaisySP Library — github.com/electro-smith/DaisySP",
-    "Teensy Audio Library — github.com/PaulStoffregen/Audio",
-])
-_REFERENCES_MARKER = "__references__"
-CLOSING_S = 0.5
-CLOSING_TEXT = "Hear the sweep.\nWhich tracked best?"
-_CLOSING_MARKER = "__closing__"
+REFERENCES_TEXT = "\n".join(
+    [
+        "References",
+        "",
+        "ngspice Simulator — ngspice.sourceforge.io",
+        "Huovilainen (DAFx-04, 2004) — Non-Linear Digital Implementation of the Moog Ladder Filter",
+        "D'Angelo & V\u00e4lim\u00e4ki (IEEE/ACM TASLP, 2014) — Generalized Moog Ladder Filter: Part II",
+        "Zavalishin (2012) — The Art of VA Filter Design",
+    ]
+)
+REFERENCES_MARKER = "__references__"
+CLOSING_MARKER = "__closing__"
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Create a captioned MP4 from build/audio/nonlinear_cutoff_sweep WAVs.",
-    )
+@dataclass(frozen=True)
+class VideoCaseConfig:
+    description: str
+    audio_dir: Path
+    default_output: Path
+    model_order: list[str]
+    model_labels: dict[str, str]
+    model_structure_labels: dict[str, str]
+    header_display_s: float
+    lead_silence_s: float
+    model_gap_s: float
+    trail_silence_s: float
+    references_s: float
+    closing_s: float
+    closing_text: str
+    main_fontsize: int
+    paren_fontsize: int = 72
+    structure_fontsize: int = 72
+    references_fontsize: int = 40
+    closing_fontsize: int = 120
+    body_x: str = "w*0.08"
+    body_y: str = "(h-text_h)/2"
+
+
+def parse_video_args(config: VideoCaseConfig) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=config.description)
     parser.add_argument(
         "--audio-dir",
         type=Path,
-        default=AUDIO_DIR,
+        default=config.audio_dir,
         help="directory containing per-model WAV files",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=DEFAULT_OUTPUT,
+        default=config.default_output,
         help="output MP4 path",
     )
     parser.add_argument(
-        "--model",
+        "--models",
         nargs="+",
-        default=MODEL_ORDER,
+        default=config.model_order,
         help="model stems to include, in playback order",
     )
     parser.add_argument("--width", type=int, default=1920, help="video width")
     parser.add_argument("--height", type=int, default=1080, help="video height")
     parser.add_argument("--fps", type=int, default=30, help="video frame rate")
-    parser.add_argument("--dry-run", action="store_true", help="print the ffmpeg command without executing it")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the ffmpeg command without executing it"
+    )
     return parser.parse_args()
 
 
@@ -127,28 +109,6 @@ def ffmpeg_escape(text: str) -> str:
     )
 
 
-def build_base_caption() -> str:
-    return "\n".join([
-        "This demo compares the analog SPICE circuit simulation with",
-        'several digital "Ladder Filter" implementations during a',
-        "high-resonance cut-off sweep.",
-        f"Measured with a {FREQ_HZ:.3f} Hz (C3) saw input, resonance k={RESONANCE_K:.1f},",
-        f"cut-off swept from {CUTOFF_START_HZ:.0f} Hz to {CUTOFF_END_HZ/1000:.0f} kHz over {SWEEP_S:.1f} s.",
-    ])
-
-
-def build_model_caption(model_name: str) -> tuple[str, str]:
-    label = MODEL_LABELS.get(model_name, model_name)
-    if "(" in label:
-        main, paren = label.split("(", 1)
-        return main.rstrip(), "(" + paren
-    return label, ""
-
-
-def build_structure_caption(model_name: str) -> str:
-    return MODEL_STRUCTURE_LABELS.get(model_name, "")
-
-
 def build_ffconcat_file(audio_paths: list[Path]) -> str:
     lines = ["ffconcat version 1.0"]
     for path in audio_paths:
@@ -156,9 +116,13 @@ def build_ffconcat_file(audio_paths: list[Path]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_silence_wav(path: Path, sample_rate: int, channels: int, sample_width: int, duration: float) -> None:
+def write_silence_wav(
+    path: Path, sample_rate: int, channels: int, sample_width: int, duration: float
+) -> None:
     frame_count = int(round(sample_rate * duration))
-    silent_frame = struct.pack("<h", 0) * channels if sample_width == 2 else b"\x00" * sample_width * channels
+    silent_frame = (
+        struct.pack("<h", 0) * channels if sample_width == 2 else b"\x00" * sample_width * channels
+    )
     with wave.open(str(path), "wb") as handle:
         handle.setnchannels(channels)
         handle.setsampwidth(sample_width)
@@ -166,7 +130,16 @@ def write_silence_wav(path: Path, sample_rate: int, channels: int, sample_width:
         handle.writeframes(silent_frame * frame_count)
 
 
-def add_drawtext(source_label: str, dest_label: str, text: str, *, fontsize: int, x: str, y: str, enable: str | None = None) -> str:
+def add_drawtext(
+    source_label: str,
+    dest_label: str,
+    text: str,
+    *,
+    fontsize: int,
+    x: str,
+    y: str,
+    enable: str | None = None,
+) -> str:
     parts = [
         f"[{source_label}]drawtext=",
         f"fontfile='{ffmpeg_escape(str(FONT_FILE))}':",
@@ -183,7 +156,18 @@ def add_drawtext(source_label: str, dest_label: str, text: str, *, fontsize: int
     return "".join(parts)
 
 
-def build_filter(segment_paths: list[Path], model_names: list[str | None], width: int, height: int, fps: int) -> str:
+def build_filter(
+    config: VideoCaseConfig,
+    segment_paths: list[Path],
+    model_names: list[str | None],
+    width: int,
+    height: int,
+    fps: int,
+    *,
+    base_caption: str,
+    model_caption_builder,
+    state_caption_builder,
+) -> str:
     sections: list[str] = []
 
     for index, path in enumerate(segment_paths):
@@ -198,11 +182,11 @@ def build_filter(segment_paths: list[Path], model_names: list[str | None], width
                 add_drawtext(
                     current_label,
                     header_label,
-                    build_base_caption(),
+                    base_caption,
                     fontsize=54,
-                    x="w*0.08",
-                    y="(h-text_h)/2",
-                    enable=f"between(t,0,{HEADER_DISPLAY_S})",
+                    x=config.body_x,
+                    y=config.body_y,
+                    enable=f"between(t,0,{config.header_display_s})",
                 )
             )
             current_label = header_label
@@ -212,29 +196,29 @@ def build_filter(segment_paths: list[Path], model_names: list[str | None], width
             sections.append(f"[{current_label}]copy[v{index}]")
             continue
 
-        if model_name == _REFERENCES_MARKER:
+        if model_name == REFERENCES_MARKER:
             ref_label = f"references{index}"
             sections.append(
                 add_drawtext(
                     current_label,
                     ref_label,
                     REFERENCES_TEXT,
-                    fontsize=40,
-                    x="w*0.08",
-                    y="(h-text_h)/2",
+                    fontsize=config.references_fontsize,
+                    x=config.body_x,
+                    y=config.body_y,
                 )
             )
             sections.append(f"[{ref_label}]copy[v{index}]")
             continue
 
-        if model_name == _CLOSING_MARKER:
+        if model_name == CLOSING_MARKER:
             closing_label = f"closing{index}"
             sections.append(
                 add_drawtext(
                     current_label,
                     closing_label,
-                    CLOSING_TEXT,
-                    fontsize=120,
+                    config.closing_text,
+                    fontsize=config.closing_fontsize,
                     x="(w-text_w)/2",
                     y="(h-text_h)/2",
                 )
@@ -242,14 +226,14 @@ def build_filter(segment_paths: list[Path], model_names: list[str | None], width
             sections.append(f"[{closing_label}]copy[v{index}]")
             continue
 
-        main_caption, paren_caption = build_model_caption(model_name)
+        main_caption, paren_caption = model_caption_builder(model_name)
         model_label = f"model{index}"
         sections.append(
             add_drawtext(
                 current_label,
                 model_label,
                 main_caption,
-                fontsize=180,
+                fontsize=config.main_fontsize,
                 x="(w-text_w)/2",
                 y="(h-text_h)/2",
             )
@@ -263,14 +247,14 @@ def build_filter(segment_paths: list[Path], model_names: list[str | None], width
                     current_label,
                     paren_label,
                     paren_caption,
-                    fontsize=72,
+                    fontsize=config.paren_fontsize,
                     x="(w-text_w)/2",
                     y="h*0.64",
                 )
             )
             current_label = paren_label
 
-        structure_caption = build_structure_caption(model_name)
+        structure_caption = config.model_structure_labels.get(model_name, "")
         if structure_caption:
             state_label = f"state{index}"
             sections.append(
@@ -278,12 +262,17 @@ def build_filter(segment_paths: list[Path], model_names: list[str | None], width
                     current_label,
                     state_label,
                     structure_caption,
-                    fontsize=72,
+                    fontsize=config.structure_fontsize,
                     x="(w-text_w)/2",
                     y="h*0.74",
                 )
             )
             current_label = state_label
+
+        state_overlays, final_label = state_caption_builder(model_name, duration, current_label)
+        if state_overlays:
+            sections.extend(state_overlays)
+            current_label = final_label
 
         sections.append(f"[{current_label}]copy[v{index}]")
 
@@ -292,10 +281,16 @@ def build_filter(segment_paths: list[Path], model_names: list[str | None], width
     return ";".join(sections)
 
 
-def main() -> int:
-    args = parse_args()
+def assemble_video(
+    config: VideoCaseConfig,
+    *,
+    base_caption: str,
+    model_caption_builder,
+    state_caption_builder,
+) -> int:
+    args = parse_video_args(config)
 
-    audio_paths = [args.audio_dir / f"{model}.wav" for model in args.model]
+    audio_paths = [args.audio_dir / f"{model}.wav" for model in args.models]
     missing = [path for path in audio_paths if not path.exists()]
     if missing:
         for path in missing:
@@ -322,30 +317,44 @@ def main() -> int:
             prepared_audio_paths.append(converted_path)
 
         silence_path = tmp_dir / "model_gap.wav"
-        write_silence_wav(silence_path, sample_rate, channels, sample_width, MODEL_GAP_S)
+        write_silence_wav(silence_path, sample_rate, channels, sample_width, config.model_gap_s)
         lead_silence_path = tmp_dir / "lead_silence.wav"
-        write_silence_wav(lead_silence_path, sample_rate, channels, sample_width, LEAD_SILENCE_S)
+        write_silence_wav(
+            lead_silence_path, sample_rate, channels, sample_width, config.lead_silence_s
+        )
         trail_silence_path = tmp_dir / "trail_silence.wav"
-        write_silence_wav(trail_silence_path, sample_rate, channels, sample_width, TRAIL_SILENCE_S)
+        write_silence_wav(
+            trail_silence_path, sample_rate, channels, sample_width, config.trail_silence_s
+        )
         references_path = tmp_dir / "references.wav"
-        write_silence_wav(references_path, sample_rate, channels, sample_width, REFERENCES_S)
+        write_silence_wav(references_path, sample_rate, channels, sample_width, config.references_s)
         closing_path = tmp_dir / "closing.wav"
-        write_silence_wav(closing_path, sample_rate, channels, sample_width, CLOSING_S)
+        write_silence_wav(closing_path, sample_rate, channels, sample_width, config.closing_s)
 
         segment_paths: list[Path] = [lead_silence_path]
         model_names: list[str | None] = [None]
-        for index, (model_name, audio_path) in enumerate(zip(args.model, prepared_audio_paths)):
+        for index, (model_name, audio_path) in enumerate(zip(args.models, prepared_audio_paths)):
             segment_paths.append(audio_path)
             model_names.append(model_name)
-            is_last = index == len(args.model) - 1
+            is_last = index == len(args.models) - 1
             segment_paths.append(trail_silence_path if is_last else silence_path)
             model_names.append(None)
         segment_paths.append(references_path)
-        model_names.append(_REFERENCES_MARKER)
+        model_names.append(REFERENCES_MARKER)
         segment_paths.append(closing_path)
-        model_names.append(_CLOSING_MARKER)
+        model_names.append(CLOSING_MARKER)
 
-        filter_complex = build_filter(segment_paths, model_names, args.width, args.height, args.fps)
+        filter_complex = build_filter(
+            config,
+            segment_paths,
+            model_names,
+            args.width,
+            args.height,
+            args.fps,
+            base_caption=base_caption,
+            model_caption_builder=model_caption_builder,
+            state_caption_builder=state_caption_builder,
+        )
         concat_path = tmp_dir / "segments.ffconcat"
         concat_path.write_text(build_ffconcat_file(segment_paths))
 
@@ -369,9 +378,7 @@ def main() -> int:
             "-pix_fmt",
             "yuv420p",
             "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
+            "alac",
             "-shortest",
             str(args.output),
         ]
@@ -389,7 +396,3 @@ def main() -> int:
         print(f"writing: {args.output}")
         subprocess.run(cmd, check=True)
         return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

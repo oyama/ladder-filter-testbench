@@ -14,9 +14,12 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
 struct Case {
     using Config = linear_resonance_gain::Config;
 
+    static void apply_overrides(Config& config, const CliOverrides& overrides) {
+        linear_cutoff_accuracy::Case::apply_overrides(config, overrides);
+    }
+
     template <LadderFilterModel FilterT>
-    static void write_csv(const std::filesystem::path& path,
-                          const Config& config) {
+    static void write_csv(const std::filesystem::path& path, const Config& config) {
         linear_resonance_gain::write_csv<FilterT>(path, config);
     }
 };

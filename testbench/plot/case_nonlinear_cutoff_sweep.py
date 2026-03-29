@@ -1,46 +1,44 @@
 from pathlib import Path
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from matplotlib.ticker import FixedLocator, FuncFormatter
 import numpy as np
 import pandas as pd
-from matplotlib.ticker import FixedLocator, FuncFormatter
-from scipy.signal import get_window
 
 from . import (
-    add_figure_label_argument,
+    HARMONIC_COLORS,
     apply_plot_style,
-    compose_caption,
-    draw_caption,
-    draw_multi_panel_caption,
-    format_model_labels,
-    harmonic_linestyle,
+    default_case_input_paths,
+    default_case_output_path,
     get_model_style,
+    harmonics_relative_db,
+    harmonic_linestyle,
+    measure_harmonics,
     multi_panel_figsize,
+    paper_layout,
+    prepend_metric_summary,
     print_metrics,
+    summarize_harmonic_metrics_percent,
 )
 
-apply_plot_style()
-mpl.rcParams.update({
-    "font.size": 6,
-    "axes.titlesize": 10,
-    "axes.labelsize": 10,
-    "legend.fontsize": 7,
-    "xtick.labelsize": 8,
-    "ytick.labelsize": 8,
-})
+REPORT_DESCRIPTION = (
+    "H2-H9 per-harmonic RMSE vs SPICE over swept cut-off frequency (linear level, H1-normalized)"
+)
+
+
+_CASE_NAME = "nonlinear_cutoff_sweep"
+_FIGURE_NUM = 7
 
 _N_HARMONICS = 9
-_FRAME_SIZE = 16384
-_HOP_SIZE = 512
+_BASE_FS = 48000.0
+_BASE_FRAME_SIZE = 16384
+_BASE_HOP_SIZE = 512
 _BIN_WIDTH = 3
-_CMAP = plt.cm.tab10
-_HARMONIC_COLORS = [_CMAP(i // 2) for i in range(10)]
 _XTICKS = [100, 200, 500, 1000, 2000, 4000]
 
 
 def add_arguments(parser):
-    add_figure_label_argument(parser)
     parser.add_argument("--input", type=Path, nargs="+", default=None)
     parser.add_argument("--models", dest="model", nargs="+", default=None)
     parser.add_argument("--output", type=Path, default=None)
@@ -48,7 +46,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "results" / "nonlinear_cutoff_sweep" / "spice.csv"]
+    return default_case_input_paths(build_dir, _CASE_NAME)
 
 
 def default_model_names():
@@ -65,26 +63,14 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "nonlinear_cutoff_sweep" / "Figure_7.png"
+    return default_case_output_path(build_dir, _CASE_NAME, _FIGURE_NUM)
 
 
-def _measure_harmonics(signal, fs, fundamental):
-    N = len(signal)
-    window = get_window("hann", N)
-    spectrum = np.fft.rfft(signal * window)
-    mag = np.abs(spectrum) * 2.0 / window.sum()
-    df = fs / N
-    amplitudes = []
-    for h in range(1, _N_HARMONICS + 1):
-        f_h = fundamental * h
-        if f_h >= fs / 2.0:
-            amplitudes.append(np.nan)
-            continue
-        center = int(round(f_h / df))
-        lo = max(1, center - _BIN_WIDTH)
-        hi = min(len(mag) - 1, center + _BIN_WIDTH)
-        amplitudes.append(float(np.max(mag[lo:hi + 1])))
-    return amplitudes
+def _analysis_sizes(fs):
+    scale = float(fs) / _BASE_FS
+    frame_size = max(2048, int(round(_BASE_FRAME_SIZE * scale)))
+    hop_size = max(64, int(round(_BASE_HOP_SIZE * scale)))
+    return frame_size, hop_size
 
 
 def _analyze_model_df(df):
@@ -92,58 +78,56 @@ def _analyze_model_df(df):
     f0 = float(df["freq_hz"].iloc[0])
     signal = df["output_v"].to_numpy(dtype=np.float64)
     cutoff = df["cutoff_hz"].to_numpy(dtype=np.float64)
+    frame_size, hop_size = _analysis_sizes(fs)
 
     xs = []
     ys = []
-    for start in range(0, len(signal) - _FRAME_SIZE + 1, _HOP_SIZE):
-        end = start + _FRAME_SIZE
+    for start in range(0, len(signal) - frame_size + 1, hop_size):
+        end = start + frame_size
         seg = signal[start:end]
-        h_amps = _measure_harmonics(seg, fs, f0)
-        h1 = h_amps[0] if h_amps[0] and np.isfinite(h_amps[0]) and h_amps[0] > 0 else np.nan
-        rel_db = []
-        for amp in h_amps:
-            if np.isnan(amp) or np.isnan(h1) or amp <= 0:
-                rel_db.append(np.nan)
-            else:
-                rel_db.append(20.0 * np.log10(amp / h1))
-        xs.append(float(cutoff[start + _FRAME_SIZE // 2]))
+        h_amps = measure_harmonics(seg, fs, f0, n_harmonics=_N_HARMONICS, bin_width=_BIN_WIDTH)
+        rel_db = harmonics_relative_db(h_amps)
+        xs.append(float(cutoff[start + frame_size // 2]))
         ys.append(rel_db)
     return np.array(xs), np.array(ys)
 
 
-def compute_metrics(dfs):
-    if "spice" not in dfs:
+def compute_metrics(dfs, reference_model="spice"):
+    if reference_model not in dfs:
         return {}
-    spice_x, spice_y = _analyze_model_df(dfs["spice"])
-    if len(spice_x) == 0:
+    ref_x, ref_y = _analyze_model_df(dfs[reference_model])
+    if len(ref_x) == 0:
         return {}
 
     results = {}
     for model_name, df in dfs.items():
-        if model_name == "spice":
+        if model_name == reference_model:
             continue
         model_x, model_y = _analyze_model_df(df)
         if len(model_x) == 0:
             continue
-        lo = max(spice_x.min(), model_x.min())
-        hi = min(spice_x.max(), model_x.max())
+        lo = max(ref_x.min(), model_x.min())
+        hi = min(ref_x.max(), model_x.max())
         if lo >= hi:
             continue
         grid = np.geomspace(lo, hi, 256)
         row = {}
         for h_idx, h_num in enumerate(range(2, _N_HARMONICS + 1), start=1):
-            s = np.interp(grid, spice_x, spice_y[:, h_idx], left=np.nan, right=np.nan)
+            s = np.interp(grid, ref_x, ref_y[:, h_idx], left=np.nan, right=np.nan)
             m = np.interp(grid, model_x, model_y[:, h_idx], left=np.nan, right=np.nan)
             valid = np.isfinite(s) & np.isfinite(m)
             if np.any(valid):
-                err = m[valid] - s[valid]
-                row[f"H{h_num} RMSE (dB)"] = float(np.sqrt(np.mean(err ** 2)))
+                s_linear = 10.0 ** (s[valid] / 20.0)
+                m_linear = 10.0 ** (m[valid] / 20.0)
+                err = m_linear - s_linear
+                row[f"H{h_num} RMSE (lin, H1=1)"] = float(np.sqrt(np.mean(err**2)))
         if row:
             results[model_name] = row
     return results
 
 
 def run(args, root_dir, build_dir):
+    apply_plot_style(paper=True)
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
     model_names = args.model if args.model is not None else default_model_names()
     if len(input_files) != len(model_names):
@@ -159,11 +143,16 @@ def run(args, root_dir, build_dir):
     fig, axes = plt.subplots(
         nrows,
         ncols,
-        figsize=multi_panel_figsize(nrows, ncols),
+        figsize=multi_panel_figsize(nrows, ncols, paper=True, panel_height=1.0),
         sharex=True,
         squeeze=False,
     )
     axes = axes.flatten()
+
+    legend_ax = None
+    if n_models % ncols != 0:
+        legend_ax = axes[n_models]
+        legend_ax.set_axis_off()
 
     for ax, model_name in zip(axes, model_names):
         style = get_model_style(model_name)
@@ -171,7 +160,7 @@ def run(args, root_dir, build_dir):
         ax.set_title(style["label"])
         for h_idx in range(1, _N_HARMONICS):
             h_num = h_idx + 1
-            color = _HARMONIC_COLORS[h_idx - 1]
+            color = HARMONIC_COLORS[h_idx - 1]
             ax.plot(
                 x,
                 y[:, h_idx],
@@ -185,57 +174,76 @@ def run(args, root_dir, build_dir):
         ax.xaxis.set_major_locator(FixedLocator(_XTICKS))
         ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{int(value)}"))
         ax.set_ylim(-45, 5)
-        ax.set_ylabel("Magnitude (dB)")
         ax.grid(True, which="both", alpha=0.3)
-        if model_name == "spice":
-            ax.legend(loc="upper right", ncol=4, frameon=False, fontsize=8)
-        if model_name == "juce":
-            ax.text(
-                0.02,
-                0.04,
-                "Wrapper limitation:\nparameter smoothing workaround\nbreaks swept-cutoff measurement.",
-                transform=ax.transAxes,
-                ha="left",
-                va="bottom",
-                fontsize=5,
-                color="black",
-                bbox={"facecolor": "white", "edgecolor": "black", "boxstyle": "round,pad=0.2"},
-            )
 
-    for ax in axes[n_models:]:
+    for ax in axes[n_models + (1 if legend_ax is not None else 0) :]:
         ax.remove()
 
-    for index, ax in enumerate(axes[:n_models]):
-        if index // ncols == nrows - 1:
-            ax.set_xlabel("Cutoff Frequency (Hz)")
+    for idx, ax in enumerate(axes[:n_models]):
+        row = idx // ncols
+        col = idx % ncols
+        ax.set_xlabel("")
+        ax.set_ylabel("")
+        ax.tick_params(labelbottom=True, labelleft=True)
+        if col == 0:
+            ax.set_ylabel("Magnitude (dB)", labelpad=2)
+    for col in range(ncols):
+        for row in range(nrows - 1, -1, -1):
+            idx = row * ncols + col
+            if idx < n_models:
+                axes[idx].set_xlabel("Cutoff Frequency (Hz)")
+                break
 
-    first_df = next(iter(dfs.values()))
-    f0 = float(first_df["freq_hz"].iloc[0])
-    k = float(first_df["resonance_k"].iloc[0])
-    draw_multi_panel_caption(
-        fig,
-        "" if args.no_caption else compose_caption(
-            args.figure_label,
-            "Fig. 7.",
-            "Nonlinear harmonic structure versus swept cut-off frequency "
-            "relative to the reference ladder filter circuit simulated in "
-            f"SPICE, comparing {format_model_labels(model_names)}. Measured "
-            f"for a {f0:.3f}-Hz sawtooth input to show how harmonic levels "
-            f"relative to H1 change as the cut-off is swept from 20 Hz to "
-            f"15 kHz at resonance k = {k:.4g}."
-        ),
-        width=120,
-    )
+    handles = [
+        Line2D(
+            [0],
+            [0],
+            color=HARMONIC_COLORS[h_idx - 1],
+            linestyle=harmonic_linestyle(h_num),
+            linewidth=1.0,
+            label=f"H{h_num}",
+        )
+        for h_idx, h_num in enumerate(range(2, _N_HARMONICS + 1), start=1)
+    ]
+    if legend_ax is not None:
+        legend_ax.legend(
+            handles=handles,
+            loc="upper center",
+            ncol=4,
+            frameon=False,
+            handlelength=1.5,
+            columnspacing=0.6,
+            handletextpad=0.4,
+        )
+    paper_layout(fig, h_pad=0.3, w_pad=0.2)
+    fig.subplots_adjust(wspace=0.15, right=0.97)
+    if legend_ax is None:
+        fig.legend(
+            handles=handles,
+            loc="upper center",
+            ncol=_N_HARMONICS - 1,
+            frameon=False,
+            handlelength=1.5,
+            columnspacing=0.5,
+            handletextpad=0.3,
+            bbox_to_anchor=(0.5, 1.0),
+        )
+        fig.subplots_adjust(top=0.88)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output_path, dpi=200)
+    fig.savefig(output_path, dpi=400)
     print(f"wrote: {output_path}")
     if args.show:
         plt.show()
     plt.close(fig)
 
+    metrics = prepend_metric_summary(
+        compute_metrics(dfs),
+        "Table Sweep (% H1)",
+        summarize_harmonic_metrics_percent,
+    )
     print_metrics(
         "nonlinear_cutoff_sweep",
         f"H2–H{_N_HARMONICS} per-harmonic RMSE vs SPICE",
-        compute_metrics(dfs),
+        metrics,
     )

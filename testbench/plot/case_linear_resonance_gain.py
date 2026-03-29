@@ -6,28 +6,27 @@ resonance peak in the ESS-derived response.
 
 from pathlib import Path
 
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 from testbench.plot import (
     DB_3,
-    add_figure_label_argument,
     apply_plot_style,
-    compose_caption,
-    draw_single_panel_caption,
-    format_model_labels,
-    get_ordered_model_styles,
+    default_case_input_paths,
+    default_case_output_path,
+    get_model_style,
 )
-from testbench.plot.case_linear_frequency_response import compute_frequency_response
+from testbench.plot.linear_analysis import compute_cutoff_summary_data, linear_ticks_in_range
 
 
-apply_plot_style()
+REPORT_DESCRIPTION = "Q factor deviation vs SPICE"
+
+_CASE_NAME = "linear_resonance_gain"
+_FIGURE_NUM = 3
 
 
 def add_arguments(parser):
-    add_figure_label_argument(parser)
     parser.add_argument(
         "--input",
         type=Path,
@@ -56,7 +55,7 @@ def add_arguments(parser):
 
 
 def default_input_paths(build_dir):
-    return [build_dir / "results" / "linear_resonance_gain" / "spice.csv"]
+    return default_case_input_paths(build_dir, _CASE_NAME)
 
 
 def default_model_names():
@@ -64,7 +63,7 @@ def default_model_names():
 
 
 def default_output_path(build_dir):
-    return build_dir / "results" / "linear_resonance_gain" / "Figure_3.png"
+    return default_case_output_path(build_dir, _CASE_NAME, _FIGURE_NUM)
 
 
 def measure_q_factor(freqs, mag_db):
@@ -96,60 +95,40 @@ def measure_q_factor(freqs, mag_db):
 
 
 def compute_q_data(df):
-    cutoff_values = sorted(df["cutoff_hz"].unique())
-    nominal_fcs = []
-    q_values = []
-    for cutoff_hz in cutoff_values:
-        group = df[df["cutoff_hz"] == cutoff_hz].sort_values("time_s")
-        sampling_rate = float(group["sampling_rate"].iloc[0])
-        input_v = group["input_v"].to_numpy()
-        output_v = group["output_v"].to_numpy()
-        freqs, mag_db = compute_frequency_response(input_v, output_v, sampling_rate)
-        q = measure_q_factor(freqs, mag_db)
-        if np.isnan(q) or q <= 1:
-            continue
-        nominal_fcs.append(cutoff_hz)
-        q_values.append(q)
-    return np.array(nominal_fcs), np.array(q_values)
+    nominal_fcs, q_values = compute_cutoff_summary_data(df, measure_q_factor)
+    keep = q_values > 1
+    return nominal_fcs[keep], q_values[keep]
 
 
-def compute_metrics(dfs):
-    """Return per-model RMSE and max error of Q factor vs SPICE."""
-    if "spice" not in dfs:
+def compute_metrics(dfs, reference_model="spice"):
+    """Return per-model RMSE and max error of Q factor vs reference."""
+    if reference_model not in dfs:
         return {}
-    spice_fcs, spice_q = compute_q_data(dfs["spice"])
+    spice_fcs, spice_q = compute_q_data(dfs[reference_model])
     if len(spice_fcs) == 0:
         return {}
     results = {}
     for model_name, df in dfs.items():
-        if model_name == "spice":
+        if model_name == reference_model:
             continue
         model_fcs, model_q = compute_q_data(df)
         if len(model_fcs) == 0:
             continue
-        common = np.intersect1d(np.round(spice_fcs).astype(int),
-                                np.round(model_fcs).astype(int))
+        common = np.intersect1d(np.round(spice_fcs).astype(int), np.round(model_fcs).astype(int))
         if len(common) == 0:
             continue
         s_vals = spice_q[np.isin(np.round(spice_fcs).astype(int), common)]
         m_vals = model_q[np.isin(np.round(model_fcs).astype(int), common)]
         diff = m_vals - s_vals
         results[model_name] = {
-            "RMSE": float(np.sqrt(np.mean(diff ** 2))),
+            "RMSE": float(np.sqrt(np.mean(diff**2))),
             "max |err|": float(np.max(np.abs(diff))),
         }
     return results
 
 
-def _linear_ticks_in_range(lower, upper, step=1000):
-    start = int(np.ceil(lower / step) * step)
-    ticks = list(range(start, int(upper) + 1, step))
-    if lower <= 0 <= upper and 0 not in ticks:
-        ticks = [0] + ticks
-    return ticks if len(ticks) >= 2 else [lower, upper]
-
-
 def run(args, root_dir, build_dir):
+    apply_plot_style(paper=True)
     input_files = args.input if args.input is not None else default_input_paths(build_dir)
     model_names = args.model if args.model is not None else default_model_names()
 
@@ -159,15 +138,13 @@ def run(args, root_dir, build_dir):
     output_file = args.output if args.output is not None else default_output_path(build_dir)
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
-    fig, ax = plt.subplots(figsize=(8, 5), dpi=200)
+    fig, ax = plt.subplots(figsize=(3.5, 2.2), dpi=400)
     x_values = []
     y_values = []
 
     dfs = {}
     for input_file, model_name in zip(input_files, model_names):
         dfs[model_name] = pd.read_csv(input_file)
-
-    ordered_styles = get_ordered_model_styles(model_names)
 
     for model_name in model_names:
         df = dfs[model_name]
@@ -176,7 +153,7 @@ def run(args, root_dir, build_dir):
             continue
         x_values.append(nominal_fcs)
         y_values.append(q_values)
-        style = ordered_styles[model_name]
+        style = get_model_style(model_name)
         ax.plot(
             nominal_fcs,
             q_values,
@@ -186,11 +163,10 @@ def run(args, root_dir, build_dir):
             label=style["label"],
         )
 
-    x_all = np.concatenate(x_values)
     x_min = 0.0
     x_max = 4000.0
 
-    xticks = _linear_ticks_in_range(x_min, x_max)
+    xticks = linear_ticks_in_range(x_min, x_max)
     ax.set_xticks(xticks)
     ax.set_xticklabels([str(x) for x in xticks])
 
@@ -201,28 +177,13 @@ def run(args, root_dir, build_dir):
     ax.grid(True)
     ax.legend(loc="upper left")
 
-    first_df = next(iter(dfs.values()))
-    caption = compose_caption(
-        args.figure_label,
-        "Fig. 3.",
-        "Resonance-Q accuracy relative to the reference ladder filter circuit "
-        "simulated in SPICE, "
-        f"comparing {format_model_labels(model_names)}. This plot shows the "
-        "measured Q factor as a function of the natural cut-off parameter, "
-        "revealing how accurately each model reproduces the resonance "
-        "strength at the cut-off position from the response to a 1-s "
-        f"logarithmically swept sine signal of fixed amplitude {float(first_df['input_amp'].iloc[0]):.4g} V from 10 Hz to 20 kHz for resonance k = "
-        f"{float(first_df['resonance_k'].iloc[0]):.4g} and sampling rate "
-        f"{float(first_df['sampling_rate'].iloc[0])/1000:.0f} kHz."
-    )
-
-    draw_single_panel_caption(fig, caption)
-    fig.savefig(output_file, dpi=200)
-    print(f'wrote: {output_file}')
+    fig.tight_layout(pad=0.4)
+    fig.savefig(output_file, dpi=400)
+    print(f"wrote: {output_file}")
 
     from testbench.plot import print_metrics
-    print_metrics("linear_resonance_gain", "Q factor RMSE vs SPICE",
-                  compute_metrics(dfs))
+
+    print_metrics("linear_resonance_gain", "Q factor RMSE vs SPICE", compute_metrics(dfs))
 
     if args.show:
         plt.show()

@@ -54,9 +54,7 @@ def read_wrdata_rows(wrdata_file, expected_columns):
             except ValueError:
                 continue
             if len(values) != expected_columns:
-                raise ValueError(
-                    f"Unexpected wrdata row format in {wrdata_file}: {line.rstrip()}"
-                )
+                raise ValueError(f"Unexpected wrdata row format in {wrdata_file}: {line.rstrip()}")
             rows.append(values)
 
     if not rows:
@@ -68,7 +66,11 @@ def read_wrdata_rows(wrdata_file, expected_columns):
 def read_input_signal_csv(input_csv):
     with open(input_csv, "r", encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
-        if reader.fieldnames is None or "time_s" not in reader.fieldnames or "input_v" not in reader.fieldnames:
+        if (
+            reader.fieldnames is None
+            or "time_s" not in reader.fieldnames
+            or "input_v" not in reader.fieldnames
+        ):
             raise ValueError(f"Expected time_s,input_v columns in {input_csv}")
         rows = [[float(row["time_s"]), float(row["input_v"])] for row in reader]
     return np.asarray(rows, dtype=float)

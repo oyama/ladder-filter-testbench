@@ -9,17 +9,18 @@
 #include <vector>
 
 #include "../model_api.hpp"
+#include "cli_overrides.hpp"
 
 namespace nonlinear_harmonic_spectra {
 
 struct Config {
     float sampling_rate = 48000.0f * 8.0f;  // 384 kHz
-    float cutoff_hz     = 1000.0f;
-    float resonance_k   = 4.0f;
-    float input_amp     = 0.1f;
-    float duration      = 2.0f;
-    float f_start       = 20.0f;
-    float f_end         = 100000.0f;
+    float cutoff_hz = 1000.0f;
+    float resonance_k = 4.0f;
+    float input_amp = 0.1f;
+    float duration = 2.0f;
+    float f_start = 20.0f;
+    float f_end = 100000.0f;
 };
 
 template <LadderFilterModel FilterT>
@@ -34,9 +35,10 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     ofs << "cutoff_hz,resonance_k,input_amp,sampling_rate,num_samples,time_s,output_v\n";
     ofs << std::setprecision(9);
 
-    const std::size_t num_samples = static_cast<std::size_t>(config.sampling_rate * config.duration);
-    const float dt          = 1.0f / config.sampling_rate;
-    const double two_pi     = 2.0 * std::numbers::pi;
+    const std::size_t num_samples =
+        static_cast<std::size_t>(config.sampling_rate * config.duration);
+    const float dt = 1.0f / config.sampling_rate;
+    const double two_pi = 2.0 * std::numbers::pi;
 
     // Cap f_end at 45 % of Nyquist to avoid aliasing at any sample rate.
     // At 44.1 kHz (Teensy) this gives ~19.8 kHz; at 384 kHz it is ~86.4 kHz,
@@ -44,9 +46,8 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     const float f_end = std::min(config.f_end, config.sampling_rate * 0.45f);
 
     // Farina (2000): L = T / ln(f_end / f_start)
-    const double L = static_cast<double>(config.duration)
-                   / std::log(static_cast<double>(f_end)
-                              / static_cast<double>(config.f_start));
+    const double L = static_cast<double>(config.duration) /
+                     std::log(static_cast<double>(f_end) / static_cast<double>(config.f_start));
 
     FilterT filter(config.sampling_rate);
     filter.clear();
@@ -54,24 +55,29 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     filter.set_resonance(config.resonance_k);
 
     for (std::size_t n = 0; n < num_samples; ++n) {
-        const double t     = static_cast<double>(n) * dt;
+        const double t = static_cast<double>(n) * dt;
         // phi(t) = 2*pi * f_start * L * (exp(t/L) - 1)
-        const double phi   = two_pi * config.f_start * L * (std::exp(t / L) - 1.0);
-        const float input_v  = config.input_amp * static_cast<float>(std::sin(phi));
+        const double phi = two_pi * config.f_start * L * (std::exp(t / L) - 1.0);
+        const float input_v = config.input_amp * static_cast<float>(std::sin(phi));
         const float output_v = filter.process(input_v);
 
-        ofs << config.cutoff_hz     << ','
-            << config.resonance_k   << ','
-            << config.input_amp     << ','
-            << config.sampling_rate << ','
-            << num_samples          << ','
-            << t                    << ','
-            << output_v             << '\n';
+        ofs << config.cutoff_hz << ',' << config.resonance_k << ',' << config.input_amp << ','
+            << config.sampling_rate << ',' << num_samples << ',' << t << ',' << output_v << '\n';
     }
 }
 
 struct Case {
     using Config = nonlinear_harmonic_spectra::Config;
+
+    static void apply_overrides(Config& config, const CliOverrides& overrides) {
+        if (overrides.sampling_rate > 0.0f) config.sampling_rate = overrides.sampling_rate;
+        if (overrides.cutoff > 0.0f) config.cutoff_hz = overrides.cutoff;
+        if (overrides.resonance_k.has_value()) config.resonance_k = *overrides.resonance_k;
+        if (overrides.input_amp.has_value()) config.input_amp = *overrides.input_amp;
+        if (overrides.duration > 0.0f) config.duration = overrides.duration;
+        if (overrides.f_start > 0.0f) config.f_start = overrides.f_start;
+        if (overrides.f_end > 0.0f) config.f_end = overrides.f_end;
+    }
 
     template <LadderFilterModel FilterT>
     static void write_csv(const std::filesystem::path& path, const Config& config) {
