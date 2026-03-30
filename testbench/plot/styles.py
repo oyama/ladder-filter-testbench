@@ -42,6 +42,7 @@ MODEL_ORDER = [
     "vcvrack",
     "surgext",
     "surgext_type2",
+    "puredata",
 ]
 
 MODEL_STYLES = {
@@ -264,6 +265,12 @@ MODEL_STYLES = {
         "color": cmap(6),
         "linewidth": 0.8,
         "linestyle": "-.",
+    },
+    "puredata": {
+        "label": "Pure Data (bob~)",
+        "color": cmap(4),        # purple — vcvrack uses same hue with (0,(5,2))
+        "linewidth": 0.8,
+        "linestyle": (0, (2, 1)),  # short dashes, distinct from vcvrack long dashes
     },
 }
 

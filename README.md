@@ -128,6 +128,7 @@ operating domain without changing their internal DSP structure.
 | `daisy` | DaisySP `LadderFilter` (HNM port) with analog-domain I/O scaling | 1 (input only) |
 | `teensy` | Teensy `AudioFilterLadder` (HNM port) with analog-domain I/O scaling | 1 (input only) |
 | `mystran2012` | Mystran "Cheap non-linear zero-delay filters" with analog-domain I/O scaling | 5 (input + 4 stages) |
+| `puredata` | Pure Data `bob~` — RK4 numerical integration of the continuous-time Moog ladder ODE (Puckette, 2015) | 5 (input + 4 stages, cubic clip) |
 | `zavalishin2012_atan` | Zavalishin-core saturator variant | 5 (`atan`, input + 4 stages) |
 | `zavalishin2012_softclip` | Zavalishin-core saturator variant | 5 (soft clip, input + 4 stages) |
 | `zavalishin2012_hardclip` | Zavalishin-core saturator variant | 5 (hard clip, input + 4 stages) |
@@ -426,3 +427,5 @@ Users evaluating a model for a specific application should run the relevant test
 8. DaisySP DSP Library. URL: https://github.com/electro-smith/DaisySP
 
 9. ngspice Circuit Simulator. URL: https://ngspice.sourceforge.io/
+
+10. M. Puckette, Pure Data source tree, `extra/bob~/bob~.c`, 2015. URL: https://github.com/pure-data/pure-data

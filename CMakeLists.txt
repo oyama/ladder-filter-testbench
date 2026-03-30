@@ -37,6 +37,7 @@ testbench_register_model(teensy)
 testbench_register_model(daisy)
 testbench_register_model(mystran2012)
 testbench_register_model(mystran2012_float DIRECTORY models/mystran2012/variants/mystran2012_float)
+testbench_register_model(puredata)
 
 # Generate src/model_registry.hpp in the build tree.
 generate_model_registry()
