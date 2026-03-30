@@ -5,8 +5,7 @@ This directory is intended for Pico SDK-based benchmarking on RP2350.
 Build examples:
 
 ```sh
-PICO_SDK_PATH=/Users/oyama/src/github.com/raspberrypi/pico-sdk \
-cmake -S targets/pico2 -B build-target-pico2
+PICO_SDK_PATH=/path/to/pico-sdk cmake -S targets/pico2 -B build-target-pico2
 
 cmake --build build-target-pico2
 ```
@@ -14,7 +13,7 @@ cmake --build build-target-pico2
 Typical workload overrides can be passed at configure time:
 
 ```sh
-PICO_SDK_PATH=/Users/oyama/src/github.com/raspberrypi/pico-sdk \
+PICO_SDK_PATH=/path/to/pico-sdk \
 cmake -S targets/pico2 -B build-target-pico2 \
   -DPICO_BENCH_BINARY_TYPE=copy_to_ram \
   -DPICO_BENCH_STARTUP_WAIT_MS=5000 \
