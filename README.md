@@ -308,9 +308,10 @@ Some optional models are maintained as external modules and are not bundled in
 this repository. If you need those integrations, add the corresponding model
 repositories separately under `models/<name>/`:
 
-- [`csound`](https://github.com/oyama/ladder-filter-testbench-model-csound)
-- [`juce`](https://github.com/oyama/ladder-filter-testbench-model-juce)
-- [`vcvrack`](https://github.com/oyama/ladder-filter-testbench-model-vcvrack)
+- [`csound`](https://github.com/oyama/ladder-filter-testbench-model-csound) - Csound
+- [`juce`](https://github.com/oyama/ladder-filter-testbench-model-juce) - JUCE
+- [`vcvrack`](https://github.com/oyama/ladder-filter-testbench-model-vcvrack) - VCV Rack
+- [`surgext`](https://github.com/oyama/ladder-filter-testbench-model-surgext) — Surge XT
 
 Configure and build (Python venv is created automatically in `.venv`):
 

@@ -40,6 +40,8 @@ MODEL_ORDER = [
     "teensy",
     "daisy",
     "vcvrack",
+    "surgext",
+    "surgext_type2",
 ]
 
 MODEL_STYLES = {
@@ -232,6 +234,18 @@ MODEL_STYLES = {
         "color": cmap(4),  # purple
         "linewidth": 0.8,
         "linestyle": (0, (5, 2)),  # long dashes
+    },
+    "surgext": {
+        "label": "Surge XT (RK)",
+        "color": cmap(2),  # green
+        "linewidth": 0.8,
+        "linestyle": (0, (5, 2)),  # long dashes
+    },
+    "surgext_type2": {
+        "label": "Surge XT (Huov)",
+        "color": cmap(2),  # green
+        "linewidth": 0.8,
+        "linestyle": "-",
     },
     "juce": {
         "label": "JUCE",
