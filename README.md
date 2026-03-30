@@ -310,8 +310,9 @@ repositories separately under `models/<name>/`:
 
 - [`csound`](https://github.com/oyama/ladder-filter-testbench-model-csound) - Csound
 - [`juce`](https://github.com/oyama/ladder-filter-testbench-model-juce) - JUCE
-- [`vcvrack`](https://github.com/oyama/ladder-filter-testbench-model-vcvrack) - VCV Rack
+- [`supercollider`](https://github.com/oyama/ladder-filter-testbench-model-supercollider) - SuperCollider
 - [`surgext`](https://github.com/oyama/ladder-filter-testbench-model-surgext) — Surge XT
+- [`vcvrack`](https://github.com/oyama/ladder-filter-testbench-model-vcvrack) - VCV Rack
 
 Configure and build (Python venv is created automatically in `.venv`):
 
