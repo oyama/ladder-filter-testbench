@@ -7,3 +7,4 @@
 [submodule "models/puredata/lib/pure-data"]
 	path = models/puredata/lib/pure-data
 	url = https://github.com/pure-data/pure-data.git
+	shallow = true
