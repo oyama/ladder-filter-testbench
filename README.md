@@ -96,6 +96,17 @@ The repository combines:
 The main entry point is `testbench-run`, which executes one case or a group of
 cases for a chosen model set and writes results under `build/results/`.
 
+For runtime cost measurement, the repository also provides `targets/`:
+
+- `targets/host_bench`
+  - desktop microbenchmark target for quick relative comparisons
+- `targets/pico2`
+  - RP2350 benchmark target that emits CSV over UART/USB CDC
+
+The `targets` flow is intentionally separate from the SPICE-quality workflow:
+`testbench/` is for behavioural comparison, while `targets/` is for CPU-budget
+measurement.
+
 ## Models
 
 The digital ladder-filters compared here include not only implementations with an explicit ladder structure, but also implementations that approximate the behaviour of the Moog ladder filter.
@@ -216,6 +227,37 @@ If needed, lower-level execution paths can be inspected in
 
 To add a new digital ladder-filter implementation, see
 [`models/README.md`](models/README.md).
+
+### Runtime Benchmarks
+
+The `targets/` directory provides runtime-oriented benchmarks that complement
+the quality-focused `testbench/` plots.
+
+For RP2350 benchmarking:
+
+```bash
+PICO_SDK_PATH=/path/to/pico-sdk cmake -S targets/pico2 -B build-target-pico2
+cmake --build build-target-pico2
+```
+
+This produces `build-target-pico2/pico_bench.uf2`. Flash it to the board,
+capture the UART or USB CDC CSV output, and save the log for plotting. A
+practical convention is:
+
+```text
+build/results/benchmark_cpu_occupancy/rp2350.csv
+```
+
+Then render the benchmark figure with:
+
+```bash
+python -m testbench.plot benchmark_cpu_occupancy \
+    --input build/results/benchmark_cpu_occupancy/rp2350.csv
+```
+
+The benchmark CSV includes both `cycles/sample` and derived `Kernel CPU
+Occupancy (%)`. The intended primary hardware target is `RP2350` with
+`copy_to_ram` binaries.
 
 ### Audio
 

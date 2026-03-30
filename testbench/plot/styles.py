@@ -9,7 +9,9 @@ HARMONIC_COLORS = [cmap(i // 2) for i in range(10)]  # index 0 → H2, index 8 �
 MODEL_ORDER = [
     "spice",
     "huovilainen2004",
+    "huovilainen2004_float",
     "zavalishin2012",
+    "zavalishin2012_float",
     "zavalishin2012_boundary_in",
     "zavalishin2012_linear_in_stage1",
     "zavalishin2012_linear_in_stage2",
@@ -29,7 +31,9 @@ MODEL_ORDER = [
     "zavalishin2012_atan",
     "zavalishin2012_softclip",
     "dangelo2014",
+    "darsana2026",
     "mystran2012",
+    "mystran2012_float",
     "csound",
     "faust",
     "juce",
@@ -53,11 +57,23 @@ MODEL_STYLES = {
         "linewidth": 0.8,
         "linestyle": "-",
     },
+    "huovilainen2004_float": {
+        "label": "Huovilainen 2004 (float)",
+        "color": cmap(0),
+        "linewidth": 0.8,
+        "linestyle": "--",
+    },
     "zavalishin2012": {
-        "label": "1+4 stage tanh",
+        "label": "Zavalishin 2012",
         "color": cmap(0),
         "linewidth": 0.8,
         "linestyle": "-",
+    },
+    "zavalishin2012_float": {
+        "label": "Zavalishin 2012 (float)",
+        "color": cmap(0),
+        "linewidth": 0.8,
+        "linestyle": "--",
     },
     "zavalishin2012_boundary_in": {
         "label": r"$\tanh(\mathrm{in+FB})$",
@@ -173,6 +189,30 @@ MODEL_STYLES = {
         "linewidth": 0.8,
         "linestyle": "--",
     },
+    "darsana2026": {
+        "label": "Darsana 2026",
+        "color": cmap(8),
+        "linewidth": 0.8,
+        "linestyle": "--",
+    },
+    "darsana2026_2x": {
+        "label": "Darsana 2026 (2x)",
+        "color": cmap(8),
+        "linewidth": 0.8,
+        "linestyle": "-.",
+    },
+    "mystran2012": {
+        "label": "mystran 2012",
+        "color": cmap(9),
+        "linewidth": 0.8,
+        "linestyle": "-",
+    },
+    "mystran2012_float": {
+        "label": "mystran 2012 (float)",
+        "color": cmap(9),
+        "linewidth": 0.8,
+        "linestyle": "--",
+    },
     # Library implementations
     "faust": {
         "label": "FAUST",
@@ -210,13 +250,6 @@ MODEL_STYLES = {
         "color": cmap(6),
         "linewidth": 0.8,
         "linestyle": "-.",
-    },
-    # Forum-post models — dotted lines
-    "mystran2012": {
-        "label": "Mystran 2012",
-        "color": cmap(7),
-        "linewidth": 0.8,
-        "linestyle": ":",
     },
 }
 

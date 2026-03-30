@@ -8,7 +8,9 @@ include(cmake/python_venv.cmake)
 include(cmake/testbench_register_model.cmake)
 
 testbench_register_model(huovilainen2004)
+testbench_register_model(huovilainen2004_float DIRECTORY models/huovilainen2004/variants/huovilainen2004_float)
 testbench_register_model(zavalishin2012)
+testbench_register_model(zavalishin2012_float DIRECTORY models/zavalishin2012/variants/zavalishin2012_float)
 testbench_register_model(zavalishin2012_boundary_in DIRECTORY models/zavalishin2012/variants/zavalishin2012_boundary_in)
 testbench_register_model(zavalishin2012_linear_in_stage1 DIRECTORY models/zavalishin2012/variants/zavalishin2012_linear_in_stage1)
 testbench_register_model(zavalishin2012_linear_in_stage2 DIRECTORY models/zavalishin2012/variants/zavalishin2012_linear_in_stage2)
@@ -34,6 +36,7 @@ testbench_register_model(faust)
 testbench_register_model(teensy)
 testbench_register_model(daisy)
 testbench_register_model(mystran2012)
+testbench_register_model(mystran2012_float DIRECTORY models/mystran2012/variants/mystran2012_float)
 
 # Generate src/model_registry.hpp in the build tree.
 generate_model_registry()
