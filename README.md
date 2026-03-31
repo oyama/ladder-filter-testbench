@@ -11,7 +11,9 @@ self-oscillation behaviour, and saturation placement.
 
 ## Demo
 
-https://github.com/user-attachments/assets/21a715db-37cb-435d-bdeb-bfac458096b1
+https://github.com/user-attachments/assets/24b537b9-715f-4bc9-8e41-453aeaad2342
+
+https://github.com/user-attachments/assets/8c0c894b-bd84-4d84-9b8d-a61cabd387c9
 
 ## Quick Start
 
