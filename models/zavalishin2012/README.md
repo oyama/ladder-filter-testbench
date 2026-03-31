@@ -43,6 +43,16 @@ rather than distributing it through the stages:
 | `zavalishin2012_boundary_in` | `tanh(in + FB)` combined at input | 1 (combined input/feedback) |
 | `zavalishin2012_boundary_in_fb` | `tanh(in)` + `tanh(FB)` separate at input | 2 (input + feedback) |
 
+### Precision variant
+
+| Model | Change from base | Internal precision |
+|-------|------------------|--------------------|
+| `zavalishin2012_float` | Internal arithmetic changed from `double` to `float` | `float` |
+
+The `_float` variant keeps the DSP structure identical to the base model and
+changes only the internal arithmetic type, allowing the effect of reduced
+numeric precision to be isolated from structural differences between models.
+
 ### Stage-ablation variants
 
 These retain the base `tanh` saturator but remove it from selected

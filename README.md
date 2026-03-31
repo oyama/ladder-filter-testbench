@@ -11,14 +11,6 @@ self-oscillation behaviour, and saturation placement.
 
 ## Demo
 
-This demo compares the analog SPICE Moog ladder reference with several digital
-ladder-filter implementations during a high-resonance cutoff sweep.
-It is intended to show, at a glance, what this repository is comparing: how each
-model tracks the sweep, reshapes the spectrum, and departs from the analog
-reference under nonlinear conditions.
-The point is to make the comparison target clear before getting into the detailed
-plots and metrics.
-
 https://github.com/user-attachments/assets/21a715db-37cb-435d-bdeb-bfac458096b1
 
 ## Quick Start
@@ -66,16 +58,7 @@ For run modes (`all`, individual cases, audio), see
 For full setup context (including optional external models), see
 [Setup and Build](#setup-and-build).
 
-## What This Repository Is For
-
-Many ladder-filter implementations look broadly similar in a linear frequency
-response plot. That does not mean they behave similarly once resonance and
-drive are high enough for the nonlinear structure to matter.
-
-This framework is designed to make that difference explicit. It compares
-multiple ladder-style implementations under a shared reference and a shared set
-of operating conditions, so that linear and nonlinear agreement can be read in
-one quantitative frame before any listening-based interpretation.
+## Overview
 
 The scope is deliberately narrow. This repository focuses on ladder behaviour:
 linear frequency characteristics, self-oscillation, large-signal cutoff shift,
@@ -90,8 +73,6 @@ Typical use is:
 
 The included model set spans research references, embedded DSP libraries, synthesis
 languages, DSP frameworks, and widely used open-source music applications.
-
-## Framework Overview
 
 The repository combines:
 
@@ -126,35 +107,23 @@ boundary when the underlying implementation expects a different internal signal
 scale than the SPICE reference. This keeps the compared models in a shared
 operating domain without changing their internal DSP structure.
 
-| Model | Algorithm | Saturator stages / note | Bundled |
-|-------|-----------|-------------------------|---------|
-| SPICE (`spice`) | Authentic BJT ladder via ngspice | 5 (BJT differential pairs) | yes |
-| Huovilainen 2004 (`huovilainen2004`) | New Moog (HNM) | 5 (input + 4 stages) | yes |
-| Zavalishin 2012 (`zavalishin2012`) | TPT/ZDF transistor-cascade (*The Art of VA Filter Design*) | 5 (input + 4 stages) | yes |
-| D'Angelo 2013 (`dangelo2013`) | ICASSP 2013 — stage-scaled nonlinear TPT/ZDF | 5 (input + 4 stages; stage scaling differs by section) | yes |
-| D'Angelo 2014 (`dangelo2014`) | IEEE/ACM TASLP 2014 — generalized Moog ladder | 5 (input + 4 stages) | yes |
-| Mystran 2012 (`mystran2012`) | "Cheap non-linear zero-delay filters" | 5 (input + 4 stages) | yes |
-| Pure Data (`puredata`) | `bob~` — RK4 ODE integration (Puckette, 2015) | 5 (input + 4 stages, cubic clip) | yes |
-| FAUST (`faust`) | `ve.moogLadder` — linear 4-pole TPT/ZDF (no saturation) | 0 | yes |
-| [Csound](https://github.com/oyama/ladder-filter-testbench-model-csound) (`csound`) | `MoogLadder` opcode | — | no (LGPL) |
-| [JUCE](https://github.com/oyama/ladder-filter-testbench-model-juce) (`juce`) | `dsp::LadderFilter` | 2 (input + feedback) | no (GPL / commercial) |
-| [SuperCollider](https://github.com/oyama/ladder-filter-testbench-model-supercollider) (`supercollider`) | `MoogFF` UGen | — | no (GPL) |
-| [Surge XT](https://github.com/oyama/ladder-filter-testbench-model-surgext) (`surgext`) | Surge XT ladder filter | — | no (GPL) |
-| [VCV Rack](https://github.com/oyama/ladder-filter-testbench-model-vcvrack) (`vcvrack`) | `VCF` module | — | no (GPL) |
-| DaisySP (`daisy`) | `LadderFilter` — HNM port | 1 (input only) | yes |
-| Teensy (`teensy`) | `AudioFilterLadder` — HNM port | 1 (input only) | yes |
-
-This table intentionally combines bundled reference models in this repository with
-representative external models from major open-source music software ecosystems.
-
-Saturation-placement and saturator-shape variants derived from `zavalishin2012`
-are used for structural comparison experiments. See
-[`models/zavalishin2012/README.md`](models/zavalishin2012/README.md) for the
-full variant list and what each one isolates.
-
-Non-bundled models are maintained in separate repositories due to license
-boundaries. They can be added manually under `models/<name>/` — see
-[Setup and Build](#setup-and-build) for instructions.
+| Model | Algorithm / Source | Nonlinear placement | Saturator | OS | Variants | Bundled |
+|-------|--------------------|---------------------|-----------|-----|----------|---------|
+| SPICE | Authentic BJT ladder (ngspice) | 1+4 (BJT differential pairs) | BJT | 8× | — | yes |
+| Huovilainen 2004 | ["Non-linear digital implementation of the Moog ladder filter"](https://dafx.de/paper-archive/2004/P_061.PDF) | 1+4 | tanh | 2× | [yes](models/huovilainen2004/README.md) | yes |
+| D'Angelo 2013 | ["An improved virtual analog model of the Moog ladder filter"](https://doi.org/10.1109/ICASSP.2013.6637744) | 1+4 | tanh | 1 | — | yes |
+| D'Angelo 2014 | ["Generalized Moog ladder filter, Part II"](https://doi.org/10.1109/TASLP.2014.2352556) | 1+4 | tanh | 1 | — | yes |
+| Zavalishin 2012 | ["The Art of VA Filter Design"](https://www.native-instruments.com/fileadmin/ni_media/downloads/pdf/VAFilterDesign_2.1.2.pdf) | 1+4 | tanh | 1 | [yes](models/zavalishin2012/README.md) | yes |
+| Mystran 2012 | ["Cheap non-linear zero-delay filters"](https://www.kvraudio.com/forum/viewtopic.php?t=349859) | 1+4 | Padé-approx tanh | 1 | [yes](models/mystran2012/README.md) | yes |
+| Pure Data | `bob~` — RK4 ODE (Puckette, 2015) | 1+4 | cubic clip | 2× | — | yes |
+| [Csound](https://github.com/oyama/ladder-filter-testbench-model-csound) | `moogladder` opcode | 1+4 | tanh | 2× | — | no (LGPL) |
+| [VCV Rack](https://github.com/oyama/ladder-filter-testbench-model-vcvrack) | Fundamental `VCF` — RK4 ODE, Padé-approx tanh | 1+4 | Padé-approx tanh | 1 | — | no (GPL) |
+| [Surge XT](https://github.com/oyama/ladder-filter-testbench-model-surgext) | VintageLadder — RK4 ODE, zero-stuffed input | 1+4 | cubic clip | 4× | [yes](https://github.com/oyama/ladder-filter-testbench-model-surgext) | no (GPL) |
+| [JUCE](https://github.com/oyama/ladder-filter-testbench-model-juce) | `dsp::LadderFilter` | boundary — sat(in) + sat(fb) | tanh LUT | 1 | — | no (GPL / commercial) |
+| DaisySP | `LadderFilter` — Huovilainen New Moog | boundary — sat(in + fb) | Padé-approx tanh | 4× | — | yes |
+| Teensy | `AudioFilterLadder` — Huovilainen New Moog | boundary — sat(in + fb) | Padé-approx tanh | 4× | — | yes |
+| FAUST | `ve.moogLadder` — linear 4-pole TPT/ZDF | none | — | 1 | — | yes |
+| [SuperCollider](https://github.com/oyama/ladder-filter-testbench-model-supercollider) | `MoogFF` — linear 4-pole | none | — | 1 | — | no (GPL) |
 
 ## Test Cases
 
@@ -171,12 +140,6 @@ self-oscillation behaviour, or nonlinear behaviour and timbre.
 | `nonlinear_harmonic_spectra` | Harmonic spectra via Farina (2000) ESS deconvolution |
 | `nonlinear_drive_sweep` | Harmonic evolution vs input amplitude and resonance |
 | `nonlinear_cutoff_sweep` | Harmonic evolution during a high-resonance cut-off sweep |
-
-The three linear cases intentionally share the same ESS measurement framework.
-Continuous log-sweep lock-in analysis smeared sharp resonance peaks, and
-SPICE-side impulse approximations proved too sensitive to stimulus/collection
-details. ESS deconvolution preserved low-frequency resonance shape and gave the
-most stable cross-model comparison for Figures 1–3.
 
 ## Usage
 
@@ -196,11 +159,6 @@ The primary entry point is `testbench-run`. It drives both ngspice-based
 analog reference measurements and C++ digital ladder-filter implementations
 through a single Python interface, then generates a plot from the selected
 outputs.
-
-Use `testbench-run all --models ...` when you want the common workflow of
-running the same model set across every plot-producing case. Use an individual
-case name when you want to run just one case, and use `testbench-run --list`
-to see the available case names.
 
 <img width="1885" height="1575" alt="Figure_main_mixed_spectra" src="https://github.com/user-attachments/assets/224b369e-512d-46bb-b5c7-43acbc9dbf6e" />
 
@@ -235,8 +193,9 @@ testbench-run self_oscillation_sustain \
     --cutoff 1200  --input-freq 1000
 ```
 
-If needed, lower-level execution paths can be inspected in
-`testbench.plot`, `testbench.spice`, and `build/testbench`.
+Use `testbench-run --list` to see the available case names. If needed, lower-level
+execution paths can be inspected in `testbench.plot`, `testbench.spice`, and
+`build/testbench`.
 
 To add a new digital ladder-filter implementation, see
 [`models/README.md`](models/README.md).
@@ -335,13 +294,6 @@ The metrics below summarize the patterns described above. They are intended as
 comparative error measures against the SPICE reference, not as universal
 perceptual thresholds.
 
-These nonlinear differences are influenced not only by the algorithm itself,
-but also by the signal scale assumed by each implementation. Some models are
-designed around normalized floating-point DSP signals, while others inherit
-library-specific conventions such as int16 block processing. The analog SPICE
-reference, by contrast, is defined in physical voltage units. As a result,
-input level handling is part of the model behaviour being compared.
-
 In quantitative terms, the linear-domain differences are modest while the
 nonlinear-domain differences are much larger. In one representative mixed-model
 comparison, the default models cluster at `0.116–0.363 dB` in linear response
@@ -395,8 +347,6 @@ Each test case reports one or more numerical metrics comparing each model agains
 | `nonlinear_cutoff_sweep` | Per-harmonic (H2–H9) RMSE vs SPICE over swept cutoff (linear level, H1-normalized) |
 | `nonlinear_drive_sweep` | Per-harmonic (H2–H9) RMSE vs SPICE at k=0 (linear level, H1-normalized) |
 
-The report is generated directly via `testbench-report` from the current `build/results` CSV outputs.
-
 ## Limitations
 
 **SPICE reference accuracy.**
@@ -432,7 +382,7 @@ cases at the sampling rate that application requires.
 
 5. S. D'Angelo and V. Välimäki, "Generalized Moog Ladder Filter: Part II---Explicit Nonlinear Model through a Novel Delay-Free Loop Implementation Method," *IEEE/ACM Transactions on Audio, Speech, and Language Processing*, vol. 22, no. 12, pp. 1873–1883, 2014. DOI: [10.1109/TASLP.2014.2352556](https://doi.org/10.1109/TASLP.2014.2352556)
 
-6. T. Voipio (mystran), "Cheap Non-Linear Zero-Delay Filters", KVR Audio Forum, 2012. URL: https://www.kvraudio.com/forum/viewtopic.php?t=350246
+6. T. Voipio (mystran), "Cheap Non-Linear Zero-Delay Filters", KVR Audio Forum, 2012. URL: https://www.kvraudio.com/forum/viewtopic.php?t=349859
 
 7. Teensy Audio Library. URL: https://github.com/PaulStoffregen/Audio
 

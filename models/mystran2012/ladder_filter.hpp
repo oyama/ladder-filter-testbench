@@ -3,7 +3,7 @@
 // Source:
 //   Teemu Voipio (mystran), "Cheap non-linear zero-delay filters",
 //   KVR Audio forum, 2012.
-//   https://www.kvraudio.com/forum/viewtopic.php?p=4925309
+//   https://www.kvraudio.com/forum/viewtopic.php?t=349859
 //
 // Modifications for this testbench:
 //   - Wrapped in namespace mystran2012

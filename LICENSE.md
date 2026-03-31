@@ -31,7 +31,7 @@ THE SOFTWARE.
 Copyright (c) 2012 Teemu Voipio
 
 Originally posted as "Cheap non-linear zero-delay filters" on the KVR Audio
-forum: https://www.kvraudio.com/forum/viewtopic.php?p=4925309
+forum: https://www.kvraudio.com/forum/viewtopic.php?t=349859
 
 > You can use this however you like for pretty much any purpose,
 > as long as you don't claim you wrote it. There is no warranty.
