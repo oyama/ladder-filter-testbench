@@ -1,13 +1,9 @@
 [submodule "models/teensy/lib/Teensy"]
 	path = models/teensy/lib/Teensy
 	url = https://github.com/PaulStoffregen/Audio
-	branch = v1.03
-	shallow = true
 [submodule "models/daisy/lib/DaisySP"]
 	path = models/daisy/lib/DaisySP
 	url = https://github.com/electro-smith/DaisySP.git
-	branch = V1.0.0
-	shallow = true
 [submodule "models/puredata/lib/pure-data"]
 	path = models/puredata/lib/pure-data
 	url = https://github.com/pure-data/pure-data.git
