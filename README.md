@@ -111,19 +111,19 @@ operating domain without changing their internal DSP structure.
 |-------|--------------------|---------------------|-----------|-----|----------|---------|
 | SPICE | Authentic BJT ladder (ngspice) | 1+4 (BJT differential pairs) | BJT | 8× | — | yes |
 | Huovilainen 2004 | ["Non-linear digital implementation of the Moog ladder filter"](https://dafx.de/paper-archive/2004/P_061.PDF) | 1+4 | tanh | 2× | [yes](models/huovilainen2004/README.md) | yes |
-| D'Angelo 2013 | ["An improved virtual analog model of the Moog ladder filter"](https://doi.org/10.1109/ICASSP.2013.6637744) | 1+4 | tanh | 1 | — | yes |
-| D'Angelo 2014 | ["Generalized Moog ladder filter, Part II"](https://doi.org/10.1109/TASLP.2014.2352556) | 1+4 | tanh | 1 | — | yes |
-| Zavalishin 2012 | ["The Art of VA Filter Design"](https://www.native-instruments.com/fileadmin/ni_media/downloads/pdf/VAFilterDesign_2.1.2.pdf) | 1+4 | tanh | 1 | [yes](models/zavalishin2012/README.md) | yes |
-| Mystran 2012 | ["Cheap non-linear zero-delay filters"](https://www.kvraudio.com/forum/viewtopic.php?t=349859) | 1+4 | Padé-approx tanh | 1 | [yes](models/mystran2012/README.md) | yes |
-| Pure Data | `bob~` — RK4 ODE (Puckette, 2015) | 1+4 | cubic clip | 2× | — | yes |
+| D'Angelo 2013 | ["An improved virtual analog model of the Moog ladder filter"](https://doi.org/10.1109/ICASSP.2013.6637744) | 1+4 | tanh | 1x | — | yes |
+| D'Angelo 2014 | ["Generalized Moog ladder filter, Part II"](https://doi.org/10.1109/TASLP.2014.2352556) | 1+4 | tanh | 1x | — | yes |
+| Zavalishin 2012 | ["The Art of VA Filter Design"](https://www.native-instruments.com/fileadmin/ni_media/downloads/pdf/VAFilterDesign_2.1.2.pdf) | 1+4 | tanh | 1x | [yes](models/zavalishin2012/README.md) | yes |
+| Mystran 2012 | ["Cheap non-linear zero-delay filters"](https://www.kvraudio.com/forum/viewtopic.php?t=349859) | 1+4 | Padé-approx tanh | 1x | [yes](models/mystran2012/README.md) | yes |
+| FAUST | `ve.moogLadder` — linear 4-pole TPT/ZDF | none | — | 1x | — | yes |
 | [Csound](https://github.com/oyama/ladder-filter-testbench-model-csound) | `moogladder` opcode | 1+4 | tanh | 2× | — | no (LGPL) |
-| [VCV Rack](https://github.com/oyama/ladder-filter-testbench-model-vcvrack) | Fundamental `VCF` — RK4 ODE, Padé-approx tanh | 1+4 | Padé-approx tanh | 1 | — | no (GPL) |
+| [SuperCollider](https://github.com/oyama/ladder-filter-testbench-model-supercollider) | `MoogFF` — linear 4-pole | none | — | 1x | — | no (GPL) |
+| Pure Data | `bob~` — RK4 ODE (Puckette, 2015) | 1+4 | cubic clip | 2× | — | yes |
+| [JUCE](https://github.com/oyama/ladder-filter-testbench-model-juce) | `dsp::LadderFilter` | boundary — sat(in) + sat(fb) | tanh LUT | 1x | — | no (GPL / commercial) |
 | [Surge XT](https://github.com/oyama/ladder-filter-testbench-model-surgext) | VintageLadder — RK4 ODE, zero-stuffed input | 1+4 | cubic clip | 4× | [yes](https://github.com/oyama/ladder-filter-testbench-model-surgext) | no (GPL) |
-| [JUCE](https://github.com/oyama/ladder-filter-testbench-model-juce) | `dsp::LadderFilter` | boundary — sat(in) + sat(fb) | tanh LUT | 1 | — | no (GPL / commercial) |
+| [VCV Rack](https://github.com/oyama/ladder-filter-testbench-model-vcvrack) | Fundamental `VCF` — RK4 ODE, Padé-approx tanh | 1+4 | Padé-approx tanh | 1x | — | no (GPL) |
 | DaisySP | `LadderFilter` — Huovilainen New Moog | boundary — sat(in + fb) | Padé-approx tanh | 4× | — | yes |
 | Teensy | `AudioFilterLadder` — Huovilainen New Moog | boundary — sat(in + fb) | Padé-approx tanh | 4× | — | yes |
-| FAUST | `ve.moogLadder` — linear 4-pole TPT/ZDF | none | — | 1 | — | yes |
-| [SuperCollider](https://github.com/oyama/ladder-filter-testbench-model-supercollider) | `MoogFF` — linear 4-pole | none | — | 1 | — | no (GPL) |
 
 ## Test Cases
 
