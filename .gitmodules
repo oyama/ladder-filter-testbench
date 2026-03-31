@@ -11,4 +11,5 @@
 [submodule "models/puredata/lib/pure-data"]
 	path = models/puredata/lib/pure-data
 	url = https://github.com/pure-data/pure-data.git
+	branch = 0.56-2
 	shallow = true
