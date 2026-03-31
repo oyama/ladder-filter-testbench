@@ -11,9 +11,13 @@ self-oscillation behaviour, and saturation placement.
 
 ## Demo
 
-This demo compares the analog SPICE Moog ladder reference with several digital ladder-filter implementations during a high-resonance cutoff sweep.
-It is intended to show, at a glance, what this repository is comparing: how each model tracks the sweep, reshapes the spectrum, and departs from the analog reference under nonlinear conditions.
-The point is to make the comparison target clear before getting into the detailed plots and metrics.
+This demo compares the analog SPICE Moog ladder reference with several digital
+ladder-filter implementations during a high-resonance cutoff sweep.
+It is intended to show, at a glance, what this repository is comparing: how each
+model tracks the sweep, reshapes the spectrum, and departs from the analog
+reference under nonlinear conditions.
+The point is to make the comparison target clear before getting into the detailed
+plots and metrics.
 
 https://github.com/user-attachments/assets/21a715db-37cb-435d-bdeb-bfac458096b1
 
@@ -84,6 +88,9 @@ Typical use is:
 - run the existing case set against the shared SPICE reference
 - compare the new model against the existing baselines with the same plots and metrics
 
+The included model set spans research references, embedded DSP libraries, synthesis
+languages, DSP frameworks, and widely used open-source music applications.
+
 ## Framework Overview
 
 The repository combines:
@@ -109,45 +116,50 @@ measurement.
 
 ## Models
 
-The digital ladder-filters compared here include not only implementations with an explicit ladder structure, but also implementations that approximate the behaviour of the Moog ladder filter.
+The digital ladder-filters compared here include not only implementations with
+an explicit ladder structure, but also implementations that approximate the
+behaviour of the Moog ladder filter as deployed in real-world open-source music
+software ecosystems.
 
 For consistency, some integrations apply analog-domain I/O scaling at the
 boundary when the underlying implementation expects a different internal signal
 scale than the SPICE reference. This keeps the compared models in a shared
 operating domain without changing their internal DSP structure.
 
+| Model | Algorithm | Saturator stages / note | Bundled |
+|-------|-----------|-------------------------|---------|
+| SPICE (`spice`) | Authentic BJT ladder via ngspice | 5 (BJT differential pairs) | yes |
+| Huovilainen 2004 (`huovilainen2004`) | New Moog (HNM) | 5 (input + 4 stages) | yes |
+| Zavalishin 2012 (`zavalishin2012`) | TPT/ZDF transistor-cascade (*The Art of VA Filter Design*) | 5 (input + 4 stages) | yes |
+| D'Angelo 2013 (`dangelo2013`) | ICASSP 2013 — stage-scaled nonlinear TPT/ZDF | 5 (input + 4 stages; stage scaling differs by section) | yes |
+| D'Angelo 2014 (`dangelo2014`) | IEEE/ACM TASLP 2014 — generalized Moog ladder | 5 (input + 4 stages) | yes |
+| Mystran 2012 (`mystran2012`) | "Cheap non-linear zero-delay filters" | 5 (input + 4 stages) | yes |
+| Pure Data (`puredata`) | `bob~` — RK4 ODE integration (Puckette, 2015) | 5 (input + 4 stages, cubic clip) | yes |
+| FAUST (`faust`) | `ve.moogLadder` — linear 4-pole TPT/ZDF (no saturation) | 0 | yes |
+| [Csound](https://github.com/oyama/ladder-filter-testbench-model-csound) (`csound`) | `MoogLadder` opcode | — | no (LGPL) |
+| [JUCE](https://github.com/oyama/ladder-filter-testbench-model-juce) (`juce`) | `dsp::LadderFilter` | 2 (input + feedback) | no (GPL / commercial) |
+| [SuperCollider](https://github.com/oyama/ladder-filter-testbench-model-supercollider) (`supercollider`) | `MoogFF` UGen | — | no (GPL) |
+| [Surge XT](https://github.com/oyama/ladder-filter-testbench-model-surgext) (`surgext`) | Surge XT ladder filter | — | no (GPL) |
+| [VCV Rack](https://github.com/oyama/ladder-filter-testbench-model-vcvrack) (`vcvrack`) | `VCF` module | — | no (GPL) |
+| DaisySP (`daisy`) | `LadderFilter` — HNM port | 1 (input only) | yes |
+| Teensy (`teensy`) | `AudioFilterLadder` — HNM port | 1 (input only) | yes |
 
-| Model | Algorithm | Saturator stages / note |
-|-------|-----------|-------------------------|
-| `spice` | Authentic BJT ladder (ngspice) | 5 (BJT differential pairs) |
-| `huovilainen2004` | Huovilainen New Moog (HNM) | 5 (input + 4 stages) |
-| `zavalishin2012` | Zavalishin TPT/ZDF transistor-cascade (*The Art of VA Filter Design*, 2012) | 5 (input + 4 stages) |
-| `dangelo2013` | D'Angelo & Välimäki (ICASSP 2013) | 5 (input + 4 stages; stage scaling differs by section) |
-| `dangelo2014` | D'Angelo & Välimäki (IEEE/ACM TASLP 2014) | 5 (input + 4 stages) |
-| `faust` | FAUST standard library `ve.moogLadder` — linear 4-pole TPT/ZDF ladder (no saturation) | 0 |
-| `daisy` | DaisySP `LadderFilter` (HNM port) with analog-domain I/O scaling | 1 (input only) |
-| `teensy` | Teensy `AudioFilterLadder` (HNM port) with analog-domain I/O scaling | 1 (input only) |
-| `mystran2012` | Mystran "Cheap non-linear zero-delay filters" with analog-domain I/O scaling | 5 (input + 4 stages) |
-| `puredata` | Pure Data `bob~` — RK4 numerical integration of the continuous-time Moog ladder ODE (Puckette, 2015) | 5 (input + 4 stages, cubic clip) |
-| `zavalishin2012_atan` | Zavalishin-core saturator variant | 5 (`atan`, input + 4 stages) |
-| `zavalishin2012_softclip` | Zavalishin-core saturator variant | 5 (soft clip, input + 4 stages) |
-| `zavalishin2012_hardclip` | Zavalishin-core saturator variant | 5 (hard clip, input + 4 stages) |
-| `zavalishin2012_boundary_in` | Zavalishin-core boundary-saturation variant (`tanh(in+FB)`) | 1 (combined input/feedback nonlinearity) |
-| `zavalishin2012_ablate_stage234` | Zavalishin-core placement variant (ablate stages 2-4) | 2 (input + stage1 retained) |
-| `zavalishin2012_ablate_stage134` | Zavalishin-core placement variant (ablate stages 1, 3, 4) | 2 (input + stage2 retained) |
-| `zavalishin2012_ablate_stage124` | Zavalishin-core placement variant (ablate stages 1, 2, 4) | 2 (input + stage3 retained) |
-| `zavalishin2012_ablate_stage123` | Zavalishin-core placement variant (ablate stages 1-3) | 2 (input + stage4 retained) |
-| `zavalishin2012_ablate_stage34` | Zavalishin-core placement variant (ablate stages 3-4) | 3 (input + stages 1-2 retained) |
-| `zavalishin2012_ablate_stage13` | Zavalishin-core placement variant (ablate stages 1, 3) | 3 (input + stages 2 and 4 retained) |
-| `zavalishin2012_ablate_stage14` | Zavalishin-core placement variant (ablate stages 1, 4) | 3 (input + stages 2-3 retained) |
-| `zavalishin2012_ablate_stage23` | Zavalishin-core placement variant (ablate stages 2-3) | 3 (input + stages 1 and 4 retained) |
-| `zavalishin2012_ablate_stage24` | Zavalishin-core placement variant (ablate stages 2, 4) | 3 (input + stages 1 and 3 retained) |
-| `zavalishin2012_ablate_stage12` | Zavalishin-core placement variant (ablate stages 1-2) | 3 (input + stages 3-4 retained) |
-| `zavalishin2012_boundary_in_fb` | Zavalishin-core boundary-saturation variant (`tanh(in)` + `tanh(FB)`) | 2 (input + feedback) |
+This table intentionally combines bundled reference models in this repository with
+representative external models from major open-source music software ecosystems.
+
+Saturation-placement and saturator-shape variants derived from `zavalishin2012`
+are used for structural comparison experiments. See
+[`models/zavalishin2012/README.md`](models/zavalishin2012/README.md) for the
+full variant list and what each one isolates.
+
+Non-bundled models are maintained in separate repositories due to license
+boundaries. They can be added manually under `models/<name>/` — see
+[Setup and Build](#setup-and-build) for instructions.
 
 ## Test Cases
 
-Each case is designed to examine one aspect of linear-domain frequency behaviour, self-oscillation behaviour, or nonlinear behaviour and timbre.
+Each case is designed to examine one aspect of linear-domain frequency behaviour,
+self-oscillation behaviour, or nonlinear behaviour and timbre.
 
 | Case | What it measures |
 |------|-----------------|
@@ -305,15 +317,8 @@ git clone https://github.com/oyama/ladder-filter-testbench.git
 cd ladder-filter-testbench
 ```
 
-Some optional models are maintained as external modules and are not bundled in
-this repository. If you need those integrations, add the corresponding model
-repositories separately under `models/<name>/`:
-
-- [`csound`](https://github.com/oyama/ladder-filter-testbench-model-csound) - Csound
-- [`juce`](https://github.com/oyama/ladder-filter-testbench-model-juce) - JUCE
-- [`supercollider`](https://github.com/oyama/ladder-filter-testbench-model-supercollider) - SuperCollider
-- [`surgext`](https://github.com/oyama/ladder-filter-testbench-model-surgext) — Surge XT
-- [`vcvrack`](https://github.com/oyama/ladder-filter-testbench-model-vcvrack) - VCV Rack
+Optional external models (listed in [Models](#models)) can be added by cloning
+the corresponding model repository under `models/<name>/` before running CMake.
 
 Configure and build (Python venv is created automatically in `.venv`):
 
@@ -395,18 +400,25 @@ The report is generated directly via `testbench-report` from the current `build/
 ## Limitations
 
 **SPICE reference accuracy.**
-The SPICE simulation serves as the reference for comparison throughout this testbench.
+The SPICE simulation serves as the reference for comparison throughout this
+testbench.
 Its accuracy depends on the fidelity of the component models used.
-The BJT parameters used here are generic SPICE defaults, not measurements taken from a specific physical unit.
-Temperature dependence of the thermal voltage (V_T = kT/q), component tolerances, and higher-order device effects such as the Early effect are not modelled.
+The BJT parameters used here are generic SPICE defaults, not measurements
+taken from a specific physical unit.
+Temperature dependence of the thermal voltage (`V_T = kT/q`), component tolerances,
+and higher-order device effects such as the Early effect are not modelled.
 No comparison against physical hardware has been performed.
-The SPICE reference should therefore be understood as a simulation-based reference rather than a ground truth derived from a real instrument.
+The SPICE reference should therefore be understood as a simulation-based reference
+rather than a ground truth derived from a real instrument.
 
 **Sampling rate.**
-Each test case runs at a fixed sampling rate chosen to make the behaviour being measured clearly visible.
-Some cases deliberately use a lower rate than a production context would typically require, because differences between models become more pronounced at lower rates.
+Each test case runs at a fixed sampling rate chosen to make the behaviour being
+measured clearly visible.
+Some cases deliberately use a lower rate than a production context would typically
+require, because differences between models become more pronounced at lower rates.
 Results obtained at one sampling rate do not necessarily predict behaviour at another.
-Users evaluating a model for a specific application should run the relevant test cases at the sampling rate that application requires.
+Users evaluating a model for a specific application should run the relevant test
+cases at the sampling rate that application requires.
 
 ## References
 
