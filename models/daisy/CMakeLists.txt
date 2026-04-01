@@ -21,3 +21,4 @@ target_include_directories(daisy_model
 )
 
 target_compile_features(daisy_model PUBLIC cxx_std_20)
+target_compile_options(daisy_model PRIVATE -O3 -Ofast -ffast-math -funroll-loops)

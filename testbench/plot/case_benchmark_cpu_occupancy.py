@@ -56,7 +56,6 @@ def add_arguments(parser):
 def default_output_path(build_dir):
     return default_case_output_path(build_dir, _CASE_NAME, _FIGURE_NUM)
 
-
 def _sort_key(model_name):
     base_name = model_name.partition("@")[0]
     try:
@@ -92,7 +91,7 @@ def _title_from_df(df, metric_name):
     metric_label = _METRICS[metric_name]["metric_label"]
     if sample_rate_hz is None:
         return f"{board} {binary_type}: {metric_label}"
-    return f"{board} {binary_type} @ {sample_rate_hz} Hz: {metric_label}"
+    return f"Ladder Filter benchmark: {board}, Audio rate {sample_rate_hz} Hz: {metric_label}"
 
 
 def run(args, root_dir, build_dir):

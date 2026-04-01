@@ -7,7 +7,6 @@
 #include <string_view>
 
 #include "common/benchmark_config.hpp"
-#include "common/darsana2026_adapter.hpp"
 #include "common/benchmark_runner.hpp"
 #include "common/process_sample_benchmark.hpp"
 #include "models/daisy/ladder_filter.hpp"
@@ -16,7 +15,6 @@
 #include "models/huovilainen2004/variants/huovilainen2004_float/ladder_filter.hpp"
 #include "models/mystran2012/ladder_filter.hpp"
 #include "models/mystran2012/variants/mystran2012_float/ladder_filter.hpp"
-#include "models/teensy/ladder_filter.hpp"
 #include "models/zavalishin2012/ladder_filter.hpp"
 #include "models/zavalishin2012/variants/zavalishin2012_float/ladder_filter.hpp"
 
@@ -152,10 +150,6 @@ inline void run_all(const targets::common::BenchmarkConfig& base_config) {
     run_one<zavalishin2012_float::LadderFilter>(base_config, "zavalishin2012_float");
     run_one<huovilainen2004::LadderFilter>(base_config, "huovilainen2004");
     run_one<huovilainen2004_float::LadderFilter>(base_config, "huovilainen2004_float");
-#if TARGETS_HAVE_DARSANA2026
-    run_one<darsana2026::LadderFilter>(base_config, "darsana2026");
-    run_one<darsana2026::LadderFilter2x>(base_config, "darsana2026_2x");
-#endif
     run_one<daisy_model::LadderFilter>(base_config, "daisy");
     run_one<teensy_model::LadderFilter>(base_config, "teensy");
     run_teensy_block(base_config);

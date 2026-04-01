@@ -18,13 +18,13 @@ endif()
 set(PICO_BOARD "pico2" CACHE STRING "" FORCE)
 
 include($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)
-
 project(ladder_filter_targets_pico LANGUAGES C CXX ASM)
+pico_sdk_init()
+
 
 set(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../..")
 include("${REPO_ROOT}/cmake/testbench_register_model.cmake")
 
-pico_sdk_init()
 
 add_subdirectory("${REPO_ROOT}/models/daisy" "${CMAKE_BINARY_DIR}/targets_models_daisy")
 set(TESTBENCH_TEENSY_AUDIO_BLOCK_SAMPLES 128 CACHE STRING
@@ -37,20 +37,10 @@ add_executable(pico_bench
 
 pico_set_binary_type(pico_bench ${PICO_BENCH_BINARY_TYPE})
 
-set(TESTBENCH_DARSANA2026_REPO
-  "${REPO_ROOT}/../ladder-filter-testbench-model-darsana2026"
-  CACHE PATH "Path to the private darsana2026 model repository")
-
 target_include_directories(pico_bench PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/.."
   "${REPO_ROOT}"
 )
-if(EXISTS "${TESTBENCH_DARSANA2026_REPO}/ladder_filter.hpp")
-  target_include_directories(pico_bench PRIVATE "${TESTBENCH_DARSANA2026_REPO}")
-  target_compile_definitions(pico_bench PRIVATE TARGETS_HAVE_DARSANA2026=1)
-else()
-  target_compile_definitions(pico_bench PRIVATE TARGETS_HAVE_DARSANA2026=0)
-endif()
 target_compile_features(pico_bench PRIVATE cxx_std_20)
 target_compile_definitions(pico_bench PRIVATE
   TARGET_PICO_BOARD_RP2350=1

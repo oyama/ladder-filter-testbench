@@ -9,17 +9,18 @@
 #include "common/darsana2026_adapter.hpp"
 #include "common/benchmark_runner.hpp"
 #include "common/process_sample_benchmark.hpp"
-#if TARGETS_HAVE_DAISY
 #include "models/daisy/ladder_filter.hpp"
-#endif
 #include "models/dangelo2014/ladder_filter.hpp"
+#include "models/dangelo2014/variants/dangelo2014_lut/ladder_filter.hpp"
 #include "models/huovilainen2004/ladder_filter.hpp"
 #include "models/huovilainen2004/variants/huovilainen2004_float/ladder_filter.hpp"
+#include "models/huovilainen2004/variants/huovilainen2004_lut/ladder_filter.hpp"
 #include "models/mystran2012/ladder_filter.hpp"
 #include "models/mystran2012/variants/mystran2012_float/ladder_filter.hpp"
 #include "models/teensy/ladder_filter.hpp"
 #include "models/zavalishin2012/ladder_filter.hpp"
 #include "models/zavalishin2012/variants/zavalishin2012_float/ladder_filter.hpp"
+#include "models/zavalishin2012/variants/zavalishin2012_lut/ladder_filter.hpp"
 
 namespace targets::pico {
 
@@ -97,17 +98,14 @@ inline void run_all(const targets::common::BenchmarkConfig& base_config) {
     run_one<mystran2012::LadderFilter>(base_config, "mystran2012");
     run_one<mystran2012_float::LadderFilter>(base_config, "mystran2012_float");
     run_one<dangelo2014::LadderFilter>(base_config, "dangelo2014");
+    run_one<dangelo2014_lut::LadderFilter>(base_config, "dangelo2014_lut");
     run_one<zavalishin2012::LadderFilter>(base_config, "zavalishin2012");
     run_one<zavalishin2012_float::LadderFilter>(base_config, "zavalishin2012_float");
+    run_one<zavalishin2012_lut::LadderFilter>(base_config, "zavalishin2012_lut");
     run_one<huovilainen2004::LadderFilter>(base_config, "huovilainen2004");
     run_one<huovilainen2004_float::LadderFilter>(base_config, "huovilainen2004_float");
-#if TARGETS_HAVE_DARSANA2026
-    run_one<darsana2026::LadderFilter>(base_config, "darsana2026");
-    run_one<darsana2026::LadderFilter2x>(base_config, "darsana2026_2x");
-#endif
-#if TARGETS_HAVE_DAISY
+    run_one<huovilainen2004_lut::LadderFilter>(base_config, "huovilainen2004_lut");
     run_one<daisy_model::LadderFilter>(base_config, "daisy");
-#endif
     run_one<teensy_model::LadderFilter>(base_config, "teensy");
 }
 
