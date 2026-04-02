@@ -25,9 +25,13 @@ try:
     from rich.progress import TimeElapsedColumn
     from rich.progress import TimeRemainingColumn
 except ModuleNotFoundError:
+    class _NoOpColumn:
+        def __init__(self, *args, **kwargs):
+            pass
+
     SpinnerColumn = BarColumn = MofNCompleteColumn = TimeElapsedColumn = TimeRemainingColumn = (
         TextColumn
-    ) = object  # type: ignore[assignment]
+    ) = _NoOpColumn  # type: ignore[assignment]
 
     class Progress:  # type: ignore[no-redef]
         def __init__(self, *args, **kwargs):
@@ -39,7 +43,7 @@ except ModuleNotFoundError:
         def __exit__(self, exc_type, exc, tb):
             return False
 
-        def add_task(self, description, total):
+        def add_task(self, description, total, **kwargs):
             return 0
 
         def update(self, task_id, advance=0, current_job=""):
@@ -76,6 +80,8 @@ def ensure_dirs(bjt_model=None):
 
 
 def load_case_module(case_name):
+    if "." in case_name:
+        return importlib.import_module(case_name)
     module_name = f"testbench.spice.case_{case_name}"
     return importlib.import_module(module_name)
 
@@ -144,7 +150,7 @@ def list_cases():
 
 def parse_args():
     parser = argparse.ArgumentParser(description="SPICE test frontend")
-    parser.add_argument("case_name", nargs="?", help="SPICE test case name")
+    parser.add_argument("case_name", nargs="?", help="SPICE test case name or fully qualified module name")
     parser.add_argument("--list", action="store_true", help="List available test cases")
     parser.add_argument("--output", help="Override output CSV path")
     parser.add_argument("--append", action="store_true", help="Append to existing normalized CSV")
@@ -175,7 +181,7 @@ def _main():
         parser = argparse.ArgumentParser(
             prog=Path(sys.argv[0]).name, description="SPICE test frontend"
         )
-        parser.add_argument("case_name", nargs="?", help="SPICE test case name")
+        parser.add_argument("case_name", nargs="?", help="SPICE test case name or fully qualified module name")
         parser.add_argument("--list", action="store_true", help="List available test cases")
         parser.print_usage(sys.stderr)
         print("error: case_name is required (use --list to see available cases)", file=sys.stderr)

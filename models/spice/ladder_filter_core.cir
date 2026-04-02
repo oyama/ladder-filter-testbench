@@ -13,7 +13,6 @@
 *   duration_s     — sweep duration [s]; irrelevant when cutoff_end_hz == cutoff_hz
 *   sampling_rate  — audio sample rate [Hz]
 *   resonance_k    — feedback gain (0 = no resonance, ~4 = self-oscillation onset)
-*
 * Input nodes (drive from the including file):
 *   audio_in — signal input (positive leg of input diff pair)
 *

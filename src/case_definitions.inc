@@ -6,3 +6,6 @@ TESTBENCH_CASE(nonlinear_cutoff_shift, nonlinear_cutoff_shift, sampling_rate, cu
 TESTBENCH_CASE(nonlinear_harmonic_spectra, nonlinear_harmonic_spectra, sampling_rate, cutoff, resonance_k, input_amp, duration, f_start, f_end)
 TESTBENCH_CASE(nonlinear_drive_sweep, nonlinear_drive_sweep, sampling_rate, cutoff, input_freq, resonance_k, n_amps, record_cycles, input_csv, input_amp)
 TESTBENCH_CASE(nonlinear_cutoff_sweep, nonlinear_cutoff_sweep, sampling_rate, cutoff_start, cutoff_end, resonance_k, input_amp, input_freq, duration)
+TESTBENCH_CASE(audio_rate_cutoff_fm, audio_rate_cutoff_fm, sampling_rate, cutoff_start, cutoff_end, resonance_k, input_amp, input_freq, duration)
+TESTBENCH_CASE(audio_rate_cutoff_fm_saw, audio_rate_cutoff_fm_saw, sampling_rate, cutoff_start, cutoff_end, resonance_k, input_amp, input_freq, duration)
+TESTBENCH_CASE(audio_rate_cutoff_fm_pulse, audio_rate_cutoff_fm_pulse, sampling_rate, cutoff_start, cutoff_end, resonance_k, input_amp, input_freq, duration)

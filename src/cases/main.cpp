@@ -50,6 +50,8 @@ int main(int argc, char** argv) {
                 overrides.input_amp = std::stof(std::string(argv[++i]));
             } else if (arg == "--duration" && i + 1 < argc) {
                 overrides.duration = std::stof(std::string(argv[++i]));
+            } else if (arg == "--cutoff-mod-freq" && i + 1 < argc) {
+                overrides.cutoff_mod_freq = std::stof(std::string(argv[++i]));
             } else if (arg == "--list") {
                 do_list = true;
             } else if (!arg.empty() && arg.front() != '-' && case_name.empty()) {

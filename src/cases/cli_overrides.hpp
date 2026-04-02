@@ -18,4 +18,5 @@ struct CliOverrides {
     std::string input_csv;
     std::optional<float> input_amp;
     float duration = 0.0f;
+    float cutoff_mod_freq = 0.0f;
 };

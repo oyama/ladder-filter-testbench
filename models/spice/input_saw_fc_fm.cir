@@ -1,0 +1,42 @@
+Moog Ladder Filter — Saw Input with Audio-Rate Cutoff FM
+* SPDX-License-Identifier: MIT
+* Copyright (c) 2026 Hiroyuki OYAMA
+
+.param sampling_rate=96000
+.param sim_oversample=8
+.param resonance_k=3.0
+.param input_amp=0.5
+.param input_freq=220
+.param cutoff_min_hz=300
+.param cutoff_max_hz=2400
+.param cutoff_mod_hz=160
+.param settle_time=0.05
+.param record_time=0.5
+.param total_time={settle_time + record_time}
+
+.param cutoff_hz={cutoff_min_hz}
+.param cutoff_end_hz={cutoff_max_hz}
+.param duration_s=1
+.param cutoff_sine_mod_enable=1
+.param cutoff_center_hz={sqrt(cutoff_min_hz * cutoff_max_hz)}
+.param cutoff_mod_depth_oct={log(cutoff_max_hz / cutoff_center_hz) / log(2)}
+
+.include "ladder_filter_core_fc_fm.cir"
+
+* --- Input: rising sawtooth wave ---
+BinL   audio_in 0 V = input_amp * (2*(input_freq*time - floor(input_freq*time + 0.5)))
+BfcMon fc_mon   0 V = cutoff_center_hz * exp(log(2) * cutoff_mod_depth_oct * sin(2 * pi_val * cutoff_mod_hz * time))
+
+.tran {Ts/sim_oversample} {total_time} {settle_time} {Ts/sim_oversample}
+
+.control
+  set out_path="output.csv"
+  set filetype=ascii
+  set wr_singlescale
+  run
+  setplot tran1
+  wrdata $out_path v(audio_in) v(fc_mon) v(out)
+  quit
+.endc
+
+.end

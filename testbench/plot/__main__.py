@@ -21,6 +21,8 @@ def _configure_matplotlib_backend(argv):
 
 
 def load_case_module(case_name):
+    if "." in case_name:
+        return importlib.import_module(case_name)
     module_name = f"testbench.plot.case_{case_name}"
     return importlib.import_module(module_name)
 
@@ -33,7 +35,7 @@ def list_cases():
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Plot frontend")
-    parser.add_argument("case_name", nargs="?", help="plot case name")
+    parser.add_argument("case_name", nargs="?", help="plot case name or fully qualified module name")
     parser.add_argument("--list", action="store_true", help="List available plot cases")
     return parser.parse_known_args()
 
@@ -51,7 +53,7 @@ def main():
             parser = argparse.ArgumentParser(
                 prog=Path(sys.argv[0]).name, description="Plot frontend"
             )
-            parser.add_argument("case_name", nargs="?", help="plot case name")
+            parser.add_argument("case_name", nargs="?", help="plot case name or fully qualified module name")
             parser.add_argument("--list", action="store_true", help="List available plot cases")
             parser.print_usage(sys.stderr)
             print(
