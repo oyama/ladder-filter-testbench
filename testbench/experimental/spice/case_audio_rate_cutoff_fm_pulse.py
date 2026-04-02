@@ -1,9 +1,8 @@
-from testbench.experimental.spice.case_audio_rate_cutoff_fm import (
-    add_arguments,
-    get_csv_fieldnames,
-    normalize_rows,
-)
+from testbench.experimental.spice import case_audio_rate_cutoff_fm as base_case
 
+add_arguments = base_case.add_arguments
+get_csv_fieldnames = base_case.get_csv_fieldnames
+normalize_rows = base_case.normalize_rows
 
 def get_normalized_csv_path(args, root_dir, build_dir):
     return build_dir / "results" / "audio_rate_cutoff_fm_pulse" / "spice.csv"
