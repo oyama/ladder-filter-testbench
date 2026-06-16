@@ -20,9 +20,14 @@ Build the testbench and its Python environment as in the
 [README](README.md) Quick Start:
 
 ```bash
-cmake -S . -B build
+cmake -S . -B build -DTESTBENCH_VARIANTS=ON
 cmake --build build --target python_venv testbench -j
 ```
+
+`-DTESTBENCH_VARIANTS=ON` registers the implementation and ablation variants
+used by the common-core ablation (Figs. 8–9, Table 4); they are off by default
+to keep `testbench --list` focused on the canonical models. Omit the flag if
+you only need the cross-implementation figures (Figs. 2–7, Table 3).
 
 All commands below assume the project virtual environment at `./.venv` and
 the build tree at `./build` (the defaults created above). Results are written
@@ -46,7 +51,8 @@ optional packages — install them first if you want the full comparison set:
 
 Follow each package's README to clone it under `models/` and register it,
 then re-run CMake. The common-core ablation (Figs. 8–9, Table 4) uses only
-bundled models and needs none of these.
+bundled models and needs none of these optional packages---just the
+`-DTESTBENCH_VARIANTS=ON` build flag above.
 
 ## 2. Model sets
 

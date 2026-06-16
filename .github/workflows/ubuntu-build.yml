@@ -34,7 +34,7 @@ jobs:
             ngspice
 
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTESTBENCH_VARIANTS=ON
 
       - name: Build testbench and Python environment
         run: cmake --build build --target python_venv testbench --parallel
