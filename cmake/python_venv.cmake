@@ -13,7 +13,7 @@ add_custom_command(
     OUTPUT "${VENV_STAMP}"
     DEPENDS "${CMAKE_SOURCE_DIR}/pyproject.toml"
     COMMAND "${Python3_EXECUTABLE}" -m venv "${VENV_DIR}"
-    COMMAND "${VENV_PYTHON}" -m pip install -e "${CMAKE_SOURCE_DIR}" --no-build-isolation
+    COMMAND "${VENV_PYTHON}" -m pip install -e "${CMAKE_SOURCE_DIR}"
     COMMAND "${CMAKE_COMMAND}" -E touch "${VENV_STAMP}"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     COMMENT "Setting up Python virtual environment"
