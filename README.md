@@ -42,8 +42,10 @@ Configure, build, and generate a representative plot:
 
 ```bash
 cmake -S . -B build
-cmake --build build --target python_venv testbench -j
+cmake --build build
+python3 -m venv .venv
 source .venv/bin/activate
+pip install -e .
 testbench-run nonlinear_harmonic_spectra --models spice huovilainen2004 zavalishin2012
 ```
 
@@ -281,14 +283,18 @@ cd ladder-filter-testbench
 Optional external models (listed in [Models](#models)) can be added by cloning
 the corresponding model repository under `models/<name>/` before running CMake.
 
-Configure and build (Python venv is created automatically in `.venv`):
+Build the testbench, then create a Python environment with the interpreter of
+your choice and install the tools (editable):
 
 ```bash
 cmake -S . -B build
-cmake --build build --target python_venv testbench -j
+cmake --build build
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
 ```
 
-After build, activate `.venv` and use the commands in [Usage](#usage).
+Then use the commands in [Usage](#usage).
 
 ## Representative Metrics
 

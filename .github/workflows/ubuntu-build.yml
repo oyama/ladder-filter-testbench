@@ -36,11 +36,14 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTESTBENCH_VARIANTS=ON
 
-      - name: Build testbench and Python environment
-        run: cmake --build build --target python_venv testbench --parallel
+      - name: Build testbench
+        run: cmake --build build --target testbench --parallel
+
+      - name: Create Python environment
+        run: python -m venv .venv
 
       - name: Install Python dev dependencies
-        run: ./.venv/bin/python -m pip install -e ".[dev]" --no-build-isolation
+        run: ./.venv/bin/python -m pip install -e ".[dev]"
 
       - name: Run Ruff
         run: ./.venv/bin/ruff check testbench tests

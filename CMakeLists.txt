@@ -4,7 +4,6 @@ project(ladder_filter_testbench LANGUAGES C CXX)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 
-include(cmake/python_venv.cmake)
 include(cmake/testbench_register_model.cmake)
 
 # Canonical models (always registered).

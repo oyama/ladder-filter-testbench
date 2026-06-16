@@ -16,12 +16,15 @@ are stable across these.
 
 ## 1. Prerequisites
 
-Build the testbench and its Python environment as in the
-[README](README.md) Quick Start:
+Build the testbench and set up the Python environment as in the
+[README](README.md) Quick Start, adding the variant flag:
 
 ```bash
 cmake -S . -B build -DTESTBENCH_VARIANTS=ON
-cmake --build build --target python_venv testbench -j
+cmake --build build
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
 ```
 
 `-DTESTBENCH_VARIANTS=ON` registers the implementation and ablation variants
@@ -29,9 +32,9 @@ used by the common-core ablation (Figs. 8–9, Table 4); they are off by default
 to keep `testbench --list` focused on the canonical models. Omit the flag if
 you only need the cross-implementation figures (Figs. 2–7, Table 3).
 
-All commands below assume the project virtual environment at `./.venv` and
-the build tree at `./build` (the defaults created above). Results are written
-under `build/results/<case>/`, including a `Figure_*.png` per run.
+All commands below assume the activated virtual environment and the build tree
+at `./build` (the default). Results are written under `build/results/<case>/`,
+including a `Figure_*.png` per run.
 
 The reference was generated with **ngspice 46**.
 
@@ -78,38 +81,38 @@ netlist is `models/spice/ladder_filter_core.cir`.
 
 ```bash
 # Fig. 2 — linear frequency response
-./.venv/bin/testbench-run linear_frequency_response --models $MIXED --sampling-rate 96000
+testbench-run linear_frequency_response --models $MIXED --sampling-rate 96000
 
 # Fig. 3 — self-oscillation sustain
-./.venv/bin/testbench-run self_oscillation_sustain   --models $MIXED --sampling-rate 96000
+testbench-run self_oscillation_sustain   --models $MIXED --sampling-rate 96000
 
 # Fig. 4 — large-signal cutoff shift
-./.venv/bin/testbench-run nonlinear_cutoff_shift     --models $MIXED --sampling-rate 96000
+testbench-run nonlinear_cutoff_shift     --models $MIXED --sampling-rate 96000
 
 # Fig. 5 — nonlinear harmonic spectra (static)
-./.venv/bin/testbench-run nonlinear_harmonic_spectra --models $MIXED --sampling-rate 384000
+testbench-run nonlinear_harmonic_spectra --models $MIXED --sampling-rate 384000
 
 # Fig. 6 — harmonic structure during a cutoff sweep.
 # JUCE uses a 40-second slow sweep so its 50 ms internal smoother lag stays
 # negligible; generate its CSV first, then the combined figure reuses it.
-./.venv/bin/testbench-run nonlinear_cutoff_sweep --models juce --sampling-rate 96000 --duration 40 --force
-./.venv/bin/testbench-run nonlinear_cutoff_sweep --models $MIXED --sampling-rate 96000
+testbench-run nonlinear_cutoff_sweep --models juce --sampling-rate 96000 --duration 40 --force
+testbench-run nonlinear_cutoff_sweep --models $MIXED --sampling-rate 96000
 
 # Fig. 7 — harmonic growth during a drive sweep
-./.venv/bin/testbench-run nonlinear_drive_sweep      --models $MIXED --sampling-rate 96000
+testbench-run nonlinear_drive_sweep      --models $MIXED --sampling-rate 96000
 ```
 
 ### Common-core ablation (Figs. 8–9)
 
 ```bash
 # Fig. 8a — linear response of the structure/function ablation set
-./.venv/bin/testbench-run linear_frequency_response  --models $STRUCTURE --sampling-rate 96000
+testbench-run linear_frequency_response  --models $STRUCTURE --sampling-rate 96000
 
 # Fig. 8b — nonlinear harmonic spectra of the same set
-./.venv/bin/testbench-run nonlinear_harmonic_spectra --models $STRUCTURE --sampling-rate 384000
+testbench-run nonlinear_harmonic_spectra --models $STRUCTURE --sampling-rate 384000
 
 # Fig. 9 — static spectra of the ten partial stage-linearization variants
-./.venv/bin/testbench-run nonlinear_harmonic_spectra --models $ABLATION --sampling-rate 384000
+testbench-run nonlinear_harmonic_spectra --models $ABLATION --sampling-rate 384000
 ```
 
 Each run writes its figure to `build/results/<case>/Figure_*.png`; pass
@@ -127,8 +130,8 @@ The summary tables aggregate the per-case CSVs written above:
 - **Table 4** (ablation summary): run the Fig. 8 and 9 commands, then
 
 ```bash
-./.venv/bin/testbench-report          # prints the cross-case metrics summary
-./.venv/bin/testbench-report --output report.csv   # or write to CSV
+testbench-report          # prints the cross-case metrics summary
+testbench-report --output report.csv   # or write to CSV
 ```
 
 `testbench-report` scans `build/results/<case>/*.csv` and reports each model's
@@ -140,6 +143,6 @@ have run.
 The accompanying sweep demos are rendered with `testbench-audio`:
 
 ```bash
-./.venv/bin/testbench-audio nonlinear_drive_sweep  --models $MIXED
-./.venv/bin/testbench-audio nonlinear_cutoff_sweep --models $MIXED
+testbench-audio nonlinear_drive_sweep  --models $MIXED
+testbench-audio nonlinear_cutoff_sweep --models $MIXED
 ```
