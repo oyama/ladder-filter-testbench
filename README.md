@@ -45,6 +45,7 @@ cmake -S . -B build
 cmake --build build
 python3 -m venv .venv
 source .venv/bin/activate
+pip install --upgrade pip
 pip install -e .
 testbench-run nonlinear_harmonic_spectra --models spice huovilainen2004 zavalishin2012
 ```
@@ -291,6 +292,7 @@ cmake -S . -B build
 cmake --build build
 python3 -m venv .venv
 source .venv/bin/activate
+pip install --upgrade pip
 pip install -e .
 ```
 
