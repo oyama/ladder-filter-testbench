@@ -166,11 +166,11 @@ analog reference measurements and C++ digital ladder-filter implementations
 through a single Python interface, then generates a plot from the selected
 outputs.
 
-<img width="1885" height="1575" alt="Figure_main_mixed_spectra" src="https://github.com/user-attachments/assets/224b369e-512d-46bb-b5c7-43acbc9dbf6e" />
+<img width="1400" height="1360" alt="Figure_nonlinear_drive_sweep" src="https://github.com/user-attachments/assets/f9036c34-4d97-4ecb-ac4b-34836d624d1a" />
 
 
-The nonlinear harmonic spectra figure above compares `spice`,
-`huovilainen2004`, `dangelo2014`, and `zavalishin2012` so the kinds of
+The nonlinear drive sweep figure above compares `spice`,
+`huovilainen2004`, `csound`, `faust`, and `vcvrack` so the kinds of
 deviations surfaced by the benchmark are visible at a glance.
 
 To regenerate selected models for one case and plot only those models:
