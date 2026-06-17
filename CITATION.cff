@@ -9,7 +9,7 @@ authors:
     email: oyama@module.jp
 repository-code: "https://github.com/oyama/ladder-filter-testbench"
 license: MIT
-version: dafx2026
+version: DAFx2026
 keywords:
   - Moog ladder filter
   - virtual analog
