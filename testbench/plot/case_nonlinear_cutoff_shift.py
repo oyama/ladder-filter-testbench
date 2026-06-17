@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Plot the input-level-dependent resonance peak frequency and magnitude.
 
 Measures nonlinear cutoff shift by sweeping sine frequency around the

@@ -1,4 +1,6 @@
 #pragma once
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
 
 #include <optional>
 #include <string>

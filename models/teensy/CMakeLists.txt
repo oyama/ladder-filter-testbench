@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 testbench_set_model_namespace(teensy_model)
 
 add_library(teensy_model STATIC

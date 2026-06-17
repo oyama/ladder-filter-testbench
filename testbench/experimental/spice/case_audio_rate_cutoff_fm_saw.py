@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 from testbench.experimental.spice import case_audio_rate_cutoff_fm as base_case
 
 add_arguments = base_case.add_arguments

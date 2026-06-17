@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Plot saved benchmark CSV data as a model-comparison bar chart."""
 
 from pathlib import Path

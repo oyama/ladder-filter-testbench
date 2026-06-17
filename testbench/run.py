@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Unified CLI: run one case for selected models and plot the result."""
 
 import argparse

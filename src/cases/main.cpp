@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
 #include <cmath>
 #include <exception>
 #include <filesystem>

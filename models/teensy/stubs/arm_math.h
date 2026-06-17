@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
 // CMSIS DSP stub — portable polyphase FIR interpolation/decimation.
 //
 // Replaces the previous error-returning stubs with a correct portable

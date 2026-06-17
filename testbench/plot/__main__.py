@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Entry point for the plot front-end.  Loads a plot case module by name and delegates to its run() function."""
 
 import argparse

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
 TESTBENCH_CASE(linear_frequency_response, linear_frequency_response, sampling_rate, resonance_k, input_amp, duration, f_start, f_end)
 TESTBENCH_CASE(linear_cutoff_accuracy, linear_cutoff_accuracy, sampling_rate, cutoff_start, cutoff_end, steps_per_octave, resonance_k, input_amp, duration, f_start, f_end)
 TESTBENCH_CASE(linear_resonance_gain, linear_resonance_gain, sampling_rate, cutoff_start, cutoff_end, steps_per_octave, resonance_k, input_amp, duration, f_start, f_end)

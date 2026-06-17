@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 from testbench.spice import (
     DEFAULT_SIM_OVERSAMPLE,
     add_sim_oversample_argument,

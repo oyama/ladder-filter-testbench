@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Plot measured Q factor versus the natural cut-off frequency parameter.
 
 Q is estimated as Q = fc / Δf, where Δf is the half-power bandwidth of the

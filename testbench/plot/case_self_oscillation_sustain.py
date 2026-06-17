@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Plot the output waveform around the moment the input stops.
 
 Compares whether models sustain self-oscillation after strong excitation is

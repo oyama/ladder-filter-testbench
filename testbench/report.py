@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Generate a quantitative metrics summary report across all test cases.
 
 Scans build/results/{case_name}/*.csv for each registered case, calls

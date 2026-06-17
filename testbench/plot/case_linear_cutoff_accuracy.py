@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Plot measured cut-off frequency versus the natural cut-off frequency parameter.
 
 The cut-off is taken as the upper −3 dB crossing relative to the resonance

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """
 Harmonic spectra plot — Farina (2000) ESS deconvolution.
 

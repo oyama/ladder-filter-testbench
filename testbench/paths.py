@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Shared repository and build-path helpers for Python front-ends."""
 
 from __future__ import annotations

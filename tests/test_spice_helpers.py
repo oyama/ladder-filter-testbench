@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Tests for testbench/spice/__init__.py — resample_signal and read_wrdata_rows."""
 
 import numpy as np

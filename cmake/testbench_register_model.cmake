@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 # testbench_set_model_namespace(<name>)
 #
 # Called from inside a model's own CMakeLists.txt to declare the C++ namespace

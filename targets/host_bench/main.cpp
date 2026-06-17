@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
 #include "common/benchmark_config.hpp"
 #include "common/benchmark_runner.hpp"
 #include "model_suite.hpp"

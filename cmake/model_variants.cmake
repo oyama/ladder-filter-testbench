@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 # Implementation and ablation model variants.
 #
 # These are research / paper-reproduction models, not part of the canonical

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Generate WAV audio demos for audio_rate_cutoff_fm.
 
 One WAV per model: a 440 Hz sine drives the ladder filter while the cutoff is

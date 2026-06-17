@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 from pathlib import Path
 
 import matplotlib.pyplot as plt

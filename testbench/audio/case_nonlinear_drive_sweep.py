@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Generate WAV audio demos for nonlinear_drive_sweep.
 
 One WAV per model: 5 amplitude levels (sawtooth into ladder filter),

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
 /* ------------------------------------------------------------
 name: "ladder_filter"
 Code generated with Faust 2.83.1 (https://faust.grame.fr)

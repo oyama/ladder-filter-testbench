@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
 // D'Angelo 2014 non-linear Moog ladder filter — tanh_ilut variant.
 //
 // Ablation study: identical algorithm and structure to dangelo2014, but

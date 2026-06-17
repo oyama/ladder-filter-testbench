@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 # daisy_model — DaisySP LadderFilter wrapper
 #
 # Compiles ladder.cpp from the DaisySP submodule (models/daisy/lib/DaisySP) as a static

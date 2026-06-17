@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """CLI behavior tests for the C++ testbench executable."""
 
 from pathlib import Path

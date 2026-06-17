@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 import matplotlib as mpl
 
 cmap = mpl.colormaps["tab10"]

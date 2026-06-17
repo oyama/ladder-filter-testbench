@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 cmake_minimum_required(VERSION 3.22)
 project(ladder_filter_testbench LANGUAGES C CXX)
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
 /* Minimal Pure Data runtime stubs for building bob~.c without a Pd instance.
  *
  * bob~.c references Pd API functions (class_new, outlet_new, etc.) in functions

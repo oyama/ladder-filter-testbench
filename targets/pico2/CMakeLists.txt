@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 cmake_minimum_required(VERSION 3.22)
 
 set(PICO_BENCH_BINARY_TYPE "copy_to_ram" CACHE STRING "Pico benchmark binary type")

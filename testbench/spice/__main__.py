@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Entry point for running ngspice test cases.
 
 Loads a case module by name, generates parameterised circuit files, runs

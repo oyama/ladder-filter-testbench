@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Generate WAV audio demos for nonlinear_cutoff_sweep.
 
 One WAV per model: a 2-second C3 sawtooth passes through the ladder filter while

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Tests for case_nonlinear_cutoff_shift — _find_peak."""
 
 import numpy as np

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Shared case metadata used by Python entrypoints.
 
 The source of truth is ``src/case_definitions.inc`` so Python and C++ stay in

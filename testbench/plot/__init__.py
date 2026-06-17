@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Plot package.  Sets matplotlib cache directories and exposes shared style utilities."""
 
 import os

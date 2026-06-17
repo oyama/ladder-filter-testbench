@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Tests for model-spec-aware plot styles and metric ordering."""
 
 from testbench.plot import print_metrics

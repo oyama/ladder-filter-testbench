@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """Entry point: testbench-audio <case_name-or-module> [--models ...] [--force]"""
 
 import argparse

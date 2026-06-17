@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
 /* C bridge to Pure Data's bob~.c (Miller Puckette, 2015).
  *
  * Strategy: #include bob~.c directly so that the static functions

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 testbench_set_model_namespace(faust_model)
 
 add_library(faust_model INTERFACE)

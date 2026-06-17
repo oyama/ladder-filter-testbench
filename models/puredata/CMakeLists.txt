@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 testbench_set_model_namespace(puredata_model)
 
 add_library(puredata_model STATIC

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Hiroyuki OYAMA
 """SPICE case for linear_resonance_gain.
 
 Reuses the same circuit and measurement as linear_cutoff_accuracy (star-import)

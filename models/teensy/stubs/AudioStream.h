@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
 // Minimal AudioStream stub for compiling Teensy Audio Library on non-Teensy platforms.
 #pragma once
 #include <cstdint>

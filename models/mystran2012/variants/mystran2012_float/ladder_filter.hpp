@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Hiroyuki OYAMA
 // mystran (Teemu Voipio) non-linear zero-delay ladder filter.
 //
 // Float variant for benchmark ablation:
