@@ -38,9 +38,10 @@ brew install ngspice
 sudo apt install ngspice
 ```
 
-Configure, build, and generate a representative plot:
+Fetch the bundled model submodules, configure, build, and generate a representative plot:
 
 ```bash
+git submodule update --init --recursive
 cmake -S . -B build
 cmake --build build
 python3 -m venv .venv
@@ -274,12 +275,16 @@ WAV files are written under `build/audio/<case>/`.
 
 ## Setup and Build
 
-Clone the repository:
+Clone the repository with its submodules:
 
 ```bash
-git clone https://github.com/oyama/ladder-filter-testbench.git
+git clone --recursive https://github.com/oyama/ladder-filter-testbench.git
 cd ladder-filter-testbench
 ```
+
+The bundled Teensy, DaisySP, and Pure Data models are Git submodules, so the
+`--recursive` flag is required. If you already cloned without it, run
+`git submodule update --init --recursive`.
 
 Optional external models (listed in [Models](#models)) can be added by cloning
 the corresponding model repository under `models/<name>/` before running CMake.

@@ -20,6 +20,7 @@ Build the testbench and set up the Python environment as in the
 [README](README.md) Quick Start, adding the variant flag:
 
 ```bash
+git submodule update --init --recursive
 cmake -S . -B build -DTESTBENCH_VARIANTS=ON
 cmake --build build
 python3 -m venv .venv
