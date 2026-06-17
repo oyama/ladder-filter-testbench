@@ -4,11 +4,31 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
+#include <string>
 #include <string_view>
 
 #include "case_registry.hpp"
 #include "cli_overrides.hpp"
 #include "model_registry.hpp"
+
+namespace {
+float parse_float_flag(std::string_view flag, const char* value) {
+    try {
+        return std::stof(std::string(value));
+    } catch (const std::exception&) {
+        throw std::runtime_error("invalid numeric value for " + std::string(flag) + ": " + value);
+    }
+}
+
+int parse_int_flag(std::string_view flag, const char* value) {
+    try {
+        return std::stoi(std::string(value));
+    } catch (const std::exception&) {
+        throw std::runtime_error("invalid integer value for " + std::string(flag) + ": " + value);
+    }
+}
+}  // namespace
 
 int main(int argc, char** argv) {
     try {
@@ -25,35 +45,35 @@ int main(int argc, char** argv) {
             } else if (arg == "--output" && i + 1 < argc) {
                 output_path_arg = argv[++i];
             } else if (arg == "--sampling-rate" && i + 1 < argc) {
-                overrides.sampling_rate = std::stof(std::string(argv[++i]));
+                overrides.sampling_rate = parse_float_flag(arg, argv[++i]);
             } else if (arg == "--input-freq" && i + 1 < argc) {
-                overrides.input_freq = std::stof(std::string(argv[++i]));
+                overrides.input_freq = parse_float_flag(arg, argv[++i]);
             } else if (arg == "--cutoff" && i + 1 < argc) {
-                overrides.cutoff = std::stof(std::string(argv[++i]));
+                overrides.cutoff = parse_float_flag(arg, argv[++i]);
             } else if (arg == "--cutoff-start" && i + 1 < argc) {
-                overrides.cutoff_start = std::stof(std::string(argv[++i]));
+                overrides.cutoff_start = parse_float_flag(arg, argv[++i]);
             } else if (arg == "--cutoff-end" && i + 1 < argc) {
-                overrides.cutoff_end = std::stof(std::string(argv[++i]));
+                overrides.cutoff_end = parse_float_flag(arg, argv[++i]);
             } else if (arg == "--steps-per-octave" && i + 1 < argc) {
-                overrides.steps_per_octave = std::stoi(std::string(argv[++i]));
+                overrides.steps_per_octave = parse_int_flag(arg, argv[++i]);
             } else if (arg == "--f-start" && i + 1 < argc) {
-                overrides.f_start = std::stof(std::string(argv[++i]));
+                overrides.f_start = parse_float_flag(arg, argv[++i]);
             } else if (arg == "--f-end" && i + 1 < argc) {
-                overrides.f_end = std::stof(std::string(argv[++i]));
+                overrides.f_end = parse_float_flag(arg, argv[++i]);
             } else if (arg == "--resonance-k" && i + 1 < argc) {
-                overrides.resonance_k = std::stof(std::string(argv[++i]));
+                overrides.resonance_k = parse_float_flag(arg, argv[++i]);
             } else if (arg == "--n-amps" && i + 1 < argc) {
-                overrides.n_amps = std::stoi(std::string(argv[++i]));
+                overrides.n_amps = parse_int_flag(arg, argv[++i]);
             } else if (arg == "--record-cycles" && i + 1 < argc) {
-                overrides.record_cycles = std::stoi(std::string(argv[++i]));
+                overrides.record_cycles = parse_int_flag(arg, argv[++i]);
             } else if (arg == "--input-csv" && i + 1 < argc) {
                 overrides.input_csv = argv[++i];
             } else if (arg == "--input-amp" && i + 1 < argc) {
-                overrides.input_amp = std::stof(std::string(argv[++i]));
+                overrides.input_amp = parse_float_flag(arg, argv[++i]);
             } else if (arg == "--duration" && i + 1 < argc) {
-                overrides.duration = std::stof(std::string(argv[++i]));
+                overrides.duration = parse_float_flag(arg, argv[++i]);
             } else if (arg == "--cutoff-mod-freq" && i + 1 < argc) {
-                overrides.cutoff_mod_freq = std::stof(std::string(argv[++i]));
+                overrides.cutoff_mod_freq = parse_float_flag(arg, argv[++i]);
             } else if (arg == "--list") {
                 do_list = true;
             } else if (!arg.empty() && arg.front() != '-' && case_name.empty()) {

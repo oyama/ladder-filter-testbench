@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from testbench.spice import __main__ as spice_main
-from testbench.spice.__main__ import replace_assignments
+from testbench.spice.__main__ import ngspice_error_line, replace_assignments
 
 
 CIRCUIT = """\
@@ -120,7 +120,7 @@ def test_main_uses_job_progress_bar(monkeypatch, tmp_path):
     def fake_run_ngspice(circuit_file):
         wrdata_file = tmp_path / f"{Path(circuit_file).stem.removesuffix('.generated')}.wrdata.txt"
         wrdata_file.write_text("0 0\n", encoding="utf-8")
-        return type("Result", (), {"returncode": 0, "stderr": ""})()
+        return type("Result", (), {"returncode": 0, "stdout": "", "stderr": ""})()
 
     monkeypatch.setattr(spice_main, "run_ngspice", fake_run_ngspice)
     monkeypatch.setattr(spice_main, "append_rows_to_csv", lambda csv_file, fieldnames, rows: None)
@@ -140,3 +140,24 @@ def test_main_uses_job_progress_bar(monkeypatch, tmp_path):
     assert ("update", 7, 0, "job_a") in events
     assert ("update", 7, 0, "job_b") in events
     assert events.count(("update", 7, 1, None)) == 2
+
+
+class TestNgspiceErrorLine:
+    def test_clean_output_returns_none(self):
+        assert ngspice_error_line("Note: simulation done\n", "") is None
+
+    def test_detects_timestep_too_small(self):
+        line = ngspice_error_line("doAnalyses: Timestep too small; time = 1e-12\n", "")
+        assert line is not None
+        assert "Timestep too small" in line
+
+    def test_detects_singular_matrix_in_stderr(self):
+        line = ngspice_error_line("", "Error: singular matrix: check nodes\n")
+        assert line is not None
+        assert "singular matrix" in line
+
+    def test_is_case_insensitive(self):
+        assert ngspice_error_line("FATAL ERROR\n", "") is not None
+
+    def test_handles_none_streams(self):
+        assert ngspice_error_line(None, None) is None

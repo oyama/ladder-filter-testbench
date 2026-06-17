@@ -3,7 +3,7 @@
 import math
 
 import numpy as np
-from testbench.spice import read_wrdata_rows
+from testbench.spice import read_wrdata_rows, spice_tmp_dir
 
 
 FS = 96000.0
@@ -63,8 +63,8 @@ def build_jobs(args, root_dir, build_dir):
     jobs = []
     for cutoff_hz in cutoff_hz_values:
         job_name = f"ess_rp_fc{cutoff_hz:.6g}_k{args.resonance_k:.6g}"
-        generated_circuit_file = build_dir / "tmp" / "spice" / f"{job_name}.generated.cir"
-        wrdata_file = build_dir / "tmp" / "spice" / f"{job_name}.wrdata.txt"
+        generated_circuit_file = spice_tmp_dir(build_dir) / f"{job_name}.generated.cir"
+        wrdata_file = spice_tmp_dir(build_dir) / f"{job_name}.wrdata.txt"
 
         jobs.append(
             {

@@ -3,6 +3,7 @@
 import math
 
 from testbench.spice import (
+    spice_tmp_dir,
     add_sim_oversample_argument,
     read_wrdata_rows,
     resample_signal,
@@ -57,8 +58,8 @@ def build_jobs(args, root_dir, build_dir):
     L_val = _compute_L(args.duration, args.f_start, f_end)
 
     job_name = f"hs_fc{args.cutoff:.6g}_k{args.resonance_k:.6g}_a{args.input_amp:.6g}"
-    generated_circuit_file = build_dir / "tmp" / "spice" / f"{job_name}.generated.cir"
-    wrdata_file = build_dir / "tmp" / "spice" / f"{job_name}.wrdata.txt"
+    generated_circuit_file = spice_tmp_dir(build_dir) / f"{job_name}.generated.cir"
+    wrdata_file = spice_tmp_dir(build_dir) / f"{job_name}.wrdata.txt"
 
     return [
         {

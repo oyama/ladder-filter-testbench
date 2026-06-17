@@ -73,7 +73,14 @@ inline std::vector<InputSample> read_input_csv(const std::filesystem::path& path
         std::string x_str;
         if (!std::getline(ss, t_str, ',') || !std::getline(ss, x_str, ','))
             throw std::runtime_error("Malformed input CSV row: " + line);
-        rows.push_back({std::stof(t_str), std::stof(x_str)});
+        if (!x_str.empty() && x_str.back() == '\r')
+            x_str.pop_back();  // tolerate Windows CRLF line endings
+        try {
+            rows.push_back({std::stof(t_str), std::stof(x_str)});
+        } catch (const std::exception&) {
+            throw std::runtime_error("Malformed numeric field in input CSV '" +
+                                     path.string() + "' row: " + line);
+        }
     }
     if (rows.empty())
         throw std::runtime_error("Input CSV is empty: " + path.string());

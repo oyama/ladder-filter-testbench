@@ -3,11 +3,23 @@
 """Shared helpers for SPICE test case modules."""
 
 import csv
+import os
+from pathlib import Path
 
 import numpy as np
 
 
 DEFAULT_SIM_OVERSAMPLE = 8
+
+
+def spice_tmp_dir(build_dir):
+    """Per-process scratch directory for generated circuits and raw ngspice output.
+
+    Keyed by PID so that concurrent ngspice invocations (e.g. different
+    ``--bjt-model`` runs, or the same case launched twice) cannot clobber each
+    other's shared core-include file or wrdata output.
+    """
+    return Path(build_dir) / "tmp" / "spice" / f"run-{os.getpid()}"
 
 
 def add_sim_oversample_argument(parser, default=DEFAULT_SIM_OVERSAMPLE):

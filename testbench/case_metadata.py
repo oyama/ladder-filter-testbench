@@ -44,7 +44,7 @@ def _parse_case_definitions() -> tuple[CaseMetadata, ...]:
     cases = []
     for raw_line in CASE_DEFINITIONS_FILE.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
-        if not line or line.startswith("#"):
+        if not line or line.startswith("#") or line.startswith("//"):
             continue
         prefix = "TESTBENCH_CASE("
         if not line.startswith(prefix) or not line.endswith(")"):

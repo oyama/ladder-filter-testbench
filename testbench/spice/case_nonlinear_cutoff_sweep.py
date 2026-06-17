@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Hiroyuki OYAMA
 from testbench.spice import (
+    spice_tmp_dir,
     DEFAULT_SIM_OVERSAMPLE,
     add_sim_oversample_argument,
     read_wrdata_rows,
@@ -40,8 +41,8 @@ def get_normalized_csv_path(args, root_dir, build_dir):
 def build_jobs(args, root_dir, build_dir):
     circuit_file = root_dir / "models" / "spice" / "input_sawtooth_cutoff_sweep.cir"
     job_name = f"ncs_fc{args.cutoff_start:.6g}_{args.cutoff_end:.6g}_k{args.resonance_k:.6g}"
-    generated_circuit_file = build_dir / "tmp" / "spice" / f"{job_name}.generated.cir"
-    wrdata_file = build_dir / "tmp" / "spice" / f"{job_name}.wrdata.txt"
+    generated_circuit_file = spice_tmp_dir(build_dir) / f"{job_name}.generated.cir"
+    wrdata_file = spice_tmp_dir(build_dir) / f"{job_name}.wrdata.txt"
     record_samples = int(round(args.duration * args.sampling_rate))
 
     return [

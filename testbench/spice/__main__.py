@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 from testbench.paths import BUILD_DIR, ROOT_DIR
+from testbench.spice import spice_tmp_dir
 
 try:
     from rich.progress import BarColumn
@@ -51,7 +52,7 @@ except ModuleNotFoundError:
         def update(self, task_id, advance=0, current_job=""):
             pass
 
-TMP_DIR = BUILD_DIR / "tmp" / "spice"
+TMP_DIR = spice_tmp_dir(BUILD_DIR)
 
 
 def find_ngspice():
@@ -130,6 +131,31 @@ def run_ngspice(circuit_file):
         proc.wait()
         raise
     return subprocess.CompletedProcess(proc.args, proc.returncode, stdout, stderr)
+
+
+_NGSPICE_ERROR_KEYWORDS = (
+    "timestep too small",
+    "singular matrix",
+    "iteration limit reached",
+    "fatal error",
+)
+
+
+def ngspice_error_line(stdout, stderr):
+    """Return the first ngspice fatal-solver message in the output, or None.
+
+    ngspice can exit 0 while printing a convergence error (e.g. "Timestep too
+    small") and writing a truncated transient, so a zero return code and a
+    non-empty wrdata file are not enough to trust the result.
+    """
+    for stream in (stderr, stdout):
+        if not stream:
+            continue
+        for line in stream.splitlines():
+            low = line.lower()
+            if any(kw in low for kw in _NGSPICE_ERROR_KEYWORDS):
+                return line.strip()
+    return None
 
 
 def append_rows_to_csv(csv_file, fieldnames, rows):
@@ -253,6 +279,17 @@ def _main():
                 if result.stderr:
                     print(result.stderr, end="", file=sys.stderr)
                 print(f"ngspice failed: {job['job_name']}", file=sys.stderr)
+                failed += 1
+                progress.update(task_id, advance=1)
+                continue
+
+            solver_error = ngspice_error_line(result.stdout, result.stderr)
+            if solver_error:
+                print(solver_error, file=sys.stderr)
+                print(
+                    f"ngspice reported a solver error despite exit 0: {job['job_name']}",
+                    file=sys.stderr,
+                )
                 failed += 1
                 progress.update(task_id, advance=1)
                 continue

@@ -2,10 +2,12 @@
 # Copyright (c) 2026 Hiroyuki OYAMA
 """Tests for testbench/spice/__init__.py — resample_signal and read_wrdata_rows."""
 
+import os
+
 import numpy as np
 import pytest
 
-from testbench.spice import read_wrdata_rows, resample_signal
+from testbench.spice import read_wrdata_rows, resample_signal, spice_tmp_dir
 
 
 class TestResampleSignal:
@@ -75,3 +77,18 @@ class TestReadWrdataRows:
         f.write_text("header only\nno numbers here\n")
         with pytest.raises(ValueError, match="No numeric rows"):
             read_wrdata_rows(f, 2)
+
+
+class TestSpiceTmpDir:
+    def test_is_per_process(self):
+        d = spice_tmp_dir("build")
+        assert d.name == f"run-{os.getpid()}"
+
+    def test_under_build_tmp_spice(self):
+        d = spice_tmp_dir("build")
+        assert d.parent.name == "spice"
+        assert d.parent.parent.name == "tmp"
+
+    def test_accepts_path_like(self, tmp_path):
+        d = spice_tmp_dir(tmp_path)
+        assert str(d).startswith(str(tmp_path))

@@ -2,6 +2,7 @@
 # Copyright (c) 2026 Hiroyuki OYAMA
 import numpy as np
 from testbench.spice import (
+    spice_tmp_dir,
     DEFAULT_SIM_OVERSAMPLE,
     add_sim_oversample_argument,
     read_input_signal_csv,
@@ -102,9 +103,9 @@ def build_jobs(args, root_dir, build_dir):
     for k in resonance_ks:
         for amp in amps:
             job_name = f"hvl_fc{args.cutoff:.6g}_k{k:.6g}_a{amp:.6g}"
-            generated_circuit_file = build_dir / "tmp" / "spice" / f"{job_name}.generated.cir"
-            wrdata_file = build_dir / "tmp" / "spice" / f"{job_name}.wrdata.txt"
-            pwl_include_file = build_dir / "tmp" / "spice" / "input_pwl.inc"
+            generated_circuit_file = spice_tmp_dir(build_dir) / f"{job_name}.generated.cir"
+            wrdata_file = spice_tmp_dir(build_dir) / f"{job_name}.wrdata.txt"
+            pwl_include_file = spice_tmp_dir(build_dir) / "input_pwl.inc"
 
             if use_external_input:
                 lines = ["* generated PWL input", "Vin in_src 0 PWL("]

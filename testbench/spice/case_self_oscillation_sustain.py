@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Hiroyuki OYAMA
 from testbench.spice import (
+    spice_tmp_dir,
     DEFAULT_SIM_OVERSAMPLE,
     add_sim_oversample_argument,
     read_wrdata_rows,
@@ -43,8 +44,8 @@ def build_jobs(args, root_dir, build_dir):
     num_samples = round(total_duration * args.sampling_rate)
 
     job_name = f"fc_{args.cutoff:.6g}_k_{args.resonance_k:.6g}_f_{args.input_freq:.6g}"
-    generated_circuit_file = build_dir / "tmp" / "spice" / f"{job_name}.generated.cir"
-    wrdata_file = build_dir / "tmp" / "spice" / f"{job_name}.wrdata.txt"
+    generated_circuit_file = spice_tmp_dir(build_dir) / f"{job_name}.generated.cir"
+    wrdata_file = spice_tmp_dir(build_dir) / f"{job_name}.wrdata.txt"
 
     return [
         {

@@ -21,3 +21,27 @@ def test_cpp_cli_rejects_unknown_option():
     )
     assert result.returncode != 0
     assert "unknown option: --case" in result.stderr
+
+
+@pytest.mark.skipif(not TESTBENCH_BIN.exists(), reason="build/testbench is not available")
+def test_cpp_cli_rejects_non_numeric_float():
+    result = subprocess.run(
+        [str(TESTBENCH_BIN), "linear_cutoff_accuracy", "--models", "huovilainen2004",
+         "--cutoff", "notanumber"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0
+    assert "invalid numeric value for --cutoff" in result.stderr
+
+
+@pytest.mark.skipif(not TESTBENCH_BIN.exists(), reason="build/testbench is not available")
+def test_cpp_cli_rejects_non_integer():
+    result = subprocess.run(
+        [str(TESTBENCH_BIN), "nonlinear_drive_sweep", "--models", "huovilainen2004",
+         "--n-amps", "xx"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0
+    assert "invalid integer value for --n-amps" in result.stderr
