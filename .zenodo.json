@@ -1,0 +1,21 @@
+{
+  "title": "Moog Ladder Filter Testbench: a SPICE-referenced evaluation framework for digital ladder filters",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Oyama, Hiroyuki",
+      "affiliation": "Independent Researcher, Tokyo, Japan"
+    }
+  ],
+  "description": "<p>An open, reproducible SPICE-referenced testbench that compares digital Moog ladder-filter implementations against a common transistor-level SPICE reference, and runs a controlled common-core (Zavalishin TPT/ZDF) structure/function ablation. Accompanies the DAFx 2026 paper <em>Quantifying Nonlinear Behavior in Digital Moog Ladder Filters: Cross-Implementation Comparison and Common-Core Ablation</em>. See REPRODUCING.md for the exact commands that regenerate the paper's figures and tables.</p><p><strong>Note:</strong> the bundled Teensy, DaisySP, and Pure Data models, and the optional external model packages (Csound, JUCE, VCV Rack, Surge XT, SuperCollider), are Git submodules / separate repositories and are <em>not</em> contained in this archive; fetch them from GitHub as described in the README.</p>",
+  "keywords": [
+    "Moog ladder filter",
+    "virtual analog",
+    "audio DSP",
+    "SPICE",
+    "benchmark",
+    "nonlinear modeling",
+    "ablation"
+  ]
+}
