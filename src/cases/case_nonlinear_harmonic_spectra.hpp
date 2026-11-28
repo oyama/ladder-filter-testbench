@@ -12,6 +12,7 @@
 
 #include "../model_api.hpp"
 #include "cli_overrides.hpp"
+#include "csv_utils.hpp"
 
 namespace nonlinear_harmonic_spectra {
 
@@ -66,6 +67,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
         ofs << config.cutoff_hz << ',' << config.resonance_k << ',' << config.input_amp << ','
             << config.sampling_rate << ',' << num_samples << ',' << t << ',' << output_v << '\n';
     }
+    finish_csv(ofs, path);
 }
 
 struct Case {

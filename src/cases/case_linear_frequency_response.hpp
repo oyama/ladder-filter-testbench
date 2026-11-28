@@ -13,6 +13,7 @@
 #include "../model_api.hpp"
 #include "ess_utils.hpp"
 #include "cli_overrides.hpp"
+#include "csv_utils.hpp"
 
 namespace linear_frequency_response {
 
@@ -66,6 +67,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
                 << ',' << input_v[n] << ',' << out_v << '\n';
         }
     }
+    finish_csv(ofs, path);
 }
 
 struct Case {

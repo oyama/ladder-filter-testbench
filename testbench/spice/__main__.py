@@ -10,12 +10,14 @@ a case CSV file.
 import argparse
 import csv
 import importlib
+import os
 import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+from testbench.locking import file_lock
 from testbench.paths import BUILD_DIR, ROOT_DIR
 from testbench.spice import spice_tmp_dir
 
@@ -170,6 +172,17 @@ def append_rows_to_csv(csv_file, fieldnames, rows):
         writer.writerows(rows)
 
 
+def append_header_mismatch(csv_file, fieldnames):
+    """Return the existing header if it differs from fieldnames, else None.
+
+    Appending rows under a different header (e.g. a CSV written before a column
+    was added) would publish a malformed file.
+    """
+    with csv_file.open("r", newline="", encoding="utf-8") as f:
+        header = next(csv.reader(f), [])
+    return header if header != list(fieldnames) else None
+
+
 def list_cases():
     cases_dir = Path(__file__).parent
     for p in sorted(cases_dir.glob("case_*.py")):
@@ -236,92 +249,130 @@ def _main():
         if args.output
         else case_module.get_normalized_csv_path(case_args, ROOT_DIR, BUILD_DIR)
     )
-    if normalized_csv.exists() and not args.append:
-        normalized_csv.unlink()
+    # Rows are appended job by job, so write to a unique sibling and publish it
+    # with a rename only when every job succeeded. A failed or interrupted run
+    # then leaves any previous CSV untouched instead of a partial reference that
+    # the cache would later accept as complete.
+    # resolve() so that an --output symlink keeps pointing at the updated file
+    # instead of being replaced by the rename.
+    normalized_csv = normalized_csv.resolve()
+    normalized_csv.parent.mkdir(parents=True, exist_ok=True)
+    # --append is a read-modify-write of the published CSV, so writers to one
+    # output are serialised; otherwise two appends would each copy the same
+    # original and the later rename would drop the other's rows.
+    lock_path = normalized_csv.with_name(f"{normalized_csv.name}.lock")
+    with file_lock(lock_path, str(normalized_csv)):
+        partial_csv = normalized_csv.with_name(f"{normalized_csv.name}.{os.getpid()}.partial")
+        partial_csv.unlink(missing_ok=True)
 
-    failed = 0
+        failed = 0
 
-    with Progress(
-        SpinnerColumn(),
-        TextColumn("[progress.description]{task.description}"),
-        BarColumn(),
-        MofNCompleteColumn(),
-        TimeElapsedColumn(),
-        TimeRemainingColumn(),
-        TextColumn("{task.fields[current_job]}"),
-        transient=False,
-    ) as progress:
-        task_id = progress.add_task(f"ngspice {args.case_name}", total=len(jobs), current_job="")
-        for job in jobs:
-            template_file = job["circuit_file"]
-            generated_file = job["generated_circuit_file"]
-            progress.update(task_id, current_job=job["job_name"])
+        try:
+            if args.append and normalized_csv.exists():
+                fieldnames = case_module.get_csv_fieldnames()
+                existing_header = append_header_mismatch(normalized_csv, fieldnames)
+                if existing_header is not None:
+                    print(
+                        f"error: cannot append to {normalized_csv}: its columns "
+                        f"{existing_header} differ from this case's {list(fieldnames)}. "
+                        "Regenerate it without --append.",
+                        file=sys.stderr,
+                    )
+                    return 1
+                shutil.copy2(normalized_csv, partial_csv)
 
-            if not template_file.exists():
-                print(f"Circuit file not found: {template_file}", file=sys.stderr)
-                failed += 1
-                progress.update(task_id, advance=1)
-                continue
-
-            generated_file.parent.mkdir(parents=True, exist_ok=True)
-
-            text = template_file.read_text(encoding="utf-8")
-            text = replace_assignments(
-                text,
-                job.get("circuit_params", {}),
-                job.get("control_params", {}),
-            )
-            generated_file.write_text(text, encoding="utf-8")
-
-            result = run_ngspice(generated_file)
-
-            if result.returncode != 0:
-                if result.stderr:
-                    print(result.stderr, end="", file=sys.stderr)
-                print(f"ngspice failed: {job['job_name']}", file=sys.stderr)
-                failed += 1
-                progress.update(task_id, advance=1)
-                continue
-
-            solver_error = ngspice_error_line(result.stdout, result.stderr)
-            if solver_error:
-                print(solver_error, file=sys.stderr)
-                print(
-                    f"ngspice reported a solver error despite exit 0: {job['job_name']}",
-                    file=sys.stderr,
+            with Progress(
+                SpinnerColumn(),
+                TextColumn("[progress.description]{task.description}"),
+                BarColumn(),
+                MofNCompleteColumn(),
+                TimeElapsedColumn(),
+                TimeRemainingColumn(),
+                TextColumn("{task.fields[current_job]}"),
+                transient=False,
+            ) as progress:
+                task_id = progress.add_task(
+                    f"ngspice {args.case_name}", total=len(jobs), current_job=""
                 )
-                failed += 1
-                progress.update(task_id, advance=1)
-                continue
+                for job in jobs:
+                    template_file = job["circuit_file"]
+                    generated_file = job["generated_circuit_file"]
+                    progress.update(task_id, current_job=job["job_name"])
 
-            wrdata_file = job.get("wrdata_file")
-            if wrdata_file and (not wrdata_file.exists() or wrdata_file.stat().st_size == 0):
-                if result.stderr:
-                    print(result.stderr, end="", file=sys.stderr)
-                print(f"ngspice produced no output: {job['job_name']}", file=sys.stderr)
-                failed += 1
-                progress.update(task_id, advance=1)
-                continue
+                    if not template_file.exists():
+                        print(f"Circuit file not found: {template_file}", file=sys.stderr)
+                        failed += 1
+                        progress.update(task_id, advance=1)
+                        continue
 
-            try:
-                rows = case_module.normalize_rows(job)
-                append_rows_to_csv(
-                    normalized_csv,
-                    case_module.get_csv_fieldnames(),
-                    rows,
-                )
-            except Exception as exc:
-                print(f"Failed to normalize output for {job['job_name']}: {exc}", file=sys.stderr)
-                failed += 1
-                progress.update(task_id, advance=1)
-                continue
+                    generated_file.parent.mkdir(parents=True, exist_ok=True)
 
-            progress.update(task_id, advance=1)
+                    text = template_file.read_text(encoding="utf-8")
+                    text = replace_assignments(
+                        text,
+                        job.get("circuit_params", {}),
+                        job.get("control_params", {}),
+                    )
+                    generated_file.write_text(text, encoding="utf-8")
 
-    if not failed:
-        print(f"wrote: {normalized_csv}")
+                    result = run_ngspice(generated_file)
 
-    return 1 if failed else 0
+                    if result.returncode != 0:
+                        if result.stderr:
+                            print(result.stderr, end="", file=sys.stderr)
+                        print(f"ngspice failed: {job['job_name']}", file=sys.stderr)
+                        failed += 1
+                        progress.update(task_id, advance=1)
+                        continue
+
+                    solver_error = ngspice_error_line(result.stdout, result.stderr)
+                    if solver_error:
+                        print(solver_error, file=sys.stderr)
+                        print(
+                            f"ngspice reported a solver error despite exit 0: {job['job_name']}",
+                            file=sys.stderr,
+                        )
+                        failed += 1
+                        progress.update(task_id, advance=1)
+                        continue
+
+                    wrdata_file = job.get("wrdata_file")
+                    if wrdata_file and (
+                        not wrdata_file.exists() or wrdata_file.stat().st_size == 0
+                    ):
+                        if result.stderr:
+                            print(result.stderr, end="", file=sys.stderr)
+                        print(f"ngspice produced no output: {job['job_name']}", file=sys.stderr)
+                        failed += 1
+                        progress.update(task_id, advance=1)
+                        continue
+
+                    try:
+                        rows = case_module.normalize_rows(job)
+                        append_rows_to_csv(
+                            partial_csv,
+                            case_module.get_csv_fieldnames(),
+                            rows,
+                        )
+                    except Exception as exc:
+                        print(
+                            f"Failed to normalize output for {job['job_name']}: {exc}",
+                            file=sys.stderr,
+                        )
+                        failed += 1
+                        progress.update(task_id, advance=1)
+                        continue
+
+                    progress.update(task_id, advance=1)
+
+            if failed:
+                return 1
+            os.replace(partial_csv, normalized_csv)
+        finally:
+            partial_csv.unlink(missing_ok=True)
+
+    print(f"wrote: {normalized_csv}")
+    return 0
 
 
 if __name__ == "__main__":

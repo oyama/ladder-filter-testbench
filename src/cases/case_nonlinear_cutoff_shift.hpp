@@ -13,6 +13,7 @@
 
 #include "../model_api.hpp"
 #include "cli_overrides.hpp"
+#include "csv_utils.hpp"
 
 namespace nonlinear_cutoff_shift {
 
@@ -120,6 +121,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
             }
         }
     }
+    finish_csv(ofs, path);
 }
 
 struct Case {

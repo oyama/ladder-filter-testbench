@@ -11,6 +11,7 @@
 
 #include "../model_api.hpp"
 #include "cli_overrides.hpp"
+#include "csv_utils.hpp"
 
 namespace nonlinear_cutoff_sweep {
 
@@ -64,6 +65,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
             << config.input_amp << ',' << config.sampling_rate << ',' << num_samples << ','
             << time_s << ',' << out << '\n';
     }
+    finish_csv(ofs, path);
 }
 
 struct Case {
