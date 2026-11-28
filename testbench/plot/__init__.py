@@ -15,7 +15,7 @@ os.environ.setdefault("XDG_CACHE_HOME", str(BUILD_DIR / "tmp" / "xdg-cache"))
 import matplotlib as mpl
 from scipy.signal import get_window
 
-from .styles import HARMONIC_COLORS, MODEL_ORDER, MODEL_STYLES, get_model_style
+from .styles import HARMONIC_COLORS, MODEL_ORDER, MODEL_STYLES, get_model_style, sort_model_names
 
 # Half-power point: 10 * log10(2) ≈ 3.01 dB
 DB_3 = 10.0 * np.log10(2.0)
@@ -24,6 +24,7 @@ __all__ = [
     "MODEL_ORDER",
     "MODEL_STYLES",
     "get_model_style",
+    "sort_model_names",
     "HARMONIC_COLORS",
     "apply_plot_style",
     "print_metrics",
@@ -56,15 +57,7 @@ def print_metrics(case_name, description, metrics):
     metrics maps model_name -> {metric_label -> float}.  Models are printed in
     MODEL_ORDER; models absent from metrics are silently skipped.
     """
-    base_order = {name: idx for idx, name in enumerate(MODEL_ORDER)}
-    present = sorted(
-        metrics,
-        key=lambda name: (
-            base_order.get(name.partition("@")[0], len(MODEL_ORDER)),
-            name.partition("@")[2] != "",
-            name,
-        ),
-    )
+    present = sort_model_names(metrics)
     if not present:
         return
     col = max(len(m) for m in present)

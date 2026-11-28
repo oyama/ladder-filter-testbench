@@ -277,6 +277,20 @@ MODEL_STYLES = {
 }
 
 
+def sort_model_names(names):
+    """Order names by MODEL_ORDER on the base name; ``name@rate`` follows plain ``name``.
+
+    Names not in MODEL_ORDER sort last, alphabetically.
+    """
+    base_order = {name: idx for idx, name in enumerate(MODEL_ORDER)}
+
+    def key(name):
+        base, _, rate = name.partition("@")
+        return (base_order.get(base, len(MODEL_ORDER)), rate != "", name)
+
+    return sorted(names, key=key)
+
+
 def get_model_style(model_name):
     """Return a plot-style dict for model_name.
 

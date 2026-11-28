@@ -191,6 +191,9 @@ Per-model sampling-rate overrides use the `model@rate` form:
 testbench-run self_oscillation_sustain --models spice teensy@44100 mystran2012
 ```
 
+Metrics are computed against the unsuffixed `spice` result, so keep the reference
+as plain `spice`; with only `spice@<rate>` present no deviation metrics are produced.
+
 Case-specific options are exposed directly on the unified CLI:
 
 ```bash
