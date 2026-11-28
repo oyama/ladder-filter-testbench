@@ -7,7 +7,6 @@ compute_metrics(dfs), and writes a Markdown table to stdout or a file.
 
 Usage:
     testbench-report [--build-dir BUILD] [--output FILE]
-    make report   (via CMake target)
 """
 
 import argparse
@@ -20,6 +19,7 @@ import pandas as pd
 from testbench.plot import (
     MODEL_ORDER,
     get_model_style,
+    sort_model_names,
     summarize_harmonic_metrics_percent,
     summarize_linear_metrics_db,
     case_linear_frequency_response,
@@ -119,7 +119,9 @@ def _md_table_rows(rows, labels, order):
     out = [header, sep]
     for name in present:
         vals = rows[name]
-        cells = " | ".join(_format_value(label, vals[label]) for label in labels)
+        cells = " | ".join(
+            _format_value(label, vals[label]) if label in vals else "n/a" for label in labels
+        )
         out.append(f"| {name} | {cells} |")
     return "\n".join(out)
 
@@ -242,6 +244,14 @@ def generate_report(build_dir, *, ignore_bad_csv=False):
             lines += [f"_No data found in `{results_dir}`._", ""]
             continue
 
+        # Every compute_metrics looks up the literal key "spice" as its reference.
+        if "spice" not in dfs and any(name.partition("@")[0] == "spice" for name in dfs):
+            print(
+                f"[report] WARN: {case_name}: only rate-suffixed SPICE results found; "
+                "metrics need an unsuffixed spice.csv as the reference.",
+                file=sys.stderr,
+            )
+
         try:
             metrics = module.compute_metrics(dfs)
         except Exception as exc:
@@ -249,8 +259,12 @@ def generate_report(build_dir, *, ignore_bad_csv=False):
             print(f"[report] ERROR in {case_name}: {exc}", file=sys.stderr)
             continue
 
-        labels = list(next(iter(metrics.values())).keys()) if metrics else []
-        table = _md_table_rows(metrics, labels, MODEL_ORDER)
+        # Union of the labels, in first-seen order: models can report different
+        # sets (e.g. fewer harmonics below Nyquist at a lower sampling rate).
+        labels = list(dict.fromkeys(label for row in metrics.values() for label in row))
+        # Order the keys that are actually present, so rate-suffixed results
+        # such as "teensy@44100" are listed instead of silently dropped.
+        table = _md_table_rows(metrics, labels, sort_model_names(metrics))
         if table:
             lines += [table, ""]
         else:
