@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Hiroyuki OYAMA
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include "../model_api.hpp"
@@ -34,7 +36,11 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
         throw std::runtime_error("Failed to open output CSV: " + path.string());
     }
 
-    ofs << "cutoff_hz,resonance_k,input_amp,sampling_rate,num_samples,time_s,output_v\n";
+    // duration_s / f_start_hz / f_end_hz describe the sweep actually played
+    // (f_end after the cap below) so the analysis can rebuild its inverse filter
+    // from the CSV instead of assuming the defaults.
+    ofs << "cutoff_hz,resonance_k,input_amp,sampling_rate,num_samples,"
+           "duration_s,f_start_hz,f_end_hz,time_s,output_v\n";
     ofs << std::setprecision(9);
 
     const std::size_t num_samples =
@@ -42,10 +48,16 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
     const float dt = 1.0f / config.sampling_rate;
     const double two_pi = 2.0 * std::numbers::pi;
 
-    // Cap f_end at 45 % of Nyquist to avoid aliasing at any sample rate.
-    // At 44.1 kHz (Teensy) this gives ~19.8 kHz; at 384 kHz it is ~86.4 kHz,
-    // well above config.f_end (100 kHz), so higher-rate models are unaffected.
+    // Cap f_end at 0.45 * fs (90 % of Nyquist) to avoid aliasing at any sample
+    // rate. At 44.1 kHz (Teensy) this gives ~19.8 kHz; at 384 kHz the cap is
+    // 172.8 kHz, above config.f_end (100 kHz), so higher-rate models are unaffected.
     const float f_end = std::min(config.f_end, config.sampling_rate * 0.45f);
+    if (!(f_end > config.f_start)) {
+        // L below would be infinite or negative and every sample NaN.
+        throw std::runtime_error("sweep end frequency (" + std::to_string(f_end) +
+                                 " Hz after the 0.45*fs cap) must be above --f-start (" +
+                                 std::to_string(config.f_start) + " Hz)");
+    }
 
     // Farina (2000): L = T / ln(f_end / f_start)
     const double L = static_cast<double>(config.duration) /
@@ -64,7 +76,8 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
         const float output_v = filter.process(input_v);
 
         ofs << config.cutoff_hz << ',' << config.resonance_k << ',' << config.input_amp << ','
-            << config.sampling_rate << ',' << num_samples << ',' << t << ',' << output_v << '\n';
+            << config.sampling_rate << ',' << num_samples << ',' << config.duration << ','
+            << config.f_start << ',' << f_end << ',' << t << ',' << output_v << '\n';
     }
 }
 

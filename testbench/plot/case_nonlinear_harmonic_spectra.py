@@ -7,6 +7,7 @@ One subplot per model, tiled vertically. Each subplot shows H1..H5
 magnitude (dB) vs. output frequency on a log scale.
 """
 
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -84,11 +85,57 @@ def default_output_path(build_dir):
     return default_case_output_path(build_dir, _CASE_NAME, _FIGURE_NUM)
 
 
+# ── Sweep parameters ─────────────────────────────────────────────────────────
+
+_SWEEP_COLUMNS = ("duration_s", "f_start_hz", "f_end_hz")
+
+
+def _ess_params(df, label):
+    """Return (fs, duration, f_start, f_end) for the sweep recorded in df.
+
+    The inverse filter must match the sweep that was actually played, so the
+    parameters are read from the CSV. CSVs written before those columns existed
+    are accepted only when their length matches the default sweep, and are
+    flagged, because their start/end frequencies cannot be recovered.
+    """
+    fs = float(df["sampling_rate"].iloc[0]) if "sampling_rate" in df.columns else _FS
+    # The deconvolution treats output_v as one sweep. A CSV holding several
+    # (e.g. built with the SPICE driver's --append) would be analysed as neither.
+    constant = [c for c in ("sampling_rate", "num_samples", *_SWEEP_COLUMNS) if c in df.columns]
+    varying = [c for c in constant if df[c].nunique() != 1]
+    if varying or ("num_samples" in df.columns and len(df) != int(df["num_samples"].iloc[0])):
+        raise ValueError(
+            f"{label}: CSV does not hold exactly one sweep "
+            f"({len(df)} rows; varying columns: {varying or 'none'}). Regenerate it with --force."
+        )
+    if all(column in df.columns for column in _SWEEP_COLUMNS):
+        duration, f_start, f_end = (float(df[column].iloc[0]) for column in _SWEEP_COLUMNS)
+        return fs, duration, f_start, f_end
+
+    expected_rows = int(_DURATION * fs)
+    if len(df) != expected_rows:
+        raise ValueError(
+            f"{label}: CSV has no sweep metadata and {len(df)} samples, but the default "
+            f"{_DURATION:g} s sweep at {fs:g} Hz has {expected_rows}. It was generated "
+            "with a non-default --duration; regenerate it with --force."
+        )
+    f_end = min(_F_END, fs * 0.45)
+    print(
+        f"[{_CASE_NAME}] WARN: {label} has no sweep metadata; assuming the default sweep "
+        f"({_F_START:g} Hz to {f_end:g} Hz, {_DURATION:g} s). Regenerate with --force if "
+        "--f-start or --f-end was used.",
+        file=sys.stderr,
+    )
+    return fs, _DURATION, _F_START, f_end
+
+
 # ── ESS / inverse filter ──────────────────────────────────────────────────────
 
 
-def _make_ess(duration, f0, f1, fs):
-    N = int(duration * fs)
+def _make_ess(duration, f0, f1, fs, n_samples=None):
+    # n_samples comes from the recorded signal: int(duration * fs) can be one
+    # sample short when duration has been through a float32 round trip.
+    N = int(duration * fs) if n_samples is None else int(n_samples)
     t = np.arange(N) / fs
     L = duration / np.log(f1 / f0)
     phi = 2.0 * np.pi * f0 * L * (np.exp(t / L) - 1.0)
@@ -122,7 +169,7 @@ def _extract_harmonics(output_sig, fs, duration, f0, f1, n_harmonics, window_siz
     Window boundaries are chosen conservatively to avoid bleeding from the
     neighbouring harmonic.
     """
-    ess, L = _make_ess(duration, f0, f1, fs)
+    ess, L = _make_ess(duration, f0, f1, fs, n_samples=len(output_sig))
     inv = _make_inverse_filter(ess, L, fs)
     ir_full = sig_mod.fftconvolve(output_sig, inv, mode="full")
 
@@ -241,13 +288,12 @@ def compute_metrics(dfs, reference_model="spice"):
     if reference_model not in dfs:
         return {}
 
-    def _get_spectra(df):
-        fs = float(df["sampling_rate"].iloc[0]) if "sampling_rate" in df.columns else _FS
-        f_end = min(_F_END, fs * 0.45)
+    def _get_spectra(df, label):
+        fs, duration, f_start, f_end = _ess_params(df, label)
         output_v = df["output_v"].to_numpy(dtype=np.float64)
-        return _extract_harmonics(output_v, fs, _DURATION, _F_START, f_end, _N_HARM, _WINDOW_SZ)
+        return _extract_harmonics(output_v, fs, duration, f_start, f_end, _N_HARM, _WINDOW_SZ)
 
-    spice_spectra = _get_spectra(dfs[reference_model])
+    spice_spectra = _get_spectra(dfs[reference_model], reference_model)
     if not spice_spectra:
         return {}
 
@@ -255,7 +301,7 @@ def compute_metrics(dfs, reference_model="spice"):
     for model_name, df in dfs.items():
         if model_name == reference_model:
             continue
-        model_spectra = _get_spectra(df)
+        model_spectra = _get_spectra(df, model_name)
         row = {}
         for n in range(2, 10):  # H2..H9
             if n not in spice_spectra or n not in model_spectra:
@@ -356,14 +402,11 @@ def run(args, root_dir, build_dir):
     for ax, input_file, model_name in zip(axes_flat, input_files, model_names):
         df = dfs[model_name]
 
-        # Read ESS parameters from CSV metadata if available, else use defaults.
-        # Cap f_end at 45 % of Nyquist to match the C++ write_csv capping logic,
-        # so the inverse filter matches the ESS actually recorded in the CSV.
-        fs = float(df["sampling_rate"].iloc[0]) if "sampling_rate" in df.columns else _FS
-        f_end = min(_F_END, fs * 0.45)
+        # The inverse filter is rebuilt from the sweep recorded in the CSV
+        # (f_end is stored after the generators' 0.45 * fs cap).
+        fs, duration, f_start, f_end = _ess_params(df, model_name)
         output_v = df["output_v"].to_numpy(dtype=np.float64)
-
-        spectra = _extract_harmonics(output_v, fs, _DURATION, _F_START, f_end, _N_HARM, _WINDOW_SZ)
+        spectra = _extract_harmonics(output_v, fs, duration, f_start, f_end, _N_HARM, _WINDOW_SZ)
 
         style = get_model_style(model_name)
         _plot_spectra(ax, spectra, _N_HARM)
