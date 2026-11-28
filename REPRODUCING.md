@@ -96,9 +96,13 @@ testbench-run nonlinear_harmonic_spectra --models $MIXED --sampling-rate 384000
 
 # Fig. 6 — harmonic structure during a cutoff sweep.
 # JUCE uses a 40-second slow sweep so its 50 ms internal smoother lag stays
-# negligible; generate its CSV first, then the combined figure reuses it.
-testbench-run nonlinear_cutoff_sweep --models juce --sampling-rate 96000 --duration 40 --force
-testbench-run nonlinear_cutoff_sweep --models $MIXED --sampling-rate 96000
+# negligible. A cached CSV is only reused for an identical request, so JUCE
+# (--duration 40) and the other models are generated separately and the
+# combined figure is plotted from the CSVs.
+testbench-run nonlinear_cutoff_sweep --models juce --sampling-rate 96000 --duration 40
+testbench-run nonlinear_cutoff_sweep --models ${MIXED/ juce/} --sampling-rate 96000
+python -m testbench.plot nonlinear_cutoff_sweep --models $MIXED \
+  --input $(for m in $MIXED; do echo ${TESTBENCH_BUILD_DIR:-build}/results/nonlinear_cutoff_sweep/$m.csv; done)
 
 # Fig. 7 — harmonic growth during a drive sweep
 testbench-run nonlinear_drive_sweep      --models $MIXED --sampling-rate 96000

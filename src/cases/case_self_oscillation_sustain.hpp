@@ -11,6 +11,7 @@
 
 #include "../model_api.hpp"
 #include "cli_overrides.hpp"
+#include "csv_utils.hpp"
 
 namespace self_oscillation_sustain {
 
@@ -62,6 +63,7 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
             << config.sampling_rate << ',' << num_samples << ',' << t << ',' << input_v << ','
             << output_v << '\n';
     }
+    finish_csv(ofs, path);
 }
 
 struct Case {

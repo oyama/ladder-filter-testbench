@@ -49,12 +49,14 @@ def test_sampling_rate_override_does_not_collide_with_default_cache_path():
     assert override_path.name == "mystran2012@44100.csv"
 
 
-def test_run_one_preserves_model_spec_for_plot_label(monkeypatch):
+def test_run_one_preserves_model_spec_for_plot_label(monkeypatch, tmp_path):
     calls = []
 
     def fake_run(cmd, cwd, check):
         calls.append((cmd, cwd, check))
+        Path(cmd[cmd.index("--output") + 1]).write_text("csv\n", encoding="utf-8")
 
+    monkeypatch.setattr(run, "BUILD_DIR", tmp_path)
     monkeypatch.setattr(run.subprocess, "run", fake_run)
     args = run.parse_args(["linear_frequency_response", "--models", "juce@96000", "--force"])
     plot_name, csv_path = run.run_one("linear_frequency_response", "juce@96000", args)
@@ -64,12 +66,14 @@ def test_run_one_preserves_model_spec_for_plot_label(monkeypatch):
     assert calls[0][0][-2:] == ["--sampling-rate", "96000"]
 
 
-def test_run_one_stringifies_cli_sampling_rate(monkeypatch):
+def test_run_one_stringifies_cli_sampling_rate(monkeypatch, tmp_path):
     calls = []
 
     def fake_run(cmd, cwd, check):
         calls.append((cmd, cwd, check))
+        Path(cmd[cmd.index("--output") + 1]).write_text("csv\n", encoding="utf-8")
 
+    monkeypatch.setattr(run, "BUILD_DIR", tmp_path)
     monkeypatch.setattr(run.subprocess, "run", fake_run)
     args = run.parse_args(
         [
@@ -156,17 +160,21 @@ def test_main_runs_case_and_invokes_plot_backend(monkeypatch, tmp_path):
     csv_a = tmp_path / "a.csv"
     csv_b = tmp_path / "b.csv"
 
-    def fake_run_one(case_name, model_spec, args):
+    plot_output = tmp_path / "custom.png"
+
+    def fake_obtain_csv(case_name, model_spec, args):
         if model_spec == "spice":
-            return model_spec, csv_a
+            return model_spec, csv_a, csv_a
         if model_spec == "zavalishin2012":
-            return model_spec, csv_b
+            return model_spec, csv_b, csv_b
         raise AssertionError(f"unexpected model: {model_spec}")
 
     def fake_subprocess_run(cmd, cwd, check):
         calls.append((cmd, cwd, check))
+        Path(cmd[-1]).write_text("figure", encoding="utf-8")
 
-    monkeypatch.setattr(run, "run_one", fake_run_one)
+    monkeypatch.setattr(run, "BUILD_DIR", tmp_path)
+    monkeypatch.setattr(run, "_obtain_csv", fake_obtain_csv)
     monkeypatch.setattr(run.subprocess, "run", fake_subprocess_run)
     monkeypatch.setattr(
         run,
@@ -178,7 +186,7 @@ def test_main_runs_case_and_invokes_plot_backend(monkeypatch, tmp_path):
                 "spice",
                 "zavalishin2012",
                 "--plot-output",
-                "build/results/custom.png",
+                str(plot_output),
             ]
         ),
     )
@@ -194,18 +202,24 @@ def test_main_runs_case_and_invokes_plot_backend(monkeypatch, tmp_path):
     assert str(csv_a) in cmd and str(csv_b) in cmd
     assert "--models" in cmd
     assert "spice" in cmd and "zavalishin2012" in cmd
-    assert cmd[-2:] == ["--output", "build/results/custom.png"]
+    # Rendered to a sibling and renamed, so a shared --plot-output is never half-written.
+    assert cmd[-2] == "--output"
+    assert cmd[-1] != str(plot_output) and cmd[-1].endswith(".png")
+    assert plot_output.read_text(encoding="utf-8") == "figure"
+    assert sorted(p.name for p in tmp_path.glob("*.png")) == ["custom.png"]
 
 
-def test_main_runs_all_cases(monkeypatch):
+def test_main_runs_all_cases(monkeypatch, tmp_path):
     calls = []
 
+    monkeypatch.setattr(run, "BUILD_DIR", tmp_path)
     monkeypatch.setattr(
         run,
-        "run_one",
+        "_obtain_csv",
         lambda case_name, model_spec, args: (
             model_spec,
-            Path(f"/tmp/{case_name}_{model_spec}.csv"),
+            tmp_path / f"{case_name}_{model_spec}.csv",
+            tmp_path / f"{case_name}_{model_spec}.snapshot",
         ),
     )
     monkeypatch.setattr(

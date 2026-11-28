@@ -123,7 +123,9 @@ def test_main_uses_job_progress_bar(monkeypatch, tmp_path):
         return type("Result", (), {"returncode": 0, "stdout": "", "stderr": ""})()
 
     monkeypatch.setattr(spice_main, "run_ngspice", fake_run_ngspice)
-    monkeypatch.setattr(spice_main, "append_rows_to_csv", lambda csv_file, fieldnames, rows: None)
+    monkeypatch.setattr(
+        spice_main, "append_rows_to_csv", lambda csv_file, fieldnames, rows: csv_file.touch()
+    )
     monkeypatch.setattr(spice_main, "Progress", DummyProgress)
     monkeypatch.setattr(spice_main, "SpinnerColumn", DummyColumn)
     monkeypatch.setattr(spice_main, "TextColumn", DummyColumn)

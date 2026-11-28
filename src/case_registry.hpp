@@ -19,16 +19,14 @@
 #include "cases/case_experimental_audio_rate_cutoff_fm_saw.hpp"
 #include "cases/case_experimental_audio_rate_cutoff_fm_pulse.hpp"
 
+// Stable cases only: experimental cases stay dispatchable but are not listed.
 inline std::vector<std::string_view> case_names() {
     return {
-        "linear_frequency_response",
-        "linear_cutoff_accuracy",
-        "linear_resonance_gain",
-        "self_oscillation_sustain",
-        "nonlinear_cutoff_shift",
-        "nonlinear_harmonic_spectra",
-        "nonlinear_drive_sweep",
-        "nonlinear_cutoff_sweep",
+#define TESTBENCH_CASE(name, ...) #name,
+#define TESTBENCH_EXPERIMENTAL_CASE(...)
+#include "case_definitions.inc"
+#undef TESTBENCH_EXPERIMENTAL_CASE
+#undef TESTBENCH_CASE
     };
 }
 
@@ -39,7 +37,9 @@ void dispatch_case(std::string_view case_name, Fn&& fn) {
         fn.template operator()<case_namespace::Case>(#name); \
         return;                                              \
     }
+#define TESTBENCH_EXPERIMENTAL_CASE(...) TESTBENCH_CASE(__VA_ARGS__)
 #include "case_definitions.inc"
+#undef TESTBENCH_EXPERIMENTAL_CASE
 #undef TESTBENCH_CASE
     throw std::runtime_error("Unknown case: " + std::string(case_name));
 }

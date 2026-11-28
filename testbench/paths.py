@@ -9,4 +9,7 @@ from pathlib import Path
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-BUILD_DIR = Path(os.environ.get("TESTBENCH_BUILD_DIR", str(ROOT_DIR / "build")))
+# A relative TESTBENCH_BUILD_DIR is anchored at the repository root (where the
+# backends run), so every process agrees on one build directory, and with it on
+# one set of result, key and lock paths, whatever its working directory.
+BUILD_DIR = Path(os.path.abspath(ROOT_DIR / os.environ.get("TESTBENCH_BUILD_DIR", "build")))
