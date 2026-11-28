@@ -134,8 +134,9 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
             const std::size_t settle_samples =
                 static_cast<std::size_t>(std::max(config.min_settle_s, config.settle_cycles * period) *
                                          config.sampling_rate);
-            // Use an exact integer number of periods so the recording window
-            // aligns with the sawtooth cycle — important for clean FFT analysis.
+            // Approximately an integer number of periods (rounded to a whole
+            // sample) so the recording window aligns with the sawtooth cycle —
+            // important for clean FFT analysis.
             const std::size_t record_samples = static_cast<std::size_t>(
                 std::lround(std::max(config.min_record_s, config.record_cycles * period) *
                             config.sampling_rate));
@@ -145,27 +146,32 @@ inline void write_csv(const std::filesystem::path& path, const Config& config) {
             filter.set_cutoff(config.cutoff_hz);
             filter.set_resonance(k);
 
-            // Settle — track continuous phase to avoid phase jumps at record start.
-            float t_global = 0.0f;
+            // Phase is derived from the absolute sample index in double precision.
+            // It is continuous across the settle/record boundary and cannot drift:
+            // accumulating time in float (t += dt) rounds the same way on every
+            // step within a binade, which shifted the sawtooth frequency by up to
+            // 0.44 % depending on the sampling rate.
+            const double cycles_per_sample = static_cast<double>(config.input_freq) /
+                                             static_cast<double>(config.sampling_rate);
+            const auto saw_at = [&](std::size_t n) {
+                const double cycles = cycles_per_sample * static_cast<double>(n);
+                const double phase = cycles - std::floor(cycles);
+                return amp * static_cast<float>(2.0 * phase - 1.0);
+            };
+
+            // Settle
             for (std::size_t n = 0; n < settle_samples; ++n) {
-                const float phase = std::fmod(config.input_freq * t_global, 1.0f);
-                const float saw = amp * (2.0f * phase - 1.0f);
-                filter.process(saw);
-                t_global += dt;
+                filter.process(saw_at(n));
             }
 
             // Record
             for (std::size_t n = 0; n < record_samples; ++n) {
                 const float t_rec = static_cast<float>(n) * dt;
-                const float phase = std::fmod(config.input_freq * t_global, 1.0f);
-                const float saw = amp * (2.0f * phase - 1.0f);
-                const float out = filter.process(saw);
+                const float out = filter.process(saw_at(settle_samples + n));
 
                 ofs << config.cutoff_hz << ',' << k << ',' << config.input_freq << ',' << amp << ','
                     << config.sampling_rate << ',' << record_samples << ',' << t_rec << ',' << out
                     << '\n';
-
-                t_global += dt;
             }
         }
     }
