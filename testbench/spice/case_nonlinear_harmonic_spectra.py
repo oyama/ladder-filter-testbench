@@ -41,6 +41,9 @@ def get_csv_fieldnames():
         "input_amp",
         "sampling_rate",
         "num_samples",
+        "duration_s",
+        "f_start_hz",
+        "f_end_hz",
         "time_s",
         "output_v",
     ]
@@ -53,8 +56,14 @@ def get_normalized_csv_path(args, root_dir, build_dir):
 def build_jobs(args, root_dir, build_dir):
     circuit_file = root_dir / "models" / "spice" / "input_ess.cir"
     num_samples = int(args.sampling_rate * args.duration)
-    # Match the C++ case: cap the ESS end frequency at 45 % of Nyquist.
+    # Match the C++ case: cap the ESS end frequency at 0.45 * fs (90 % of Nyquist).
     f_end = min(args.f_end, args.sampling_rate * 0.45)
+    if not f_end > args.f_start:
+        # Same rule as the C++ case; ln(f_end/f_start) would be zero or negative.
+        raise SystemExit(
+            f"error: sweep end frequency ({f_end:g} Hz after the 0.45*fs cap) "
+            f"must be above --f-start ({args.f_start:g} Hz)"
+        )
     L_val = _compute_L(args.duration, args.f_start, f_end)
 
     job_name = f"hs_fc{args.cutoff:.6g}_k{args.resonance_k:.6g}_a{args.input_amp:.6g}"
@@ -114,6 +123,9 @@ def normalize_rows(job):
                 "input_amp": job["meta"]["input_amp"],
                 "sampling_rate": job["meta"]["sampling_rate"],
                 "num_samples": num_samples,
+                "duration_s": job["meta"]["duration"],
+                "f_start_hz": job["meta"]["f_start"],
+                "f_end_hz": job["meta"]["f_end"],
                 "time_s": time_s[i],
                 "output_v": out_v[i],
             }
